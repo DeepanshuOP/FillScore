@@ -24,6 +24,7 @@ import {
   parseBenchmarkLine,
   alphaBenchmarkNote,
   COUNCIL_DISCLAIMER,
+  RECORDED_RUN_LABEL,
   type CouncilAgentCard as AgentCard,
 } from "../utils/councilStatus";
 import {
@@ -345,6 +346,15 @@ export default function AgentCouncil({
     }
   }, [userId, symbol, mlBaseUrl, accessToken, running, mode, reset, handleEvent]);
 
+  // Design v5 step 6 (orders of 2026-11-26): a demo account opens on its recorded run. Nothing is generated: the server serves the stored
+  // run (when it matches the demo data) and the page reads it as soon as it opens. A signed-in account keeps "Start review".
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!userId || autoRan.current) return;
+    autoRan.current = true;
+    void runAnalysis();
+  }, [userId, runAnalysis]);
+
   const view = synthesis ? councilVerdictView(synthesis) : null;
   const { findings, observations } = synthesis ? splitFindings(synthesis) : { findings: [], observations: [] };
   const showSpecialists = Boolean(userId) || (resultMode ?? mode) === "deep";
@@ -354,6 +364,10 @@ export default function AgentCouncil({
       {running ? "Reviewing" : "Start review"}
     </Button>
   );
+  // a demo has no Start review: the label says the run is recorded; only a failed read offers a retry
+  const demoAction = error
+    ? <Button variant="secondary" onClick={() => runAnalysis()} loading={running}>Try again</Button>
+    : <span data-testid="recorded-run-label" className="inline-flex min-h-9 items-center rounded-lg bg-ui-overlay px-3 text-[14px] font-medium text-ui-ink">{RECORDED_RUN_LABEL}</span>;
 
   // design v5 (PROPOSAL §5, layout only): the summary card comes first, then the four sections, then the debate. The model's
   // text is unchanged and sits under its own language-model heading.
@@ -369,7 +383,7 @@ export default function AgentCouncil({
         </>}
         actions={<>
           {!userId && <Segmented label="Review length" value={mode} onChange={setMode} disabled={running} options={[["quick", "Short review (1 AI call)"], ["deep", "Full review (9 AI calls)"]]} />}
-          {runButton}
+          {userId ? demoAction : runButton}
         </>}
       >
         <div className="flex flex-col gap-3">
@@ -388,7 +402,7 @@ export default function AgentCouncil({
 
           {running && !synthesis && !error && (
             <p role="status" className="text-[13px] text-ui-graphite">
-              {debateRunning ? "Loading the debate between the specialists." : "Loading the analysis of your past trades."}
+              {debateRunning ? "Loading the debate between the specialists." : userId ? "Loading the recorded run." : "Loading the analysis of your past trades."}
             </p>
           )}
 
@@ -498,7 +512,10 @@ export default function AgentCouncil({
           description={debateRunning ? "Loading the debate." : debate ? `${debate.round_count} round${debate.round_count !== 1 ? "s" : ""}, ${debate.claim_count} claims` : undefined}
         >
           {debate && (
-            // the debate as a transcript: speaker in the printer's type, the recorded words verbatim
+            <div data-testid="council-debate">
+            {/* the language-model heading over the debate's model text, as over each specialist's finding */}
+            <p className="mb-2 text-[13px] font-medium leading-4 text-ui-graphite">Language model: the specialists&apos; words, as recorded</p>
+            {/* the debate as a transcript: speaker in the printer's type, the recorded words verbatim */}
             <dl className="grid max-w-[80ch] grid-cols-1 gap-x-6 gap-y-1 border-t border-ui-ink pt-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
               {([["PROSECUTION", debate.prosecution_summary], ["DEFENSE", debate.defense_summary], ["KEY DISPUTE", debate.key_dispute]] as const).map(([who, said]) => (
                 <div key={who} className="contents">
@@ -507,6 +524,7 @@ export default function AgentCouncil({
                 </div>
               ))}
             </dl>
+            </div>
           )}
         </Panel>
       )}

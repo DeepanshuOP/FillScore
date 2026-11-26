@@ -60,6 +60,9 @@ export function councilOfflineMessage(isDevelopment: boolean): string {
 
 export const COUNCIL_DISCLAIMER = 'Post-trade analysis of past executions, not financial advice.';
 
+/** The label of a demo account's AI review (design v5 step 6): the run on screen was recorded earlier and is read from storage; nothing is generated when the page opens. */
+export const RECORDED_RUN_LABEL = 'Recorded run, not generated now';
+
 const KNOWN_RATINGS = ['EXCELLENT', 'GOOD', 'FAIR', 'POOR', 'CRITICAL'];
 
 export type CouncilVerdictView =

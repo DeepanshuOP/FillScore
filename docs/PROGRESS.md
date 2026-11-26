@@ -4,7 +4,11 @@ This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A ne
 
 ## Orders of 2026-11-26 (second): bring the built pages to the v5 template and close Deepanshu's three decisions (steps 1-10), local commits
 
-- **Next concrete action: step 6 (AI review for demo accounts opens on the recorded run).**
+- **Next concrete action: step 7 (Deepanshu's three decisions).**
+- **Step 6: done (AI review, demo accounts).** A demo account's AI review reads its stored run as soon as the page opens (one effect, guarded against a second run; the server serves the stored run only when its packet hashes match the demo data, as before), with no Start review button;
+  the label "Recorded run, not generated now" (`RECORDED_RUN_LABEL`) stands where the button was, and a failed read offers "Try again". Every block of model text carries the language-model line: each specialist's finding ("Language model: its finding, as recorded", x4), the debate (new: "Language model: the specialists' words, as recorded"),
+  the summary under the standard heading; the cited values stay the server's trace. Output is not edited (verbatim). A signed-in account keeps Start review and the Short/Full choice. Red first: `council-demo.spec.ts` first test failed (no run without a click). Guards rewritten: the five demo specs no longer click Start review
+  (same facts: the run is shown, the stale and refused runs are not). `council-demo`, `-stale`, `-stream-resume`: 7 passed. `audit5.ts` updated the same way (and the Fills "TAKER" wait).
 - **Step 5: done (Home).** The Ask section is a `Card` titled "Ask about your past orders" (16 px, no display heading; the slip's own header reads "ANSWER", not the product name); sections are spaced by the page's one gap; the floating period line and bps gloss are gone from the body:
   the period and order count are the header sentence ("Your account at a glance: January 2024, 245 orders."; no count, no "0 orders"; `homeCopy.ts`), the gloss is the info button of the Total cost tile (`Tile` got an `info` prop). Tests in `homeLayout.test.tsx` (7 cases). **Not red first:** I wrote the test file before the code but
   ran it only after the change (all green at once), so no red run is claimed. Guards rewritten with a reason: `ia4-app.spec.ts` (the heading "Ask about your past orders"), `v5-pages.spec.ts` bps-once test (Home: the gloss is in the Total cost info popover, absent as a line; Costs and Orders unchanged). e2e ia4-app + v5-pages + rebuilt-demo: 21 passed.

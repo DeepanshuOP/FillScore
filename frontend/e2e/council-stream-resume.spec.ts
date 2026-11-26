@@ -37,8 +37,7 @@ test('demo Council: a stream cut mid-run resumes from the last event id, with no
     })
   })
 
-  await page.goto('/dashboard?userId=demo-moderate&view=council')
-  await page.getByRole('button', { name: 'Start review' }).click()
+  await page.goto('/dashboard?userId=demo-moderate&view=council')   // v5 step 6: a demo opens on its recorded run, with no click
   const heading = page.getByRole('heading', { name: 'Explanation (language model; every number was checked against the audit)' })
   await expect(heading).toBeVisible({ timeout: 45_000 })
 

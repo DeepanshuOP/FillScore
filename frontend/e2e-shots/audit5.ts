@@ -48,11 +48,11 @@ export const PAGES: AuditPage[] = [
   { name: 'app-flagged', path: `/app/flagged${D}`, ready: testid('explain-panel') },
   { name: 'app-compare', path: `/app/compare${D}`, ready: testid('explain-rankings') },
   { name: 'app-review', path: `/app/review${D}`, ready: async (p) => {
-    await p.getByRole('button', { name: 'Start review' }).click()
+    // v5 step 6: a demo opens on its recorded run, with no click
     await p.getByRole('heading', { name: /^Explanation/ }).waitFor({ timeout: 30000 }); await p.waitForTimeout(1000)
   } },
   { name: 'app-reports', path: `/app/reports${D}`, ready: testid('reports-card', 1000) },
-  { name: 'app-fills', path: `/app/fills${D}`, ready: async (p) => { await p.getByText('TAKER').first().waitFor({ timeout: 30000 }); await p.waitForTimeout(1200) } },
+  { name: 'app-fills', path: `/app/fills${D}`, ready: async (p) => { await p.getByTestId('fills-row').first().waitFor({ timeout: 30000 }); await p.waitForTimeout(1200) } },
   { name: 'app-check', path: `/app/check${D}`, ready: settle },
   { name: 'app-settings', path: '/app/settings', signedIn: true, ready: settle },
   { name: 'app-settings-keys', path: '/app/settings?section=api-keys', signedIn: true, ready: settle },
