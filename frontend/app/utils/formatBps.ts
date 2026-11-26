@@ -4,6 +4,8 @@
  */
 /** formatBps for a screen: the same text with a true minus sign (U+2212) for a negative. Display only; the PDF keeps the hyphen. */
 export function formatBpsDisplay(v: number | null | undefined): string {
+  // a value that rounds to zero prints without a sign on screen (decision (b), 2026-11-26); the PDF text keeps ">-0.01 bps"
+  if (typeof v === 'number' && Number.isFinite(v) && v < 0 && Math.abs(v) < 0.01) return '0.00 bps';
   return formatBps(v).replace('-', '−');
 }
 

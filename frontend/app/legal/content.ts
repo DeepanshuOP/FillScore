@@ -25,7 +25,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     heading: 'Not financial advice',
     body: [
       'Scores, grades, estimates, and anything written by the AI review are descriptions of past execution. They are not financial advice, investment advice, or a recommendation to buy, sell, or hold anything.',
-      'Where the analysis suggests a different way of executing, that is an observation about historical fills. Markets change, and past execution quality does not predict future results. You are responsible for your own trading decisions.',
+      'FillScore describes how past orders were executed; it does not suggest how to trade. Markets change, and past execution quality does not predict future results. You are responsible for your own trading decisions.',
     ],
   },
   {

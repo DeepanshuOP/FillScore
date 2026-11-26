@@ -14,7 +14,7 @@ import { Button, buttonClass } from '../ui/Button';
 import { OrderReplay } from './OrderReplay';
 import { countsLine, defaultOrderColumns, FEE_PENDING, feesCell, feesTitle, formatUtc, isUnfilled, ledgerRows, notionalCell, orderCountsOf, statusLabel, withParams, type OrderCounts, type OrderRow } from './ordersTable';
 import { bps as fmtBps, money } from '../lib/format';
-import { FEE_LINE } from './receiptCopy';
+import { FEE_LINE, GLOSS } from './receiptCopy';
 
 type Json = { status: number; body: unknown };
 interface Props {
@@ -156,7 +156,7 @@ export default function OrdersView({ query, mode, request, openOrderId }: Props)
   return (
     <div data-testid="orders-view" className="flex flex-col gap-4">
       <Card title="All orders" id="orders" sentence={loaded ? countsLine(loaded.counts) : 'Loading the orders.'}
-        info="Select a row to open its receipt. Sort by a column heading; the Columns menu adds the order id, fills, quantity and maker share."
+        info={`Select a row to open its receipt. Sort by a column heading; the Columns menu adds the order id, fills, quantity and maker share. ${GLOSS.makerShare}`}
         source="Your orders, measured against Binance public trades.">
         {load === 'error' ? <Banner kind="refused" title="The orders could not be loaded" />
           : !loaded ? (

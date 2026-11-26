@@ -61,6 +61,22 @@ describe('legal content', () => {
   });
 });
 
+// Deepanshu's decision (a), orders of 2026-11-26 (step 7): the not-financial-advice section states the legal line in his words and no longer
+// says the analysis "suggests a different way of executing". The sentences after it (markets change, own decisions) are unchanged.
+describe('legal content: the legal line', () => {
+  const text = allText(TERMS_SECTIONS);
+  it('says what FillScore describes and that it does not suggest how to trade', () => {
+    expect(text).toContain('FillScore describes how past orders were executed; it does not suggest how to trade.');
+  });
+  it('no longer says the analysis suggests a different way of executing', () => {
+    expect(text).not.toContain('Where the analysis suggests');
+    expect(text).not.toContain('different way of executing');
+  });
+  it('keeps the two sentences that follow it', () => {
+    expect(text).toContain('Markets change, and past execution quality does not predict future results. You are responsible for your own trading decisions.');
+  });
+});
+
 // Design v5 order of 2026-11-26, step 2: the legal pages use the product's word, "AI review", not "Agent Council". Only the name
 // changed; the sentences keep their meaning (past execution, not advice; what is sent to the model providers).
 describe('legal content: the product word', () => {

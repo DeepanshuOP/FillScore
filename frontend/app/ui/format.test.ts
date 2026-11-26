@@ -3,7 +3,8 @@
  *
  * The rule of formatUsd (M8 part 1, 2026-11-20, replacing the lab's formatMoney): two decimals everywhere, with
  * thousands separators; a negative value takes a true minus sign (U+2212); a value that is not zero but would read
- * "$0.00" reads "<$0.01" (or "−$0.00" if negative, design v3 fixes A3); a value that is not a finite number reads "not computed", never zero.
+ * "$0.00" reads "<$0.01" (a negative one reads "$0.00" with no sign: decision (b) of 2026-11-26, which replaced the "−$0.00" of design v3 fixes A3);
+ * a value that is not a finite number reads "not computed", never zero.
  */
 import { describe, expect, it } from 'vitest'
 import { exactTitle, formatScore, formatSignedBps, formatUsd } from './format'
@@ -25,7 +26,9 @@ describe('formatUsd', () => {
     expect(formatUsd(0.004)).toBe('<$0.01')
     expect(formatUsd(0.007739437838871307)).toBe('$0.01')   // 0.0077 rounds to 0.01
     expect(formatUsd(0.0003)).toBe('<$0.01')
-    expect(formatUsd(-0.004)).toBe('−$0.00')     // design v3 fixes A3: a tiny negative reads −$0.00; the exact value goes in the title
+    // Rewritten 2026-11-26 (Deepanshu's decision (b), orders of that date; PROPOSAL §2 "never -0.00" wins over design v3 fixes A3's "−$0.00"):
+    // a value that rounds to zero prints without a sign. The exact value, with its sign, stays in the title and the screen-reader text (exactTitle).
+    expect(formatUsd(-0.004)).toBe('$0.00')
     expect(formatUsd(0)).toBe('$0.00')
     expect(formatUsd(-0)).toBe('$0.00')
   })
@@ -55,7 +58,8 @@ describe('formatSignedBps', () => {
     expect(formatSignedBps(-0.2053004272161476)).toBe('−0.21 bps')
     expect(formatSignedBps(0.1104242840781983)).toBe('0.11 bps')
     expect(formatSignedBps(0)).toBe('0.0 bps')
-    expect(formatSignedBps(-0.004)).toBe('−0.00 bps')   // A3: tiny negative
+    expect(formatSignedBps(-0.004)).toBe('0.00 bps')    // 2026-11-26 decision (b): a tiny negative prints without a sign (the exact, signed value is in the title)
+    expect(formatSignedBps(-0.0000004)).toBe('0.00 bps')
     expect(formatSignedBps(0.004)).toBe('<0.01 bps')    // A3: tiny positive keeps "<0.01"
     expect(formatSignedBps(4.7885075818029454)).toBe('4.8 bps')
     expect(formatSignedBps(-12.34)).toBe('−12.3 bps')

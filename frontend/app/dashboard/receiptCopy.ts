@@ -32,6 +32,24 @@ export function costLineLabel(d: { key?: string; label: string }): string {
   return d.label
 }
 
+/**
+ * Short glosses (Deepanshu's decision (c), 2026-11-26), worded from what the measurement code computes (ml-service/measure/orders.py):
+ * spread = side x (fill price - mid at the fill) x qty; impact and timing = side x (mid at the fill - arrival mid) x qty; each summed over the
+ * fills and given in bps of the order's value at the arrival mid. They describe a measurement; they claim no cause.
+ */
+export const GLOSS = {
+  arrival: 'Arrival price: the mid-price (halfway between the best buy and sell prices) when the order was placed.',
+  spread: 'Spread paid: how far each fill was from the mid-price at the time of that fill. Paying above it on a buy, or selling below it, counts as a cost.',
+  impactTiming: 'Impact and timing: how far the mid-price had moved from the arrival price by the time of each fill, in the direction that cost the order. It does not separate the order\'s own effect from the market\'s movement.',
+  makerShare: 'Maker share: the share of fills that added liquidity to the order book, rather than taking it.',
+} as const
+
+/** The glosses as the receipt's Notes list them, in the order the terms appear on the receipt (arrival first: the two costs are measured from it). */
+export const glossNotes = (): string[] => [GLOSS.arrival, GLOSS.spread, GLOSS.impactTiming, GLOSS.makerShare]
+
+/** The heading of the receipt's fills section: the times below it are UTC. */
+export const FILLS_HEADING = 'FILLS (UTC)'
+
 export const NO_FILLS = 'No fills: the order did not trade.'
 export const NO_COST_TERMS = 'Insufficient data: no cost terms were stored.'
 

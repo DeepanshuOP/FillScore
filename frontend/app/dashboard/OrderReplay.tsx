@@ -7,7 +7,8 @@ import { track } from '../lib/track';
 import { useToast } from '../ui/Toast';
 import { exactTitle, formatSignedBps, formatUsd } from '../ui/format';
 import { Fig } from '../ui/Fig';
-import { BARS_NOTE, CHART_NOTE, costTermsState, NO_FILLS, PRINTS_LEGEND, costLineLabel, expectedLine, unfilledLineNote } from './receiptCopy';
+import { BARS_NOTE, CHART_NOTE, costTermsState, FILLS_HEADING, GLOSS, glossNotes, NO_FILLS, PRINTS_LEGEND, costLineLabel, expectedLine, unfilledLineNote } from './receiptCopy';
+import { InfoTip } from '../ui/blocks';
 import { bars, barsWidth, canonicalJson, sha256Hex } from '../ui/hash';
 import { describeReplay, type ReplayApi } from './explainView';
 import dynamic from 'next/dynamic';
@@ -145,7 +146,7 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
         <p role="status" className="mt-4 text-center">{view.error}</p>
       ) : body && (
         <>
-          <p className="sec">FILLS</p>
+          <p className="sec">{FILLS_HEADING}</p>
           {body.fills.length ? (
             <div className="fs-fills">
               {body.fills.map((f, i) => (
@@ -163,7 +164,10 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
               {lines.map((d, i) => (
                 <div key={`${d.label}:${d.source.field}`} className="contents">
                   <span className="g">{String(i + 1).padStart(2, '0')}</span>
-                  <span className={d.partOf ? 'lab sub' : 'lab'} title={`Source field: ${String(d.source.field)}`}><span className="t">{costLineLabel(d)}</span></span>
+                  <span className={d.partOf ? 'lab sub' : 'lab'} title={`Source field: ${String(d.source.field)}`}><span className="t">{costLineLabel(d)}</span>
+                    {/* design v5 step 7 (decision (c)): the two measured parts carry their gloss as an info button; it opens above the sheet (z 90) */}
+                    {d.key === 'spread' || d.key === 'impactTiming' ? <span className="-my-2 ml-1 self-center"><InfoTip label={costLineLabel(d)} text={d.key === 'spread' ? GLOSS.spread : GLOSS.impactTiming} className="z-[90]" /></span> : null}
+                  </span>
                   <span className="num g"><Fig text={cell(d.bps, formatSignedBps)} exact={exactTitle(d.bps, 'bps')} /></span><span className="num"><Fig text={cell(d.usd, formatUsd)} exact={exactTitle(d.usd, 'usd')} /></span>
                 </div>
               ))}
@@ -175,7 +179,8 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
           ) : <div className="fs-totalline"><span className="k">TOTAL</span><span className="b"><Fig text={cell(total?.bps, formatSignedBps)} exact={exactTitle(total?.bps, 'bps')} /></span><span className="u"><Fig text={cell(total?.usd, formatUsd)} exact={exactTitle(total?.usd, 'usd')} /></span></div>}
           {/* design v3.1: the footnotes (prints, expected cost, notes, sources, the record's hash) fold into NOTES; the
               total, NOT COMPUTED and the signature stamp are never folded */}
-          <ReceiptNotes count={(body.fills.length ? 1 : 0) + (ec ? 1 : 0) + (unfilledNote ? 1 : 0) + view.notes.length + view.sources.length + 1}>
+          <ReceiptNotes count={glossNotes().length + (body.fills.length ? 1 : 0) + (ec ? 1 : 0) + (unfilledNote ? 1 : 0) + view.notes.length + view.sources.length + 1}>
+            {glossNotes().map((g) => <p key={g} className="g mt-1" data-testid="receipt-gloss">{g}</p>)}
             {body.fills.length ? <PrintsNote body={body} /> : null}
             {unfilledNote ? <p className="g mt-1.5" data-testid="receipt-unfilled-note">{unfilledNote}</p> : null}
             {ec ? <p className="g mt-1.5">{expectedLine(ec)}</p> : null}

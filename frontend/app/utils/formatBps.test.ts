@@ -25,13 +25,14 @@ describe('formatBps', () => {
     // hand: -0.054 -> toFixed(2) "-0.05"; -12.34 -> toFixed(1) "-12.3"; -0.004 -> ">-0.01 bps"
     expect(formatBpsDisplay(-0.054)).toBe('−0.05 bps');
     expect(formatBpsDisplay(-12.34)).toBe('−12.3 bps');
-    expect(formatBpsDisplay(-0.004)).toBe('>−0.01 bps');
+    // 2026-11-26 decision (b): a value that rounds to zero prints without a sign on screen ("0.00 bps"); the PDF's formatBps keeps ">-0.01 bps"
+    expect(formatBpsDisplay(-0.004)).toBe('0.00 bps');
     expect(formatBpsDisplay(4.26)).toBe('4.3 bps');
     expect(formatBps(-12.34)).toBe('-12.3 bps');   // the shared (PDF-equal) text is unchanged
     expect(formatBpsDisplay(null)).toBe('not computed');
   });
   it('the number-only helper never prints a negative zero', () => {
-    expect(formatBpsOrNotComputed(-0.0004)).toBe('>−0.01');   // true minus (U+2212) on screen since 2026-11-22; the PDF's formatBps keeps '-'
+    expect(formatBpsOrNotComputed(-0.0004)).toBe('0.00');   // 2026-11-26 decision (b): no sign for a value that rounds to zero (was '>−0.01'); the PDF's formatBps keeps '>-0.01'
     expect(formatBpsOrNotComputed(-0)).toBe('0.0');
     expect(formatBpsOrNotComputed(4.26)).toBe('4.3');
     expect(formatBpsOrNotComputed(null)).toBe(NOT_COMPUTED);

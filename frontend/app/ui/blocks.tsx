@@ -23,7 +23,7 @@ export function Tile({ label, value, sub, testid, className, info }: { label: st
 }
 
 /** An "i" button that opens the method in a popover (a tap on a phone). The sentence a reader needs is printed in the card, not only here. */
-export function InfoTip({ label, text }: { label: string; text: string }) {
+export function InfoTip({ label, text, className }: { label: string; text: string; className?: string }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -32,7 +32,7 @@ export function InfoTip({ label, text }: { label: string; text: string }) {
           <Info aria-hidden="true" className="size-[15px]" />
         </button>
       </PopoverTrigger>
-      <PopoverContent data-app align="start" className="w-[min(320px,calc(100vw-32px))] border border-ui-rule bg-ui-raised text-[13px] leading-snug text-ui-graphite">{text}</PopoverContent>
+      <PopoverContent data-app align="start" className={cn('w-[min(320px,calc(100vw-32px))] border border-ui-rule bg-ui-raised text-[13px] leading-snug text-ui-graphite', className)}>{text}</PopoverContent>
     </Popover>
   )
 }

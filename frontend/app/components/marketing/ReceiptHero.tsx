@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { buttonClass } from '../../ui/buttonClass'
+import { Fig } from '../../ui/Fig'
+import { exactTitle } from '../../ui/format'
 import { formatPrice, formatQty, formatSignedBps, formatUsd, heroCosts, heroEntries, heroTape, utcTime } from '../../lib/landing/heroData'
 import { FEE_LINE } from '../../dashboard/receiptCopy'
 import { DEMO_ENTRY } from './siteItems'
@@ -55,7 +57,7 @@ export function ReceiptHero() {
           <p className="fs-lab g" {...line()}>Costs</p>
           {COSTS.map((c) => (
             <p key={c.label} className={`fs-hero-line fs-hero-cost${c.sub ? ' sub' : ''}`} {...line()}>
-              <span>{c.label}</span><span className="num"><span>{formatSignedBps(c.bps)}</span> <span>{formatUsd(c.usd)}</span></span>
+              <span>{c.label}</span><span className="num"><span><Fig text={formatSignedBps(c.bps)} exact={exactTitle(c.bps, 'bps')} /></span> <span><Fig text={formatUsd(c.usd)} exact={exactTitle(c.usd, 'usd')} /></span></span>
             </p>
           ))}
           <hr {...line()} />

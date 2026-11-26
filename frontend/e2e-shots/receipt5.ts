@@ -54,15 +54,35 @@ async function main() {
         slot: !!q('.fs-r-slot'), ticks,
         placement: q('[data-testid=receipt-placement]') ? q('[data-testid=receipt-placement]').textContent : null,
         receiptText: (q('.fs-sheet .fs-receipt') || {}).textContent || '',
+        fillsHeading: (q('.fs-sheet .fs-receipt .sec') || {}).textContent || '',
+        glossCount: document.querySelectorAll('[data-testid=receipt-gloss]').length,
+        infoLabels: [...document.querySelectorAll('.fs-sheet button[aria-label^="About:"]')].map((e) => e.getAttribute('aria-label')),
       }
-    })()`) as { title: string; receipt: { l: number; r: number; t: number } | null; chart: { l: number; r: number; t: number } | null; slot: boolean; ticks: string[]; placement: string | null; receiptText: string }
+    })()`) as { title: string; receipt: { l: number; r: number; t: number } | null; chart: { l: number; r: number; t: number } | null; slot: boolean; ticks: string[]; placement: string | null; receiptText: string; fillsHeading: string; glossCount: number; infoLabels: string[] }
     const label = id.slice(-12)
     check(`${label}: title "<SYMBOL> · <side> <type>"`, /^[A-Z0-9]+ · (Buy|Sell) (limit|market)$/.test(r.title), r.title)
     check(`${label}: receipt left of chart, same top`, !!r.receipt && !!r.chart && r.receipt.r <= r.chart.l + 1 && Math.abs(r.receipt.t - r.chart.t) < 4, JSON.stringify([r.receipt, r.chart]))
     check(`${label}: no black strip`, !r.slot)
     check(`${label}: at least 3 time ticks`, r.ticks.length >= 3, JSON.stringify(r.ticks))
     check(`${label}: no hyphen-minus before a figure on the receipt`, !/(^|[\s(])-[$\d]/.test(r.receiptText), r.receiptText.match(/.{0,12}[\s(]-[$\d].{0,8}/)?.[0] ?? '')
+    // step 7 (Deepanshu's decisions): "Fills (UTC)" heading, the four glosses in the Notes, info buttons on the two measured parts, no signed zero
+    check(`${label}: heading is FILLS (UTC)`, r.fillsHeading === 'FILLS (UTC)', r.fillsHeading)
+    check(`${label}: four glosses in the Notes`, r.glossCount === 4, String(r.glossCount))
+    check(`${label}: info buttons on Spread paid and Impact and timing`, r.infoLabels.includes('About: Spread paid') && r.infoLabels.includes('About: Impact and timing'), JSON.stringify(r.infoLabels))
+    check(`${label}: no signed zero on the receipt`, !/[−-]\$?0\.00(?!\d)/.test(r.receiptText), r.receiptText.match(/.{0,10}[−-]\$?0\.00.{0,6}/)?.[0] ?? '')
     if (r.placement) check(`${label}: placement sentence shape`, /^Order placed \d\d:\d\d:\d\d UTC, .+ before the first fill$/.test(r.placement), r.placement)
+    if (id === IDS[0]) {
+      // the gloss popover opens above the sheet (it is not hidden behind it) and holds the gloss
+      await page.getByRole('button', { name: 'About: Spread paid' }).click()
+      await page.waitForTimeout(400)
+      const pop = await page.evaluate(`(() => {
+        const w = [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].pop()
+        if (!w) return null
+        const x = w.getBoundingClientRect(), hit = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2)
+        return { onTop: !!hit && w.contains(hit), text: w.textContent }
+      })()`) as { onTop: boolean; text: string } | null
+      check(`${label}: the Spread paid gloss opens on top of the sheet`, !!pop && pop.onTop && pop.text.startsWith('Spread paid:'), JSON.stringify(pop))
+    }
     console.log('  info', label, r.title, '| ticks', r.ticks.join(' '), '| placement:', r.placement ?? '(line inside the chart)')
     await page.context().close()
   }

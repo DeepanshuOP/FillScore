@@ -13,11 +13,12 @@ export function formatUsd(v: number | null | undefined): string {
   if (typeof v !== 'number' || !Number.isFinite(v)) return 'not computed'
   if (v === 0) return '$0.00'
   const shown = TWO_DECIMALS.format(Math.abs(v))
-  if (shown === '0.00') return v > 0 ? '<$0.01' : '−$0.00'
+  // a value that rounds to zero prints without a sign (decision (b), 2026-11-26): "<$0.01" above zero, "$0.00" below it; `exactTitle` keeps the exact signed value
+  if (shown === '0.00') return v > 0 ? '<$0.01' : '$0.00'
   return `${v < 0 ? '−' : ''}$${shown}`
 }
 
-/** True for a non-zero value the display rounds away: "<$0.01"/"−$0.00", or "<0.01 bps"/"−0.00 bps". */
+/** True for a non-zero value the display rounds away: "<$0.01"/"$0.00", or "<0.01 bps"/"0.00 bps" (no sign is printed for it). */
 function belowPrecision(v: number, unit: 'usd' | 'bps'): boolean {
   if (v === 0) return false
   return unit === 'usd' ? TWO_DECIMALS.format(Math.abs(v)) === '0.00' : Math.abs(v) < 0.01
@@ -41,7 +42,8 @@ export function formatScore(v: number): string {
 
 /** bps with a real minus sign (U+2212) for a negative value; the rules of formatBps otherwise. */
 export function formatSignedBps(v: number | null | undefined): string {
-  // display only (design v3 fixes A3): a tiny negative reads "−0.00 bps"; utils/formatBps (shared with the PDF) is unchanged
-  if (typeof v === 'number' && Number.isFinite(v) && v < 0 && belowPrecision(v, 'bps')) return '−0.00 bps'
+  // display only: a tiny negative prints without a sign, "0.00 bps" (decision (b), 2026-11-26; it was "−0.00 bps" in design v3 fixes A3);
+  // utils/formatBps (shared with the PDF) is unchanged, and the exact signed value is in the title (exactTitle)
+  if (typeof v === 'number' && Number.isFinite(v) && v < 0 && belowPrecision(v, 'bps')) return '0.00 bps'
   return formatBps(v).replace('-', '−')
 }

@@ -19,6 +19,7 @@ import { Field } from '../ui/Field'
 import { GradeChip } from '../ui/GradeChip'
 import { ValueState } from '../ui/ValueState'
 import { formatPeriodLabel } from '../utils/periodLabel'
+import { GLOSS } from '../dashboard/receiptCopy'
 import { hueCss, hueShare } from '../ui/hue'
 import { useAuth } from '../context/AuthContext'
 import { authFetch } from '../lib/authFetch'
@@ -378,7 +379,7 @@ function TradesContent() {
       venue={exchangeRaw ? (VENUE_NAME[exchangeRaw.toLowerCase()] ?? displayExchange) : null} actions={actions}>
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="fills-tiles">
-          {fillsTiles(scoreBody, ordersBody, dashboardMode === 'demo').map((t) => <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} testid={`fills-tile-${t.id}`} />)}
+          {fillsTiles(scoreBody, ordersBody, dashboardMode === 'demo').map((t) => <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} testid={`fills-tile-${t.id}`} info={t.id === 'maker' ? GLOSS.makerShare : undefined} />)}
         </div>
         {notComputed ? <p data-testid="fills-not-computed" className="max-w-[72ch] text-[14px] text-ui-graphite">{notComputed}</p> : null}
 
