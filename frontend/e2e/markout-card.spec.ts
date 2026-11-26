@@ -9,7 +9,7 @@ import { findAdviceTerms } from '../../backend/src/constants/adviceTerms'
 test('analytics: the Post-trade markouts card is absent for demo-moderate and Methodology states the research views, past-tense and advice-free', async ({ page }) => {
   await page.goto('/analytics?userId=demo-moderate')
   await expect(page).toHaveURL(/\/app\/fills\?userId=demo-moderate/, { timeout: 30_000 })
-  await expect(page.getByText('TAKER').first()).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('fills-row').first()).toBeVisible({ timeout: 30_000 })   // v5 step 3: the badge reads "Taker"; the fact, fill rows rendered, is unchanged
   await expect(page.getByTestId('markout-card')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Post-trade markouts' })).toHaveCount(0)
 

@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, ChevronsUpDown, Columns3, Search } from 'lucide-rea
 import { cn } from '../../lib/utils';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Card } from '../ui/blocks';
+import { Segmented } from '../ui/Segmented';
 import { Banner } from '../ui/Banner';
 import { EmptyState } from '../ui/EmptyState';
 import { BPS_GLOSS } from './costsView';
@@ -71,16 +72,6 @@ declare module '@tanstack/react-table' {
   interface ColumnMeta<TData, TValue> { label: string; numeric?: boolean }
 }
 
-function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void; label: string }) {
-  return (
-    <div role="group" aria-label={label} className="flex gap-0.5 rounded-lg border border-ui-rule bg-ui-overlay p-[3px] text-[14px]">
-      {options.map(([k, text]) => (
-        <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
-          className={cn('min-h-8 rounded-md px-3 font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11', value === k ? 'bg-ui-raised text-ui-ink shadow-ui' : 'text-ui-graphite hover:text-ui-ink')}>{text}</button>
-      ))}
-    </div>
-  );
-}
 
 /** A phone row: the order as a card (time, symbol, side and type on the first lines, the cost on the right). */
 function OrderCard({ r, onPick }: { r: OrderRow; onPick: (r: OrderRow, el: HTMLElement) => void }) {

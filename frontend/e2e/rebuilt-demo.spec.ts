@@ -156,7 +156,8 @@ test('analytics of a rebuilt demo says not computed instead of drawing empty cha
   // stated once, in Methodology (asserted in markout-card.spec.ts).
   await page.goto(`/analytics?userId=${ID}`)
   await expect(page).toHaveURL(/\/app\/fills\?userId=demo-aggressive/, { timeout: 30_000 })
-  await expect(page.getByText('TAKER').first()).toBeVisible({ timeout: 30_000 })
+  // v5 step 3: the badge reads "Taker" (sentence case); the fact asserted, that fill rows have rendered, is unchanged
+  await expect(page.getByTestId('fills-row').first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('tab', { name: /Patterns/ })).toHaveCount(0)
   await expect(page.getByRole('link', { name: /Patterns/ })).toHaveCount(0)
   await expect(page.getByTestId('not-computed')).toHaveCount(0)
@@ -165,7 +166,7 @@ test('analytics of a rebuilt demo says not computed instead of drawing empty cha
 
 test('trades list of a rebuilt demo shows no slippage figure that was never computed', async ({ page }) => {
   await page.goto(`/app/fills?userId=${ID}`)
-  await expect(page.getByText('TAKER').first()).toBeVisible({ timeout: 30_000 })    // a trade row has rendered
+  await expect(page.getByTestId('fills-row').first()).toBeVisible({ timeout: 30_000 })    // a trade row has rendered (v5: the badge reads "Taker")
   // A2 (2026-11-23) kept the "not computed" line; design v5 (PROPOSAL §4 row 1, class a) drops it with the columns: a measure that
   // no fill of this account has is neither a column nor a sentence (never a "0")
   await expect(page.getByTestId('trades-avg-score')).toHaveCount(0)

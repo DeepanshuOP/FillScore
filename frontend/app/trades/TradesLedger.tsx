@@ -6,16 +6,19 @@ import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Download, StickyN
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '../../lib/utils'
 import { openAuthenticatedDownload } from '../lib/downloads';
-import { formatUsd } from '../utils/format';
+import { formatUsd, formatSignedBps } from '../ui/format'
 import { useSearchParams } from 'next/navigation'
 import { AppPage } from '../components/appshell/shellContext'
 import { Button } from '../ui/Button'
+import { Card, Tile } from '../ui/blocks'
+import { Fig } from '../ui/Fig'
+import { Segmented } from '../ui/Segmented'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { EmptyState } from '../ui/EmptyState'
 import { Field } from '../ui/Field'
 import { GradeChip } from '../ui/GradeChip'
-import { Panel } from '../ui/Panel'
 import { ValueState } from '../ui/ValueState'
-import { formatSignedBps } from '../ui/format'
+import { formatPeriodLabel } from '../utils/periodLabel'
 import { hueCss, hueShare } from '../ui/hue'
 import { useAuth } from '../context/AuthContext'
 import { authFetch } from '../lib/authFetch'
@@ -25,7 +28,7 @@ import { apiBase } from '../lib/apiBase';
 import { showCsvExport } from '../utils/csvExport';
 import { NOT_COMPUTED } from '../utils/notComputed';
 import { formatUtc } from '../dashboard/ordersTable';
-import { FILLS_TITLE, fillsColumns, fillsCountLine, hiddenMeasures, notComputedLine } from './fillsView';
+import { FILLS_TITLE, feeCell, fillsColumns, fillsCountLine, fillsTiles, hiddenMeasures, notComputedLine, priceCell, priceDecimalsBySymbol, roleWord, sideWord, sizeCell } from './fillsView';
 
 interface Trade {
   _id: string
@@ -40,6 +43,8 @@ interface Trade {
   notionalValue: number
   isMaker: boolean
   feePaid: number
+  /** The fee in USD (the native `feePaid` can be in another asset, so USD math uses this). */
+  feeUsd?: number | null
   // The per-trade v1 fields are absent on a rebuilt demo's trades (decision 11): they read "not computed", never 0.
   fillScore: number | null
   fillGrade: 'A' | 'B' | 'C' | 'D' | 'F'
@@ -66,32 +71,20 @@ const VENUE_NAME: Record<string, string> = { binance: 'Binance', bybit: 'Bybit',
 /** Money-free "not computed" cell: the one ValueState, small. */
 const none = (label: string) => <ValueState state="not-computed" label={label} size="cell" />
 
-function SideMark({ side }: { side: string }) {
-  const buy = side === 'BUY'
+/** The liquidity role as a small sentence-case badge: a maker added liquidity, a taker removed it. */
+function RoleBadge({ isMaker }: { isMaker: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-ui-ink">
-      <span aria-hidden="true" className={cn('size-2 rounded-full', buy ? 'bg-ui-ink' : 'bg-transparent ring-[1.5px] ring-inset ring-ui-graphite')} />
-      {side}
-    </span>
-  )
-}
-
-function OrderTypeBadge({ isMaker }: { isMaker: boolean }) {
-  return (
-    <span className={cn('inline-flex h-5 items-center rounded-[6px] px-1.5 text-[12px] font-medium ring-1 ring-inset',
+    <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-[12px] font-medium ring-1 ring-inset',
       isMaker ? 'bg-ui-overlay text-ui-ink ring-ui-edge' : 'text-ui-graphite ring-ui-rule')}>
-      {isMaker ? 'MAKER' : 'TAKER'}
+      {roleWord(isMaker)}
     </span>
   )
 }
 
-function StatCell({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="panel flex min-w-0 flex-col gap-1 pt-3">
-      <span className="text-[13px] font-medium text-ui-graphite">{label}</span>
-      <span className="text-[1.5rem] leading-8 font-bold tracking-[-0.02em] text-ui-ink">{children}</span>
-    </div>
-  )
+/** A fee cell: money style, with the exact value in the title when it reads "<$0.01". */
+function FeeText({ feeUsd }: { feeUsd: number | null | undefined }) {
+  const f = feeCell(feeUsd)
+  return <Fig text={f.text} exact={f.title} />
 }
 
 function TradesContent() {
@@ -114,9 +107,9 @@ function TradesContent() {
   const [displayExchange, setDisplayExchange] = useState<string>('All exchanges')
   const [exchangeRaw, setExchangeRaw] = useState<string>('')
 
-  const [totalBuys, setTotalBuys] = useState(0)
-  const [totalSells, setTotalSells] = useState(0)
-  const [totalMakers, setTotalMakers] = useState(0)
+  // the page's cards and period come from the server (`/audit/score`, `/audit/orders-summary`); the browser sums nothing
+  const [scoreBody, setScoreBody] = useState<(Parameters<typeof fillsTiles>[0] & { period?: { start: string; end: string } }) | null>(null)
+  const [ordersBody, setOrdersBody] = useState<unknown>(null)
 
   // Notes
   const [noteText, setNoteText] = useState('')
@@ -174,20 +167,13 @@ function TradesContent() {
   const [sortBy, setSortBy] = useState('executedAt')
   const [sortDir, setSortDir] = useState<'asc'|'desc'>('desc')
 
-  const fetchStats = async (uid: string | null, mode: 'demo' | 'real') => {
-    try {
-      const fetchFn = mode === 'real' ? (url: string) => authFetch(url, {}, { accessToken, refreshAccessToken }) : fetch;
-      const query = buildQuery(mode, uid, { limit: '1000' });
-
-      const res = await fetchFn(
-        `${apiBase()}/audit/trades${query}`
-      )
-      const data = await res.json()
-      const all = data.trades as Trade[]
-      setTotalBuys(all.filter(t => t.side === 'BUY').length)
-      setTotalSells(all.filter(t => t.side === 'SELL').length)
-      setTotalMakers(all.filter(t => t.isMaker).length)
-    } catch {}
+  const fetchFigures = async (uid: string | null, mode: 'demo' | 'real') => {
+    const fetchFn = mode === 'real' ? (url: string) => authFetch(url, {}, { accessToken, refreshAccessToken }) : fetch;
+    const query = buildQuery(mode, uid);
+    const get = async (path: string) => { try { const r = await fetchFn(`${apiBase()}${path}${query}`); return r.ok ? await r.json() : null } catch { return null } };
+    const [score, orders] = await Promise.all([get('/audit/score'), get('/audit/orders-summary')])
+    setScoreBody(score)
+    setOrdersBody(orders)
   }
 
   useEffect(() => {
@@ -209,7 +195,7 @@ function TradesContent() {
     setUserId(identity.effectiveUserId);
     setUrlUserId(urlUser);
 
-    fetchStats(identity.effectiveUserId, identity.mode);
+    fetchFigures(identity.effectiveUserId, identity.mode);
   }, [authLoading, accessToken, searchParams])
 
   useEffect(() => {
@@ -291,7 +277,7 @@ function TradesContent() {
   // A2: a measure that no loaded row has is left out of the table, and one line says so and why (fillsView.ts)
   const hidden = hiddenMeasures(trades)
   const notComputed = notComputedLine(hidden, v1Computed)
-  const columnCount = fillsColumns(hidden).length
+  const columnCount = fillsColumns(hidden, dashboardMode === 'demo').length
 
   const sortedTrades = [...trades].sort((a, b) => {
     let av: number, bv: number
@@ -303,20 +289,21 @@ function TradesContent() {
       av = a.fillScore; bv = b.fillScore
     } else if (sortBy === 'notionalValue') {
       av = a.notionalValue; bv = b.notionalValue
+    } else if (sortBy === 'executionPrice') {
+      av = a.executionPrice; bv = b.executionPrice
+    } else if (sortBy === 'quantity') {
+      av = a.quantity; bv = b.quantity
     } else if (sortBy === 'slippageBps') {
       // Not computed sorts last in either direction; it is never ranked as 0.
       if (a.slippageBps == null || b.slippageBps == null) return (a.slippageBps == null ? 1 : 0) - (b.slippageBps == null ? 1 : 0)
       av = a.slippageBps; bv = b.slippageBps
     } else {
-      av = a.feePaid; bv = b.feePaid
+      av = a.feeUsd ?? a.feePaid; bv = b.feeUsd ?? b.feePaid
     }
     return sortDir === 'asc' ? av - bv : bv - av
   })
 
-  const scoredTrades = trades.filter(t => t.fillScore != null)
-  const avgScore = scoredTrades.length
-    ? Math.round(scoredTrades.reduce((s, t) => s + (t.fillScore ?? 0), 0) / scoredTrades.length)
-    : null                                           // no trade has a score: shown as not computed, never 0
+  const decimals = priceDecimalsBySymbol(trades)
 
   const currentIndex = selectedTrade ? sortedTrades.findIndex(t => t._id === selectedTrade._id) : -1
   const goToPrev = () => { if (currentIndex > 0) setSelectedTrade(sortedTrades[currentIndex - 1]) }
@@ -346,19 +333,24 @@ function TradesContent() {
   const clearFilters = () => { setSymbolFilter('ALL'); setSideFilter('ALL'); setGradeFilter('ALL'); setPage(1); }
   const filtered = symbolFilter !== 'ALL' || sideFilter !== 'ALL' || gradeFilter !== 'ALL'
 
-  const filterSelect = (label: string, value: string, options: string[], onChange: (v: string) => void) => (
-    <label className="flex items-center gap-2 text-[13px] text-ui-graphite">
-      {label}
-      <select value={value} onChange={e => onChange(e.target.value)}
-        className="h-9 pointer-coarse:h-11 rounded-[10px] bg-ui-raised px-2.5 text-sm text-ui-ink ring-1 ring-inset ring-ui-edge outline-none focus-visible:ring-2 focus-visible:ring-[var(--ui-focus)]">
-        {options.map(o => <option key={o} value={o}>{o === 'ALL' ? 'All' : o}</option>)}
-      </select>
-    </label>
+  // a filter chip: "Symbol: All" opens the choices (the same chip shape as Orders' side filter)
+  const filterChip = (label: string, value: string, options: string[], onChange: (v: string) => void) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={cn('inline-flex min-h-9 items-center gap-1 rounded-lg border border-ui-rule bg-ui-overlay px-3 text-[14px] font-medium text-ui-ink pointer-coarse:min-h-11', value !== 'ALL' && 'ring-1 ring-ui-ink')}
+        aria-label={`${label}: ${value === 'ALL' ? 'All' : value}`}>
+        {label}: {value === 'ALL' ? 'All' : value}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" data-app>
+        <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+          {options.map((o) => <DropdownMenuRadioItem key={o} value={o}>{o === 'ALL' ? 'All' : o}</DropdownMenuRadioItem>)}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 
   const sortHead = (col: string, label: string, numeric = false) => (
     <th scope="col" aria-sort={sortBy === col ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className={cn('sticky top-0 z-10 bg-ui-raised px-3 py-2 text-[12px] font-medium whitespace-nowrap text-ui-graphite shadow-[inset_0_-1px_0_var(--ui-rule)]', numeric ? 'text-right' : 'text-left')}>
+      className={cn('sticky top-0 z-10 bg-ui-overlay px-3 py-2.5 text-[13px] font-medium whitespace-nowrap text-ui-graphite shadow-[inset_0_-1px_0_var(--ui-rule)]', numeric ? 'text-right' : 'text-left')}>
       <button type="button" onClick={() => handleSort(col)}
         className={cn('inline-flex items-center gap-1 rounded-[6px] hover:text-ui-ink focus-visible:outline-2 focus-visible:outline-[var(--ui-focus)] pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center', sortBy === col && 'text-ui-ink')}>
         {label}
@@ -367,7 +359,7 @@ function TradesContent() {
     </th>
   )
   const plainHead = (label: string, numeric = false) => (
-    <th scope="col" className={cn('sticky top-0 z-10 bg-ui-raised px-3 py-2 text-[12px] font-medium whitespace-nowrap text-ui-graphite shadow-[inset_0_-1px_0_var(--ui-rule)]', numeric ? 'text-right' : 'text-left')}>{label}</th>
+    <th scope="col" className={cn('sticky top-0 z-10 bg-ui-overlay px-3 py-2.5 text-[13px] font-medium whitespace-nowrap text-ui-graphite shadow-[inset_0_-1px_0_var(--ui-rule)]', numeric ? 'text-right' : 'text-left')}>{label}</th>
   )
 
   const actions = showCsvExport(dashboardMode) ? (
@@ -380,51 +372,59 @@ function TradesContent() {
   const arrival = sel ? formatPrice(sel.arrivalPriceProxy) : null
 
   return (
-    <AppPage title="Fills" description="Each execution, with its price and fee." period="All stored fills" dataSource={dashboardMode === 'demo' ? 'synthetic-demo' : dashboardMode === 'real' ? 'real-user' : null}
+    <AppPage title="Fills" description={`Each execution with its price, size and fee. ${fillsCountLine(total, displayExchange)}.`}
+      period={scoreBody?.period ? formatPeriodLabel(scoreBody.period.start, scoreBody.period.end) : 'All stored fills'}
+      dataSource={dashboardMode === 'demo' ? 'synthetic-demo' : dashboardMode === 'real' ? 'real-user' : null}
       venue={exchangeRaw ? (VENUE_NAME[exchangeRaw.toLowerCase()] ?? displayExchange) : null} actions={actions}>
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1">
-          <p className="text-[13px] text-ui-graphite">{fillsCountLine(total, displayExchange)}</p>
-          {notComputed ? <p data-testid="fills-not-computed" className="max-w-[72ch] text-[13px] text-ui-graphite">{notComputed}</p> : null}
+      <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="fills-tiles">
+          {fillsTiles(scoreBody, ordersBody, dashboardMode === 'demo').map((t) => <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} testid={`fills-tile-${t.id}`} />)}
         </div>
+        {notComputed ? <p data-testid="fills-not-computed" className="max-w-[72ch] text-[14px] text-ui-graphite">{notComputed}</p> : null}
 
-        <div className={cn('grid grid-cols-2 gap-3', hidden.score ? 'lg:grid-cols-3' : 'lg:grid-cols-4')}>
-          <StatCell label="Fills">{total}</StatCell>
-          <StatCell label="Buys and sells">{totalBuys} buys, {totalSells} sells</StatCell>
-          {hidden.score ? null : (
-            <StatCell label="Average score, this page">
-              {avgScore === null
-                ? <span data-testid="trades-avg-score" title={NOT_COMPUTED}>—</span>
-                : <span data-testid="trades-avg-score">{avgScore}</span>}
-              {avgScore === null ? <span className="mt-0.5 block text-[13px] font-normal tracking-normal text-ui-graphite">{NOT_COMPUTED.charAt(0).toUpperCase() + NOT_COMPUTED.slice(1)}</span> : null}
-            </StatCell>
-          )}
-          <StatCell label="Maker fills">{totalMakers}</StatCell>
-        </div>
-
-        <Panel title={FILLS_TITLE} note={{ label: 'how to read the ledger', text: 'Every fill, newest first by default. Select a row for its details.' }} bodyClassName="flex flex-col gap-4"
-          actions={filtered ? <Button variant="quiet" size="sm" onClick={clearFilters}>Clear filters</Button> : undefined}>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            {filterSelect('Symbol', symbolFilter, ['ALL', 'BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT'], setSymbolFilter)}
-            {filterSelect('Side', sideFilter, ['ALL', 'BUY', 'SELL'], setSideFilter)}
-            {hidden.grade ? null : filterSelect('Grade', gradeFilter, ['ALL', 'A', 'B', 'C', 'D', 'F'], setGradeFilter)}
+        <Card title={FILLS_TITLE} id="fills" info="Every fill, newest first by default. Select a row for its details."
+          source="Your fills, from the exchange.">
+          <div className="flex flex-wrap items-center gap-2">
+            {filterChip('Symbol', symbolFilter, ['ALL', 'BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT'], (v) => { setSymbolFilter(v); setPage(1) })}
+            <Segmented label="Side" value={sideFilter} onChange={(v) => { setSideFilter(v); setPage(1) }} options={[['ALL', 'All'], ['BUY', 'Buy'], ['SELL', 'Sell']]} />
+            {hidden.grade ? null : filterChip('Grade', gradeFilter, ['ALL', 'A', 'B', 'C', 'D', 'F'], (v) => { setGradeFilter(v); setPage(1) })}
+            {filtered ? <Button variant="quiet" size="sm" onClick={clearFilters}>Clear filters</Button> : null}
           </div>
 
+          {/* phone: each fill is a card (symbol and side, notional on the right, time, size at price, fee, role) */}
+          <ul className="sm:hidden" aria-label="Fills">
+            {loading ? [...Array(5)].map((_, i) => <li key={i} aria-hidden="true" className="my-2 h-20 rounded-lg bg-ui-overlay" />) : sortedTrades.map((trade) => (
+              <li key={trade._id}>
+                <button type="button" data-testid="fills-card" onClick={() => { setSelectedTrade(trade); setDrawerOpen(true) }}
+                  className="flex min-h-16 w-full flex-col gap-1 border-b border-ui-rule py-3 text-left">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="text-[16px] font-semibold text-ui-ink">{trade.symbol}<span aria-hidden="true" className="px-1.5 font-normal text-ui-graphite">{'·'}</span>{sideWord(trade.side)}</span>
+                    <span className="text-[16px] font-semibold tabular-nums text-ui-ink">{formatUsd(trade.notionalValue)} <span className="text-[13px] font-normal text-ui-graphite">notional</span></span>
+                  </span>
+                  <span className="flex items-center justify-between gap-3 text-[14px] text-ui-graphite">
+                    <span className="tabular-nums">{formatUtc(trade.executedAt)} UTC</span>
+                    <RoleBadge isMaker={trade.isMaker} />
+                  </span>
+                  <span className="text-[14px] tabular-nums text-ui-graphite">{sizeCell(trade.quantity) ?? 'not recorded'} at {priceCell(trade.executionPrice, decimals[trade.symbol] ?? 2) ?? 'not recorded'}<span aria-hidden="true" className="px-1.5">{'·'}</span>fee <FeeText feeUsd={trade.feeUsd} /></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+
           {/* relative: the table's visually hidden caption stays inside the scroller instead of widening the page */}
-          <div className="relative max-h-[70vh] overflow-auto border-t border-ui-ink">
-            <table className="w-full min-w-[960px] border-collapse text-[13px] text-ui-ink">
+          <div className="relative max-h-[70vh] overflow-auto rounded-lg border border-ui-rule max-sm:hidden">
+            <table className="w-full min-w-[960px] border-collapse text-[14px] text-ui-ink">
               <thead>
                 <tr>
-                  {plainHead('No.')}
                   {sortHead('executedAt', 'Time (UTC)')}
                   {plainHead('Symbol')}
-                  {plainHead('Venue')}
                   {plainHead('Side')}
-                  {sortHead('notionalValue', 'Notional', true)}
                   {sortHead('executionPrice', 'Price', true)}
-                  {sortHead('feePaid', 'Fee', true)}
+                  {sortHead('quantity', 'Size', true)}
+                  {sortHead('notionalValue', 'Notional', true)}
+                  {sortHead('feePaid', dashboardMode === 'demo' ? 'Fee (published rate)' : 'Fee', true)}
                   {hidden.slippage ? null : sortHead('slippageBps', 'Slippage', true)}
-                  {plainHead('Order')}
+                  {plainHead('Maker or taker')}
                   {hidden.score ? null : sortHead('fillScore', 'Score', true)}
                   {hidden.grade ? null : plainHead('Grade')}
                 </tr>
@@ -434,37 +434,36 @@ function TradesContent() {
                   <tr key={i} aria-hidden="true">
                     <td colSpan={columnCount} className="px-3 py-3"><div className="h-4 w-full rounded-[6px] bg-ui-overlay/60" /></td>
                   </tr>
-                )) : sortedTrades.map((trade, i) => {
-                  const price = formatPrice(trade.executionPrice)
+                )) : sortedTrades.map((trade) => {
+                  const price = priceCell(trade.executionPrice, decimals[trade.symbol] ?? 2)
                   const isSel = selectedTrade?._id === trade._id
                   const scored = trade.fillScore != null && trade.fillScore > 0
                   return (
-                    <tr key={trade._id} tabIndex={0} aria-selected={isSel}
+                    <tr key={trade._id} tabIndex={0} aria-selected={isSel} data-testid="fills-row"
                       onClick={() => { setSelectedTrade(trade); setDrawerOpen(true); }}
                       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTrade(trade); setDrawerOpen(true); } }}
-                      className={cn('cursor-pointer border-b border-ui-rule transition-colors hover:bg-ui-overlay/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ui-focus)]', isSel && 'bg-ui-overlay')}>
-                      <td className="px-3 py-2 text-ui-graphite tabular-nums">{String((page-1)*50 + i + 1).padStart(3, '0')}</td>
-                      <td className="px-3 py-2 whitespace-nowrap">
+                      className={cn('h-11 cursor-pointer border-t border-ui-rule transition-colors hover:bg-ui-overlay focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ui-focus)]', isSel && 'bg-ui-overlay')}>
+                      <td className="px-3 py-1.5 whitespace-nowrap">
                         <span className="tabular-nums">{formatUtc(trade.executedAt)}</span>
                       </td>
-                      <td className="px-3 py-2">
-                        <div title={trade.symbol} className="inline-flex items-center gap-1.5 font-medium">
+                      <td className="px-3 py-1.5">
+                        <div title={trade.symbol} className="inline-flex items-center gap-1.5">
                           {trade.symbol}
                           {trade.note ? <StickyNote aria-hidden="true" className="size-3.5 text-ui-graphite" /> : null}
                           {trade.note ? <span className="sr-only">Has note</span> : null}
                         </div>
                       </td>
-                      <td className="px-3 py-2 text-ui-graphite">{VENUE_NAME[trade.exchange?.toLowerCase() || ''] ?? (trade.exchange || 'Unknown')}</td>
-                      <td className="px-3 py-2"><SideMark side={trade.side} /></td>
-                      <td className="px-3 py-2 text-right tabular-nums">{formatUsd(trade.notionalValue)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">{price ?? none('Price')}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-ui-graphite">{trade.feePaid != null ? `$${trade.feePaid.toFixed(4)}` : none('Fee')}</td>
+                      <td className="px-3 py-1.5">{sideWord(trade.side)}</td>
+                      <td className="px-3 py-1.5 text-right tabular-nums">{price ?? none('Price')}</td>
+                      <td className="px-3 py-1.5 text-right tabular-nums">{sizeCell(trade.quantity) ?? none('Size')}</td>
+                      <td className="px-3 py-1.5 text-right tabular-nums">{formatUsd(trade.notionalValue)}</td>
+                      <td className="px-3 py-1.5 text-right tabular-nums"><FeeText feeUsd={trade.feeUsd} /></td>
                       {hidden.slippage ? null : (
-                        <td className="px-3 py-2 text-right tabular-nums" title={trade.slippageBps === null ? NOT_COMPUTED : undefined}>
+                        <td className="px-3 py-1.5 text-right tabular-nums" title={trade.slippageBps === null ? NOT_COMPUTED : undefined}>
                           {trade.slippageBps == null ? none('Slippage') : formatSignedBps(trade.slippageBps)}
                         </td>
                       )}
-                      <td className="px-3 py-2"><OrderTypeBadge isMaker={trade.isMaker} /></td>
+                      <td className="px-3 py-1.5"><RoleBadge isMaker={trade.isMaker} /></td>
                       {hidden.score ? null : (
                         <td className="px-3 py-2 text-right tabular-nums font-medium">
                           {scored ? Math.round(trade.fillScore as number) : none('Fill score')}
@@ -504,7 +503,7 @@ function TradesContent() {
               ))}
             </nav>
           </div>
-        </Panel>
+        </Card>
       </div>
 
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
@@ -515,8 +514,8 @@ function TradesContent() {
               <header className="flex flex-col gap-2">
                 <SheetTitle className="text-[1.25rem] leading-7 font-semibold tracking-[-0.015em] text-ui-ink">{sel.symbol}</SheetTitle>
                 <div className="flex flex-wrap items-center gap-3 text-[13px]">
-                  <SideMark side={sel.side} />
-                  <OrderTypeBadge isMaker={sel.isMaker} />
+                  <span className="font-medium text-ui-ink">{sideWord(sel.side)}</span>
+                  <RoleBadge isMaker={sel.isMaker} />
                   <span className="text-ui-graphite tabular-nums">{formatUtc(sel.executedAt)} UTC</span>
                 </div>
               </header>
@@ -546,7 +545,7 @@ function TradesContent() {
                     ['Fee paid', sel.feePaid != null ? `$${sel.feePaid.toFixed(4)}` : none('Fee paid')],
                     ['Spread', sel.spreadBps != null ? formatSignedBps(sel.spreadBps) : none('Spread')],
                     ['Slippage', sel.slippageBps == null ? none('Slippage') : formatSignedBps(sel.slippageBps)],
-                    ['Order type', <OrderTypeBadge key="t" isMaker={sel.isMaker} />],
+                    ['Maker or taker', <RoleBadge key="t" isMaker={sel.isMaker} />],
                   ] as [string, React.ReactNode][]).map(([label, value]) => (
                     <div key={label} className="flex items-center justify-between gap-4 px-3 py-2 text-[13px]">
                       <dt className="text-ui-graphite">{label}</dt>
