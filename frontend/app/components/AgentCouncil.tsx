@@ -1,6 +1,6 @@
 "use client";
 import { useState, useCallback, useEffect, useRef } from "react";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import { cn } from "../../lib/utils";
 import { waitForHealthy } from "../utils/serviceWarmup";
 import { track } from "../lib/track";
@@ -161,6 +161,7 @@ export default function AgentCouncil({
 }) {
   // M3 §3: Quick (one model call) is the default; Deep (the 9-call Council) is opt-in and budgeted. A demo account is never
   // run live: it shows its recorded Deep audit, so it has no toggle.
+  const fade = useReducedMotion() ? { duration: 0 } : FADE;   // reduced motion: the status text changes at once (design v5 step 4)
   const [mode, setMode] = useState<"quick" | "deep">("quick");
   const [resultMode, setResultMode] = useState<"quick" | "deep" | null>(null);
   const [modeLabel, setModeLabel] = useState<string | null>(null);
@@ -438,15 +439,15 @@ export default function AgentCouncil({
 
               <AnimatePresence mode="wait" initial={false}>
                 {isRunning ? (
-                  <motion.p key="streaming" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={FADE} className="text-[13px] leading-5 text-ui-graphite">
+                  <motion.p key="streaming" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade} className="text-[13px] leading-5 text-ui-graphite">
                     Working on its part of the audit.
                   </motion.p>
                 ) : !card ? (
-                  <motion.p key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={FADE} className="text-[13px] leading-5 text-ui-graphite">
+                  <motion.p key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade} className="text-[13px] leading-5 text-ui-graphite">
                     Waiting for the run.
                   </motion.p>
                 ) : card.status === "done" ? (
-                  <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={FADE} className="space-y-2 text-[13px] leading-5 text-ui-graphite">
+                  <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade} className="space-y-2 text-[13px] leading-5 text-ui-graphite">
                     {card.failed && <p className="text-ui-danger">Unavailable for this run</p>}
                     {!card.failed && agent !== "alpha_architect" && card.rating && (
                       <p className="text-sm text-ui-ink">{`Rating: ${ratingWords(card.rating)}`}</p>

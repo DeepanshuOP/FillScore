@@ -64,11 +64,13 @@ export function CostsView(p: CostsProps) {
           {rows.length ? (
             <>
               <TypeBars rows={rows} />
+              <div role="region" aria-label="Cost by order type, as a table" tabIndex={0} className="overflow-x-auto">
               <table className="w-full border-collapse text-[13px] text-ui-ink">
                 <caption className="sr-only">The same values as the chart</caption>
                 <thead><tr className="text-left text-ui-graphite"><th className="py-1.5 pr-2 font-medium">Type</th><th className="py-1.5 pr-2 text-right font-medium">Orders</th><th className="py-1.5 pr-2 text-right font-medium">{p.isDemo ? 'Fees (published rate)' : 'Fees'}</th><th className="py-1.5 pr-2 text-right font-medium">Unfilled (modelled)</th><th className="py-1.5 text-right font-medium">Execution</th></tr></thead>
                 <tbody>{rows.map((r) => <tr key={r.type} className="border-t border-ui-rule"><td className="py-1.5 pr-2">{r.type}</td><td className="py-1.5 pr-2 text-right tabular-nums">{r.orders}</td><td className="py-1.5 pr-2 text-right tabular-nums">{money(r.fees)}</td><td className="py-1.5 pr-2 text-right tabular-nums">{money(r.unfilled)}</td><td className="py-1.5 text-right tabular-nums">{money(r.execution)}</td></tr>)}</tbody>
               </table>
+              </div>
             </>
           ) : <p className="text-[14px] text-ui-graphite">Insufficient data: the server sent no totals by order type for this account.</p>}
         </Card>
@@ -79,7 +81,9 @@ export function CostsView(p: CostsProps) {
           source={g?.kind === 'graded' ? `Score version ${g.scoringVersion.replace(/^v/, '')}.` : undefined}>
           {g?.kind === 'graded' ? (
             <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-              <GradeStamp grade={g.letter} score={g.score} period={p.periodLabel} version={g.scoringVersion} size="lg" />
+              {/* the large stamp is 308 px wide: on a 320 px phone it is the small one (break-ui, design v5 step 4) */}
+              <div className="hidden min-[380px]:block"><GradeStamp grade={g.letter} score={g.score} period={p.periodLabel} version={g.scoringVersion} size="lg" /></div>
+              <div className="min-[380px]:hidden"><GradeStamp grade={g.letter} score={g.score} period={p.periodLabel} version={g.scoringVersion} size="sm" /></div>
               <div className="w-full min-w-0 flex-1">
                 {p.band ? <><GradeRange score={g.score} band={p.band} /><p className="mt-2 text-[14px] text-ui-graphite">Range from the measurement: {p.band[0].toFixed(1)} to {p.band[1].toFixed(1)}.</p></> : null}
                 {p.v1.grade && typeof p.v1.score === 'number'

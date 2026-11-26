@@ -208,6 +208,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fs-stamp[data-in='true'], .fs-word-stamp[data-in='true'], .fs-tick[data-in='true'] { animation: none !important; }
+  /* design v5 step 4: the receipt's and the notes' fades also stop (the proposal's "reduced motion: fade 0 ms") */
+  .fs-r-overlay[data-state='open'], .fs-r-shell[data-state='open'], .fs-r-shell[data-enter='flip'] .fs-r-paper[data-flip='run'] .fs-receipt > *,
+  .fs-tape-pen[data-play='true'] text, .fs-note[data-state='open'] { animation: none !important; }
 }
 
 /* ---------- design v3.1: the stamp's border drawn on first entry (the overview), the ruler's bracket ---------- */
