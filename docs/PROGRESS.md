@@ -4,7 +4,12 @@ This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A ne
 
 ## Orders of 2026-11-26: close step 8 of the last order and fix the review of v5 (steps 1-7), local commits
 
-- **Next concrete action: step 7 (checks with raw summaries after the last change, full e2e last); then set the line to "Design v5 finished: ready for Deepanshu's review".**
+- **Next concrete action: Design v5 finished: ready for Deepanshu's review.** (Steps 1 to 7 done; two things are open and are his: the LCP targets are not met, and the three decisions under "Waiting for Deepanshu (new, 2026-11-26)".)
+- **Step 7: done (checks after the last code change, commit `1c2f149`; full e2e ran last of the suites, then audit5 changed no code).** Frontend vitest **917 passed (96 files)**; tsc 0 errors; lint **0 errors** (18 warnings); build ok;
+  **full e2e 83 passed, 0 failed, 0 skipped** (1.6 min); backend vitest **1145 passed (135 files)**, tsc 0; ml-service pytest **1909 passed**, 0 failed (9 deselected by the suite's own marker config; same as before);
+  mcp-server `node --test` **26 passed, 0 failed**; guard table **214 passed, 0 failed**. First Load JS (gzip kB, budget): `/` 251.0 (300), `/app` and `/app/costs` and `/app/orders` 287.5 (340, 360, 360), `/login` 236.1 (300): all met.
+  audit5 (`e2e-shots/audit5.ts`, 5 viewports incl. WebKit iPhone 15, light and dark, 23 pages): **230 states, 0 page errors, smallest text 12 px, text under 12 px 0, caps runs under 12 px 0, axe contrast nodes 0, phone taps under 44 px 0**.
+  Servers stopped, e2e Mongo temp folders deleted. Not verified: LCP targets (missed, step 3); a real signed-in account's data (none scored); the pages outside the 23.
 - **Step 5: done (one reviewer, sonnet, read-only; one pass).** 8 findings. **Fixed:** (1, my own mistake) my step 2 commit had *overwritten* `app/legal/content.test.ts` with Write without reading it and deleted ~80 lines of
   guards (advice disclaimer, data handled, what is sent to the model, providers, unique ids, ISO date, contactLine); restored from `69dd10a` and the rename guard added beside them as a new describe (net diff of that file
   against the base: additions only; no test in the whole diff is deleted or weakened, checked with `git diff 69dd10a --stat`); (3) the Costliest orders sentence says "paid or modelled (an order that never filled says
