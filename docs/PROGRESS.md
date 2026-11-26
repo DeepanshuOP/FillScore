@@ -4,7 +4,20 @@ This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A ne
 
 ## Orders of 2026-11-26: close step 8 of the last order and fix the review of v5 (steps 1-7), local commits
 
-- **Next concrete action: step 5 (one read-only reviewer, sonnet) and its fix pass; then step 6 (images, README) and step 7 (checks).**
+- **Next concrete action: step 7 (checks with raw summaries after the last change, full e2e last); then set the line to "Design v5 finished: ready for Deepanshu's review".**
+- **Step 5: done (one reviewer, sonnet, read-only; one pass).** 8 findings. **Fixed:** (1, my own mistake) my step 2 commit had *overwritten* `app/legal/content.test.ts` with Write without reading it and deleted ~80 lines of
+  guards (advice disclaimer, data handled, what is sent to the model, providers, unique ids, ISO date, contactLine); restored from `69dd10a` and the rename guard added beside them as a new describe (net diff of that file
+  against the base: additions only; no test in the whole diff is deleted or weakened, checked with `git diff 69dd10a --stat`); (3) the Costliest orders sentence says "paid or modelled (an order that never filled says
+  "modelled, not paid")"; (4) Costs says "A negative figure means a lower cost than the estimate. The interval is the range the difference plausibly lies in."; (6) the receipt chart legend glosses buyer- and
+  seller-initiated ("a buyer took the offer", "a seller hit the bid"), and the By order type axis caption is "Cost ($)". **Kept, with reasons:** (2) legal line "Where the analysis suggests a different way of executing,
+  that is an observation about historical fills" is existing legal copy outside the three ordered sentences: Deepanshu's call, listed below; (5) "−$0.00" beside "−0.35 bps" on receipts is the v3 rule A3 (exact value in
+  the title, tested in `ui/format.test.ts`) while PROPOSAL §2 says never "-0.00": the two documents disagree, so no tested rule was changed, listed below; the receipt's unglossed "Spread paid" and "Impact and timing"
+  and the missing "UTC" on fill times are kept (printed object; terms are in Methodology) and listed; (7) more glosses (maker share, arrival) are kept: the cards carry info popovers, no new copy without a decision;
+  (8) two stamps (one hidden by CSS) is kept: hidden nodes leave the accessibility tree, and the full e2e (step 7) queries them. The reviewer could not see the receipt chart (behind "+ NOTES" in its tool); I checked it
+  on the production build myself (images in step 6).
+- **Waiting for Deepanshu (new, 2026-11-26):** (a) legal line "Where the analysis suggests a different way of executing, ..." reads close to a suggestion; (b) "−$0.00": v3 rule A3 (kept, tested) or PROPOSAL §2 "never -0.00"?; (c) glosses for
+  "Spread paid", "Impact and timing", "maker share", "arrival" on the receipt and Costs.
+- **Step 6: done.** 16 images and a README in `docs/design/v5/built/` (`e2e-shots/built5.ts`): ten screens at 1440 light, Home, Costs and the receipt in dark and at 390 px; two receipts and the Costs phone image looked at.
 - **Step 3: done, LCP targets NOT met (reason below).** The LCP element on all four pages is text (landing: the hero `h1`; `/demo`: the lead paragraph; `/app` and `/app/orders`: the demo banner), so there is no image or
   late-loading resource to fix. Lighthouse reports FCP 0.9 s and an observed LCP of 232 ms (unthrottled), but the simulated slow-4G LCP (4.0 s) is the transfer time of everything requested before that paint: 6 font files
   (198 kB) plus about 250 kB of script. Fixes: (1) Cabinet Grotesk 400 and 500 (51 kB) were declared, preloaded and never loaded by any of 18 pages (measured with `document.fonts`): removed; (2) Geist cut to Latin
