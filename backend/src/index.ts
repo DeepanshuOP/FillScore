@@ -8,6 +8,8 @@ import { logSigningKeyStatus } from './services/signingKey';
 import { startResyncScheduler } from './services/resyncScheduler';
 import { startBackgroundSync } from './services/syncPipeline';
 import { getSyncStatus } from './services/SyncJobService';
+import { binanceGovernor, binanceDataGovernor } from './services/binanceGovernor';
+import { mongoPauseStore } from './services/binancePauseStore';
 
 // Validate environment variables early
 loadEnv();
@@ -18,6 +20,10 @@ const app = createApp();
 const startServer = async () => {
     try {
         await connectDatabase();
+        // A 418/429 pause Binance holds survives a restart: read it before anything is sent (design v5 step 8)
+        binanceGovernor.attachStore('api.binance.com', mongoPauseStore('api.binance.com'));
+        binanceDataGovernor.attachStore('data-api.binance.vision', mongoPauseStore('data-api.binance.vision'));
+        await Promise.all([binanceGovernor.restore(), binanceDataGovernor.restore()]);
         app.listen(parseInt(env.PORT, 10), () => {
             console.log(`Listening on port ${env.PORT}`);
         });

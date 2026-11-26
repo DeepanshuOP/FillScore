@@ -45,6 +45,21 @@ describe('smoke_prod.sh: the Binance reachability line', () => {
     expect(line).toMatch(/^FAIL\s+backend reaches Binance\s+status rate_limited, HTTP 418 received earlier, nothing sent \(governor_paused\), Retry-After 120 s as received, pause 90 s left$/);
   }, 60000);
 
+  // design v5 step 8 (2026-11-26): a pause read from the stored pause at start says so, with its end and how often it was renewed
+  it('a stored pause that survived a restart: the line says it was read at start, with its end and renewals', async () => {
+    s = await serve({ status: 'rate_limited', httpStatus: 418, source: 'governor_paused', pauseRemainingS: 500, retryAfterS: 600, storedPause: { until: '2026-11-26T12:10:00.000Z', renewals: 2 } });
+    const { line } = await binanceLine(url(s));
+    expect(line).toMatch(/pause 500 s left, stored pause read at start \(ends 2026-11-26T12:10:00\.000Z, renewed 2 times\)$/);
+  }, 60000);
+
+  it('the account API line says the same for a stored pause', async () => {
+    s = await serve({ status: 'reachable', httpStatus: 200, source: 'binance_sent', pauseRemainingS: 0, retryAfterS: null,
+      accountApi: { host: 'api.binance.com', paused: true, httpStatus: 418, pauseRemainingS: 300, retryAfterS: 418, storedPause: { until: '2026-11-26T12:05:00.000Z', renewals: 0 } } });
+    const out = await new Promise<string>((resolve) => execFile('bash', [script, url(s), url(s), url(s)], { env: { ...process.env, SMOKE_WAKE_TIMEOUT: '2', SMOKE_TIMEOUT: '2' } }, (_e, stdout) =>
+      resolve(stdout.split('\n').find((l) => l.includes('Binance account API')) ?? '')));
+    expect(out).toMatch(/pause 300 s left, stored pause read at start \(ends 2026-11-26T12:05:00\.000Z, renewed 0 times\)$/);
+  }, 60000);
+
   it('a 418 without Retry-After: "Retry-After absent"', async () => {
     s = await serve({ status: 'rate_limited', httpStatus: 418, source: 'binance_sent', pauseRemainingS: 120, retryAfterS: null });
     const { line } = await binanceLine(url(s));

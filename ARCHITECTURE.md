@@ -350,6 +350,8 @@ and erasure are `GET /api/account/export` and `DELETE /api/account/`.
   `stream_expired` and the page says the audit was not started again (a finished audit is still served from `council_runs`, by content hash).
 - **State is per instance:** rate limiters, the API-key limiter, the CSV-check budget and the Council run budget live in memory, and the
   scheduled re-sync runs only while the free instance is awake. Running more than one instance needs a shared store (ROADMAP G1).
+  The exception is Binance's 418/429 pause: each governor stores the last one (host, status, Retry-After, until-time, renewals) in the
+  `binance_pauses` collection (one small document per host) and a restarted instance reads it before sending anything.
 - **No billing or quotas per plan** (ROADMAP G3). Stripe is prepared behind `BILLING_ENABLED` (off): `POST /api/billing/checkout` and
   `POST /api/billing/webhook` answer 404 while it is off; the webhook verifies Stripe's signature and only sets `users.plan`. No Stripe
   account exists, so it has never met the real service, and no route checks the plan yet.

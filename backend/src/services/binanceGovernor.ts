@@ -54,11 +54,19 @@ function seconds(h: HeaderBag): number | null {
     return Number.isFinite(n) && n > 0 ? n * 1000 : null;
 }
 
+/** One 418/429 as it is stored (design v5 step 8): epoch ms for `until` and `at`. */
+export interface PauseRecord { status: 418 | 429; retryAfterS: number | null; until: number; at: number; renewals?: number }
+/** Where a governor keeps its last pause so a restarted process does not send while Binance still holds it. `save` is best effort. */
+export interface PauseStore { save(rec: PauseRecord): Promise<void>; load(): Promise<PauseRecord | null> }
+
 export interface GovernorOptions {
     limit?: number;
     fraction?: number;
     now?: () => number;
     sleep?: (ms: number) => Promise<void>;
+    /** The host this governor guards (for logs). */
+    host?: string;
+    store?: PauseStore;
 }
 
 export class BinanceGovernor {
@@ -76,11 +84,51 @@ export class BinanceGovernor {
     private tail: Promise<unknown> = Promise.resolve();
     private releaseWaiters: Array<() => void> = [];
 
+    private host: string;
+    private store: PauseStore | null;
+    /** The stored pause this process restored at start (null when none was active). */
+    private stored: { until: string; renewals: number } | null = null;
+    /** Settled once `restore` has read the store; every reservation waits for it, so nothing is sent before a stored ban is known. */
+    private ready: Promise<void> = Promise.resolve();
+
     constructor(opts: GovernorOptions = {}) {
         this.limit = opts.limit ?? DEFAULT_WEIGHT_LIMIT_1M;
         this.fraction = opts.fraction ?? WEIGHT_BUDGET_FRACTION;
         this.now = opts.now ?? Date.now;
         this.sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+        this.host = opts.host ?? 'binance';
+        this.store = opts.store ?? null;
+    }
+
+    /** Attach the store after construction (the two process-wide governors are created at import time). */
+    attachStore(host: string, store: PauseStore): void { this.host = host; this.store = store; }
+
+    /**
+     * Read the stored pause and, while its until-time is in the future, hold it as this process's own (a 418 refuses callers, a 429
+     * pauses them). An expired record, none, or a failing store restores nothing. Reservations wait for this to finish.
+     */
+    restore(): Promise<void> {
+        const store = this.store;
+        if (!store) return Promise.resolve();
+        this.ready = (async () => {
+            try {
+                const rec = await store.load();
+                if (!rec || rec.until <= this.now()) return;
+                if (rec.status === 418) this.bannedUntil = Math.max(this.bannedUntil, rec.until);
+                else this.pausedUntil = Math.max(this.pausedUntil, rec.until);
+                this.lastBlock = { status: rec.status, retryAfterS: rec.retryAfterS };
+                this.stored = { until: new Date(rec.until).toISOString(), renewals: rec.renewals ?? 0 };
+                console.warn(`[binance] ${this.host}: a stored ${rec.status} holds until ${this.stored.until}; nothing is sent before then`);
+            } catch (e) {
+                console.error(`[binance] ${this.host}: the stored pause could not be read (${e instanceof Error ? e.message : 'error'}); starting without it`);
+            }
+        })();
+        return this.ready;
+    }
+
+    private persist(rec: PauseRecord): void {
+        if (!this.store) return;
+        void this.store.save(rec).catch((e) => console.error(`[binance] ${this.host}: the pause could not be stored (${e instanceof Error ? e.message : 'error'})`));
     }
 
     get budget(): number {
@@ -100,6 +148,8 @@ export class BinanceGovernor {
             bannedForMs: Math.max(0, this.bannedUntil - t),
             pausedForMs: Math.max(0, this.pausedUntil - t),
             lastBlock: this.lastBlock ? { ...this.lastBlock } : null,
+            /** the pause restored from the store at start, while it still holds; null otherwise */
+            stored: this.stored && new Date(this.stored.until).getTime() > t ? { ...this.stored } : null,
         };
     }
 
@@ -133,6 +183,7 @@ export class BinanceGovernor {
     }
 
     private async reserve(weight: number): Promise<void> {
+        await this.ready;
         for (;;) {
             if (await this.servePause()) continue;       // after this await nothing suspends until the reservation is made
             const t = this.now();
@@ -180,8 +231,10 @@ export class BinanceGovernor {
         }
         if (res.status === 418) {
             this.bannedUntil = Math.max(this.bannedUntil, t + (seconds(res.headers) ?? DEFAULT_BAN_MS));
+            this.persist({ status: 418, retryAfterS: this.lastBlock?.retryAfterS ?? null, until: this.bannedUntil, at: t });
         } else if (res.status === 429) {
             this.pausedUntil = Math.max(this.pausedUntil, t + Math.min(seconds(res.headers) ?? DEFAULT_429_MS, MAX_429_MS));
+            this.persist({ status: 429, retryAfterS: this.lastBlock?.retryAfterS ?? null, until: this.pausedUntil, at: t });
         }
         this.notifyRelease();
     }

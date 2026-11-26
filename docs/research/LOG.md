@@ -905,3 +905,10 @@ Audit, references and features are in `docs/design/v5/AUDIT.md`, `REFERENCES.md`
   folders were deleted.
 - Review (one Sonnet reviewer, read-only): 4 high, 12 medium, 11 low; fixed or kept with a reason in PROPOSAL §11.
 
+## AO. Design v5 as built (orders of 2026-11-26, second)
+
+- **Binance pause renewals in the Render logs: not visible to me.** This session has no access to the Render dashboard or its logs, so how often the 418/429 pause renewed there is not known, and nothing is claimed. From this change on the backend records it: `binance_pauses` holds one document per host with `renewals` (a 418/429 recorded while the earlier pause was still active) and `firstAt`; the probe and `scripts/smoke_prod.sh` print the stored pause (end and renewals) when a restarted instance read it. Deepanshu can read it on the live database with `db.binance_pauses.find()` (a read).
+- **Stored pause, method.** Each governor saves its last 418/429 (best effort, a failing store never breaks it) and `restore()` reads it at start; reservations wait for the read, so nothing is sent before a stored ban is known. An expired record restores nothing. Tests: restart while banned (500 s left of a 600 s ban after 100 s), restart during a 429 pause, expiry (601 s), another host's record ignored, renewals counted, a broken store, the probe reading it (`binancePauseStore.test.ts`, 7 cases).
+- **Glosses (decision c) are worded from the measurement code**, not from the docs: `ml-service/measure/orders.py` computes spread = side x (fill price - mid at the fill) x qty and impact and timing = side x (mid at the fill - arrival mid) x qty, both as bps of the order's value at the arrival mid. The impact gloss says it does not separate the order's own effect from the market's movement (correlation, never causation).
+- **Receipt chart.** The x range is the stored public trades and the fills, padded 8%; a placement before that window is a sentence ("Order placed 11:11:41 UTC, 1 min 13 s before the first fill"), one subtraction of two served times. Checked on six demo orders (`e2e-shots/receipt5.ts`).
+

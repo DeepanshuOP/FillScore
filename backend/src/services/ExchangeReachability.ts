@@ -49,6 +49,8 @@ export interface ExchangeReachabilityResult {
     retryAfterS?: number | null;
     /** Binance only: api.binance.com (signed account calls) as its governor sees it. No request is sent to probe it. */
     accountApi?: AccountApiState;
+    /** Binance only: present when the pause held for this host was read from the stored pause at start (it survived a restart): its end and renewals. */
+    storedPause?: { until: string; renewals: number };
 }
 
 export interface AccountApiState {
@@ -59,6 +61,8 @@ export interface AccountApiState {
     httpStatus: 418 | 429 | null;
     pauseRemainingS: number;
     retryAfterS: number | null;
+    /** present when this pause was read from the stored pause at start */
+    storedPause?: { until: string; renewals: number };
 }
 
 const TIMEOUT_MS = 5000;
@@ -148,6 +152,7 @@ function accountApiState(acct: BinanceGovernor): AccountApiState {
         httpStatus: waiting > 0 ? (s.bannedForMs > 0 ? 418 : 429) : null,
         pauseRemainingS: Math.ceil(waiting / 1000),
         retryAfterS: waiting > 0 ? s.lastBlock?.retryAfterS ?? null : null,
+        ...(waiting > 0 && s.stored ? { storedPause: s.stored } : {}),
     };
 }
 
@@ -166,6 +171,7 @@ async function probeBinance(data: BinanceGovernor, acct: BinanceGovernor): Promi
             exchange: 'binance', status: 'rate_limited', httpStatus: code, latencyMs: 0, checkedAt: new Date().toISOString(),
             detail: `HTTP ${code} received earlier; paused, no request sent`, host: BINANCE_DATA_HOST,
             source: 'governor_paused', pauseRemainingS: Math.ceil(waiting / 1000), retryAfterS: s.lastBlock?.retryAfterS ?? null, accountApi,
+            ...(s.stored ? { storedPause: s.stored } : {}),
         };
     }
     const r = await probeOne('binance', BINANCE_TIME_URL, (res) => data.observe(TIME_WEIGHT, res));

@@ -127,6 +127,9 @@ else:
         else:
             how = "received earlier, nothing sent (governor_paused)"
         line += " %s, Retry-After %s, pause %s s left" % (how, "absent" if ra is None else "%s s as received" % ra, b.get("pauseRemainingS"))
+        sp = b.get("storedPause")   # design v5 step 8: the pause was read from the stored pause at start, so it survived a restart
+        if isinstance(sp, dict):
+            line += ", stored pause read at start (ends %s, renewed %s times)" % (sp.get("until"), sp.get("renewals"))
     else:
         line += ", source not reported by this backend"
     print(line)
@@ -151,8 +154,10 @@ elif not a.get("paused"):
     print("PASS api.binance.com: no pause held (not probed; read from the governor)")
 else:
     ra = a.get("retryAfterS")
-    print("FAIL api.binance.com: HTTP %s received by a signed call, nothing sent, Retry-After %s, pause %s s left" % (
-        a.get("httpStatus"), "absent" if ra is None else "%s s as received" % ra, a.get("pauseRemainingS")))
+    sp = a.get("storedPause")
+    print("FAIL api.binance.com: HTTP %s received by a signed call, nothing sent, Retry-After %s, pause %s s left%s" % (
+        a.get("httpStatus"), "absent" if ra is None else "%s s as received" % ra, a.get("pauseRemainingS"),
+        ", stored pause read at start (ends %s, renewed %s times)" % (sp.get("until"), sp.get("renewals")) if isinstance(sp, dict) else ""))
 ' 2>/dev/null)
 acct=${acct:-"FAIL could not parse the response"}
 report "${acct%% *}" "Binance account API (signed sync)" "${acct#* }"
