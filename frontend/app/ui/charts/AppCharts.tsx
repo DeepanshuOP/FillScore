@@ -2,7 +2,8 @@
 
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from 'recharts'
 import { money } from '../../lib/format'
-import { clockTick, niceDomain, niceTicks, niceTimeTicks, padRange, priceAxis, priceDecimals, timeStep } from './ticks'
+import { clockTick, niceDomain, niceTicks, niceTimeTicksMin, padRange, priceAxis, priceDecimals } from './ticks'
+import { placementLine } from '../../dashboard/placementLine'
 
 /**
  * Design v5 charts (PROPOSAL §6), Recharts, loaded only by the pages that draw them (`next/dynamic`). Every value drawn is a served
@@ -74,34 +75,40 @@ const pxWith = (d: number) => (v: number) => v.toLocaleString('en-US', { minimum
  * larger diamonds, the order's placement time as a dashed line inside the axis range. Values are the stored public trades and the
  * served fills. The legend lists only the marks that are drawn.
  */
-export function PricePrintsChart({ trades, fills, quote, arrivalMs, source }: { trades: TradePoint[]; fills: FillPoint[]; quote: string; arrivalMs: number; source?: string }) {
+export function PricePrintsChart({ trades, fills, quote, placedMs, source }: { trades: TradePoint[]; fills: FillPoint[]; quote: string; placedMs: number; source?: string }) {
   const buyer = trades.filter((t) => t.side === 'buyer'), seller = trades.filter((t) => t.side === 'seller')
-  // round time ticks and the price decimals of the stored trades (the symbol's tick size): reviewer items of design v5 step 5
-  const times = [...trades.map((t) => t.t), ...fills.map((f) => f.t), arrivalMs]
+  // round time ticks and the price decimals of the stored trades (the symbol's tick size): reviewer items of design v5 step 5.
+  // Design v5 (2026-11-26, step 2): the x range is the fills' window (the stored public trades and the fills), padded; the placement
+  // time never widens it. Placed inside the range: a dashed line. Placed before it: a sentence above the chart, not a line off the axis.
+  const times = [...trades.map((t) => t.t), ...fills.map((f) => f.t)]
   const [lo, hi] = padRange(Math.min(...times), Math.max(...times))   // padded, so the first and last mark are not on an edge
-  const step = timeStep(lo, hi, 3)
-  const ticks = niceTimeTicks(lo, hi, 3)
+  const { ticks, step } = niceTimeTicksMin(lo, hi, 3)
+  const placedInside = placedMs >= lo && placedMs <= hi
+  const placedText = placedInside || !fills.length ? null : placementLine(placedMs, Math.min(...fills.map((f) => f.t)))
   const prices = [...trades.map((t) => t.price), ...fills.map((f) => f.price)]
   const decimals = priceDecimals(prices)
   const px = pxWith(decimals)
   const yAxis = priceAxis(prices, decimals)   // round steps, multiples of the tick size, padded
   const yWidth = 14 + 8 * Math.max(...yAxis.ticks.map((t) => px(t).length), 4)   // the receipt's 12 px monospace labels are about 7.3 px a character
-  const labelRight = arrivalMs > (lo + hi) / 2
+  const labelRight = placedMs > (lo + hi) / 2
   return (
     <figure className="m-0 flex flex-col gap-1" aria-label={`Public trades around the order: ${trades.length} trades and ${fills.length} fills`} data-testid="receipt-price-chart">
+      {placedText ? <p className="text-[14px] text-ui-ink" data-testid="receipt-placement">{placedText}</p> : null}
       <p className="text-[12px] text-ui-graphite">Price ({quote})</p>
       <div className="h-[220px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ScatterChart margin={{ top: 22, right: 12, bottom: 4, left: 4 }}>
             <CartesianGrid stroke="var(--ui-grid)" />
-            <XAxis type="number" dataKey="t" tick={tick} stroke="var(--ui-axis)" tickFormatter={(t: number) => clockTick(t, step)} ticks={ticks}
+            <XAxis type="number" dataKey="t" tick={tick} stroke="var(--ui-axis)" tickFormatter={(t: number) => clockTick(t, step)} ticks={ticks} interval={0}
               domain={[lo, hi]} allowDataOverflow />
             <YAxis type="number" dataKey="price" tick={tick} stroke="var(--ui-axis)" domain={yAxis.domain} ticks={yAxis.ticks} allowDataOverflow width={yWidth} tickFormatter={px} />
             <ZAxis range={[40, 40]} />
             {/* the label sits in the top margin, above the plot: the ticks are on the left and bottom, so it can overlap none of them */}
-            <ReferenceLine x={arrivalMs} stroke="var(--ui-graphite)" strokeDasharray="4 3" label={({ viewBox }: { viewBox?: { x?: number; y?: number } }) => (
-              <text x={(viewBox?.x ?? 0) + (labelRight ? -4 : 4)} y={(viewBox?.y ?? 0) - 7} textAnchor={labelRight ? 'end' : 'start'} fontSize={12} fill="var(--ui-graphite)">Order placed</text>
-            )} />
+            {placedInside ? (
+              <ReferenceLine x={placedMs} stroke="var(--ui-graphite)" strokeDasharray="4 3" label={({ viewBox }: { viewBox?: { x?: number; y?: number } }) => (
+                <text x={(viewBox?.x ?? 0) + (labelRight ? -4 : 4)} y={(viewBox?.y ?? 0) - 7} textAnchor={labelRight ? 'end' : 'start'} fontSize={12} fill="var(--ui-graphite)">Order placed</text>
+              )} />
+            ) : null}
             <Tooltip content={({ active, payload }) => {
               const p = active && (payload?.[0]?.payload as (TradePoint & FillPoint) | undefined)
               return p ? <Box>{'side' in p && p.side ? `Public trade, ${p.side}-initiated` : 'Your fill'}<br />{px(p.price)} {quote}, quantity {p.qty}<br />{clockMs(p.t)} UTC</Box> : null
@@ -118,7 +125,7 @@ export function PricePrintsChart({ trades, fills, quote, arrivalMs, source }: { 
       <figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ui-graphite">
         {buyer.length ? <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" style={{ color: 'var(--ui-series-1)' }}>▲</span>Public trade, buyer-initiated (a buyer took the offer)</span> : null}
         {seller.length ? <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" style={{ color: 'var(--ui-series-2)' }}>●</span>Public trade, seller-initiated (a seller hit the bid)</span> : null}
-        <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-3 border-l border-dashed border-current" />Order placed</span>
+        {placedInside ? <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-3 border-l border-dashed border-current" />Order placed</span> : null}
         {fills.length ? <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-2 rotate-45 bg-ui-ink" />Your fill</span> : null}
       </figcaption>
       {source ? <p className="text-[12px] text-ui-graphite">{source}</p> : null}

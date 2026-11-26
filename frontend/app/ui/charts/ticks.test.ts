@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { clockTick, niceDomain, niceTicks, niceTimeTicks, padRange, priceAxis, priceDecimals } from './ticks'
+import { clockTick, niceDomain, niceTicks, niceTimeTicks, niceTimeTicksMin, padRange, priceAxis, priceDecimals, timeStep } from './ticks'
+
+// Design v5 (orders of 2026-11-26, step 2): the receipt chart's time axis always carries at least 3 ticks, however narrow the fills'
+// window is. `niceTimeTicksMin(lo, hi, 3)` takes the round step of `timeStep` and halves down the step list until 3 multiples fit.
+// Hand values (epoch ms, steps from the list 1, 2, 5, 10, 20, 50, 100, 200, 500 ... ms):
+//   1010..1190: range 180, raw 60 -> step 100 gives only 1100 (one tick); step 50 gives 1050, 1100, 1150 (three)
+//   1000..1500: range 500, raw 167 -> step 200 gives 1000, 1200, 1400 (three already)
+//   a range too narrow for any step to give 3 ticks (7..8: 1 ms, step 1 gives 7, 8 = two): returns the ticks it has, never invents one
+describe('niceTimeTicksMin', () => {
+  it('moves to a finer round step when the first step leaves fewer than 3 ticks', () => {
+    expect(niceTimeTicks(1010, 1190, 3)).toEqual([1100])
+    expect(niceTimeTicksMin(1010, 1190, 3)).toEqual({ ticks: [1050, 1100, 1150], step: 50 })
+  })
+  it('keeps the first step when it already gives 3', () => {
+    expect(niceTimeTicksMin(1000, 1500, 3)).toEqual({ ticks: [1000, 1200, 1400], step: 200 })
+    expect(timeStep(1000, 1500, 3)).toBe(200)
+  })
+  it('never invents a tick: a range of 1 ms returns the two it holds', () => {
+    expect(niceTimeTicksMin(7, 8, 3).ticks).toEqual([7, 8])
+  })
+})
 
 // Reviewer item (design v5 step 5): the receipt chart's time axis carried odd values (14:00:00.123) and its price axis a fixed two
 // decimals. Time ticks are multiples of a round step (1, 2, 5 times a power of ten up to 500 ms, then 1, 2, 5, 10, 15, 30 s, 1, 2, 5

@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Dialog } from 'radix-ui';
-import { Drawer } from 'vaul';
+import { X } from 'lucide-react';
 import { track } from '../lib/track';
 import { useToast } from '../ui/Toast';
 import { exactTitle, formatSignedBps, formatUsd } from '../ui/format';
@@ -36,16 +36,6 @@ interface Props {
   onCloseAutoFocus?: (e: Event) => void;
   /** Design v3.1: the clicked bar's or row's rectangle; on a desktop the receipt grows out of it (shared-element transition). */
   origin?: DOMRect | null;
-}
-
-/** True when the viewport is at least `minWidth` px wide. The server and the first client render assume a desktop. */
-function useMediaQuery(minWidth: number): boolean {
-  const q = `(min-width: ${minWidth}px)`;
-  return useSyncExternalStore(
-    (cb) => { const m = window.matchMedia(q); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
-    () => window.matchMedia(q).matches,
-    () => true,
-  );
 }
 
 const fmtNum = (n: number | null | undefined) => (typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: 8 }) : 'not recorded');
@@ -124,10 +114,22 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
     toast.show({ title: 'Order id copied', detail: orderId });
   };
 
+  // the stored public trades around the order, when the order has them (a demo's; a real account's payload has none)
+  const pw = body && body.fills.length ? parsePrintsWindow(body.prints) : null;
+  const sentence = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : '');
+  const title = [symbol, [sentence(side), type.toLowerCase()].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+
   return (
-    <div data-testid="explain-replay">
-      <button type="button" className="fs-r-close" onClick={onClose}>Close</button>
-      <Title asChild><h2 className="fs-r-title">FillScore</h2></Title>
+    <div data-testid="explain-replay" className="fs-sheet-inner">
+      <header className="fs-sheet-head">
+        <Title asChild><h2 className="text-[18px] font-semibold text-ui-ink">{title}</h2></Title>
+        <button type="button" className="fs-sheet-x" onClick={onClose} aria-label="Close receipt"><X size={20} aria-hidden="true" /></button>
+      </header>
+      <div className="fs-sheet-scroll">
+      <div className="fs-sheet-cols" data-chart={pw ? 'yes' : 'no'}>
+      <div className="fs-sheet-paper">
+      <div className="fs-receipt">
+      <p className="fs-r-title">FillScore</p>
       <p className="c">AUDIT RECEIPT</p>
       <Description className="c g">{demo ? 'SYNTHETIC TRADER, REAL PRICES' : 'YOUR EXCHANGE DATA, READ-ONLY KEY'}</Description>
       <hr />
@@ -138,7 +140,7 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
         {o ? <><dt className="g">STATUS</dt><dd>{o.status ?? 'not recorded'}, {fmtNum(o.executedQuantity)} of {fmtNum(o.quantity)}</dd></> : null}
       </dl>
       {!view ? (
-        <p className="g c mt-6" aria-live="polite">PRINTING</p>
+        <p className="g c mt-6" aria-live="polite">LOADING</p>
       ) : view.error ? (
         <p role="status" className="mt-4 text-center">{view.error}</p>
       ) : body && (
@@ -154,20 +156,6 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
               ))}
             </div>
           ) : null}
-          {(() => {
-            const pw = body.fills.length ? parsePrintsWindow(body.prints) : null;
-            if (!pw) return null;
-            // design v5 (PROPOSAL §6, D4): a Recharts chart of the stored public trades around the order, the fills marked
-            const quote = /(USDT|USDC|FDUSD|BUSD|BTC|ETH|BNB)$/.exec(symbol)?.[1] ?? '';
-            return (
-              <div className="mt-2 rounded-md bg-ui-raised p-1">
-                <PricePrintsChart arrivalMs={pw.arrivalMs} quote={quote}
-                  trades={pw.prints.map((r) => ({ t: r[1], price: r[2], qty: r[3], side: r[4] === 0 ? 'buyer' as const : 'seller' as const }))}
-                  fills={body.fills.map((f) => ({ t: new Date(f.time).getTime(), price: f.price, qty: f.quantity }))}
-                  source={chartSourceLine(pw)} />
-              </div>
-            );
-          })()}
           {body.fills.length ? null : <PrintsNote body={body} />}
           <p className="sec">COSTS</p>
           {lines.length ? (
@@ -217,93 +205,45 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
           </div>
         </>
       )}
+      </div>
+      <div className="fs-torn-bottom" aria-hidden="true" />
+      </div>
+      {pw && body ? (
+        // design v5 (PROPOSAL §6, D4): a Recharts chart of the stored public trades around the order, the fills marked, beside the receipt
+        <section className="fs-sheet-chart" aria-labelledby="receipt-chart-title">
+          <h3 id="receipt-chart-title" className="text-[16px] font-semibold text-ui-ink">Public trades around this order</h3>
+          <p className="mb-2 mt-1 text-[14px] text-ui-graphite">Each mark is a trade on Binance in the seconds around the order; your fills are the diamonds.</p>
+          <PricePrintsChart placedMs={o?.createdAt ? Date.parse(o.createdAt) : pw.arrivalMs} quote={/(USDT|USDC|FDUSD|BUSD|BTC|ETH|BNB)$/.exec(symbol)?.[1] ?? ''}
+            trades={pw.prints.map((r) => ({ t: r[1], price: r[2], qty: r[3], side: r[4] === 0 ? 'buyer' as const : 'seller' as const }))}
+            fills={body.fills.map((f) => ({ t: new Date(f.time).getTime(), price: f.price, qty: f.quantity }))}
+            source={chartSourceLine(pw)} />
+        </section>
+      ) : null}
+      </div>
+      </div>
     </div>
   );
 }
 
-/**
- * The order's thermal receipt (design v3). On a desktop it prints down out of a slot at the top of the screen (Radix
- * Dialog); on a phone it rises as a Vaul drawer with its torn edge on top. Every figure comes from the replay API.
- */
-/**
- * How the receipt enters (design v3.1): `flip` grows the paper out of the clicked bar or ledger row (GSAP Flip, 300 ms
- * on the drawer curve; the lines appear as it lands); `feed` is the first open of the session, the paper advancing out
- * of the slot in steps; `plain` every later open. Reduced motion: plain (the CSS fades it).
- */
-type Enter = 'flip' | 'feed' | 'plain';
-const FED = 'fs-receipt-fed';
-function chooseEnter(origin: DOMRect | null | undefined): Enter {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'plain';
-  let fed = false;
-  try { fed = !!sessionStorage.getItem(FED); sessionStorage.setItem(FED, '1'); } catch { fed = true; }
-  if (origin && origin.width > 0) return 'flip';
-  return fed ? 'plain' : 'feed';
-}
 
-/** Grow the paper from `origin` to where it rests (FLIP via GSAP Flip.fit + Flip.from). Resolves false when GSAP is unavailable. */
-async function flipFrom(paper: HTMLElement, origin: DOMRect): Promise<boolean> {
-  try {
-    const [{ gsap }, { Flip }] = await Promise.all([import('gsap'), import('gsap/Flip')]);
-    gsap.registerPlugin(Flip);
-    const ghost = document.createElement('div');
-    Object.assign(ghost.style, { position: 'fixed', left: `${origin.left}px`, top: `${origin.top}px`, width: `${origin.width}px`, height: `${origin.height}px`, pointerEvents: 'none' });
-    document.body.append(ghost);
-    Flip.fit(paper, ghost, { scale: true });
-    const state = Flip.getState(paper);
-    ghost.remove();
-    gsap.set(paper, { clearProps: 'transform,width,height' });
-    paper.dataset.flip = 'run';
-    await new Promise<void>((done) => {
-      Flip.from(state, { duration: 0.3, ease: 'expo.out', scale: true, onComplete: () => { gsap.set(paper, { clearProps: 'all' }); done(); } });
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function OrderReplay({ open, onOpenChange, onCloseAutoFocus, origin, ...rest }: Props) {
-  const desktop = useMediaQuery(768);
+/**
+ * The order's receipt as the v5 sheet (design v5, PROPOSAL §3.3 and §5). Desktop: a side sheet from the right with the title
+ * "<SYMBOL> · <side> <type>", the printed receipt and the chart of the public trades side by side. Phone: the same sheet,
+ * full screen, the chart under the receipt. One Radix Dialog for both (focus trap, Escape, focus return). Every figure comes
+ * from the replay API. `origin` (the clicked row's rectangle) is still passed by the callers; the sheet has no shared-element
+ * transition, so it is not used.
+ */
+export function OrderReplay({ open, onOpenChange, onCloseAutoFocus, origin: _origin, ...rest }: Props) {
+  void _origin;
   const close = () => onOpenChange(false);
-  const [enter, setEnter] = useState<Enter>('plain');
-  const [paper, setPaper] = useState<HTMLDivElement | null>(null);
-  // decide once per opening, before the paper paints (layout effect: the first frame already wears the mode). Not in
-  // render: the choice records the session's first open in sessionStorage, a side effect.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useLayoutEffect(() => { if (open) setEnter(chooseEnter(desktop ? origin : null)); }, [open, origin, desktop]);
-  useEffect(() => {
-    if (!open || enter !== 'flip' || !paper || !origin) return;
-    // whatever happens (done, or GSAP unavailable), the paper ends visible and at rest
-    void flipFrom(paper, origin).then(() => { paper.dataset.flip = 'done'; });
-    return () => { paper.dataset.flip = 'done'; };
-  }, [open, enter, paper, origin]);
-  if (desktop) {
-    return (
-      <Dialog.Root open={open} onOpenChange={onOpenChange}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fs-r-overlay" />
-          <Dialog.Content className="fs-r-shell" data-enter={enter} onCloseAutoFocus={onCloseAutoFocus}>
-            <div className="fs-r-slot" aria-hidden="true" />
-            <div className="fs-r-clip">
-              <div className="fs-r-paper" ref={setPaper}>
-                <div className="fs-receipt">{open ? <ReceiptBody {...rest} onClose={close} Title={Dialog.Title} Description={Dialog.Description} /> : null}</div>
-                <div className="fs-torn-bottom" aria-hidden="true" />
-              </div>
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-    );
-  }
   return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange}>
-      <Drawer.Portal>
-        <Drawer.Overlay className="fs-r-overlay" />
-        <Drawer.Content className="fs-vaul" data-enter={enter} onCloseAutoFocus={onCloseAutoFocus}>
-          <div className="fs-torn-top" aria-hidden="true" />
-          <div className="fs-receipt"><div className="grip" aria-hidden="true" />{open ? <ReceiptBody {...rest} onClose={close} Title={Drawer.Title} Description={Drawer.Description} /> : null}</div>
-        </Drawer.Content>
-      </Drawer.Portal>
-    </Drawer.Root>
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fs-r-overlay" />
+        <Dialog.Content className="fs-sheet" onCloseAutoFocus={onCloseAutoFocus}>
+          {open ? <ReceiptBody {...rest} onClose={close} Title={Dialog.Title} Description={Dialog.Description} /> : null}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

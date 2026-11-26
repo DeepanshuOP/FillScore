@@ -42,6 +42,23 @@ export function niceTimeTicks(lo: number, hi: number, target = 4): number[] {
   return out
 }
 
+/**
+ * Clock ticks with at least `min` of them (design v5 step 2: the receipt chart's time axis carries 3 or more ticks however narrow the
+ * fills' window is): the step of `timeStep(lo, hi, min)`, moved down the list of round steps until `min` multiples fit. A range too
+ * narrow for the finest step to give `min` ticks returns the ticks it holds (never an invented one). Returns the step for `clockTick`.
+ */
+export function niceTimeTicksMin(lo: number, hi: number, min = 3): { ticks: number[]; step: number } {
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) return { ticks: Number.isFinite(lo) ? [lo] : [], step: TIME_STEPS[0] }
+  let i = TIME_STEPS.indexOf(timeStep(lo, hi, min))
+  for (;;) {
+    const step = TIME_STEPS[i]
+    const ticks: number[] = []
+    for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(t)
+    if (ticks.length >= min || i === 0) return { ticks, step }
+    i--
+  }
+}
+
 /** A tick label in UTC: milliseconds only when the step is under a second. */
 export function clockTick(t: number, step: number): string {
   const s = new Date(t).toISOString().slice(11, 23)

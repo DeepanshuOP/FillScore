@@ -4,7 +4,13 @@ This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A ne
 
 ## Orders of 2026-11-26 (second): bring the built pages to the v5 template and close Deepanshu's three decisions (steps 1-10), local commits
 
-- **Next concrete action: step 2 (receipt as the v5 sheet).**
+- **Next concrete action: step 3 (Fills to the v5 template).**
+- **Step 2: done (receipt as the v5 sheet).** `OrderReplay.tsx` is one Radix Dialog sheet: desktop a side sheet from the right (title "BTCUSDT · Sell limit", the printed receipt and the "Public trades around this order" card side by side), phone the same sheet full screen
+  with the chart under the receipt. The black slot strip, the slot paper, the Vaul drawer, the GSAP Flip and "feed" entries are gone (`paper.css`; less script on the page). Chart: the x range is the fills' window (the stored public trades and the fills, padded 8%); the placement time
+  never widens it; placed inside the range it is a dashed line, placed before it a sentence above the chart ("Order placed 11:11:41 UTC, 1 min 13 s before the first fill"): the order's served `createdAt` (else the window's served `arrivalMs`) and the first served fill time, one subtraction (`placementLine.ts`);
+  `niceTimeTicksMin` gives at least 3 ticks and `interval={0}` stops Recharts hiding any. Tests red first: `placementLine.test.ts` (module missing), `ticks.test.ts` `niceTimeTicksMin` (3 failed). Guards rewritten with a reason: `reducedMotionCss.test.ts` floor 5 became 3 (three v3 drawer rules left with it) and a case for the sheet's reduce rule;
+  `rebuiltCopy.test.ts` exempts the one fixed title string "<SYMBOL> · <side> <type>". `e2e-shots/receipt5.ts` (DOM checks on 6 demo orders at 1440 and one at 390): title shape, receipt left of chart and level, no `.fs-r-slot`, >= 3 time ticks, no hyphen-minus before a figure, placement sentence shape, phone sheet = viewport: **ALL PASS**.
+  The receipt's minus signs were already U+2212 (Departure Mono has the glyph, it only looks short); a text check now guards it.
 - **Step 1: done (landing).** New `ReceiptHero` (headline "See what each of your trades cost.", one sentence, two buttons left; the receipt of the demo order right, each line its own element), `LandingSteps` (three steps), `DemoCards` restyled
   (no tilt, no tape strip, "LOADING" not "PRINTING"), footer. Gone from the landing: ticker tape, pen marks, giant total, "check it yourself", closing call to action (the order lists hero, steps, demo strip, footer).
   The receipt prints line by line once per visit: an inline script adds `fs-print` to `<html>` only on a first visit of the session with motion allowed (`sessionStorage`), CSS delays each line by 70 ms, `PrintOnce` marks the visit and removes the class;

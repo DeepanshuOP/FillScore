@@ -77,48 +77,39 @@
 .fs-r-overlay[data-state='closed'] { animation: fs-fade-out 160ms ease both; }
 @keyframes fs-fade-in { from { opacity: 0; } }
 @keyframes fs-fade-out { to { opacity: 0; } }
-.fs-r-shell { position: fixed; top: 0; right: clamp(16px, 4vw, 64px); width: min(500px, calc(100vw - 32px)); max-height: 100dvh; z-index: 71; outline: none; }
-.fs-r-slot { position: absolute; top: 0; left: -10px; right: -10px; height: 12px; background: var(--ui-ink); border-radius: 0 0 6px 6px; z-index: 2; }
-.fs-r-clip { overflow: hidden; padding: 0 0 40px; max-height: 100dvh; }
-.fs-r-shell .fs-receipt { max-height: calc(100dvh - 52px); overflow-y: auto; box-shadow: var(--ui-shadow-float); scrollbar-width: thin; scrollbar-color: var(--ui-rule) transparent; }
-/* design v3.1: three entries (OrderReplay `Enter`). plain: 300 ms out of the slot. feed (first open of the session): the
-   paper advances in three steps, as a printer feeds it. flip: GSAP Flip grows it out of the clicked bar or row; until
-   the script starts, the paper is not shown (no flash at rest), and the lines appear as it lands. */
-.fs-r-shell[data-state='open'] .fs-r-paper { animation: fs-print-in 300ms var(--ui-ease-drawer) both; }
-/* IA v4 step 6 (PROPOSAL section 5): the first receipt of a session feeds out of the slot in 420 ms on the drawer curve while its lines
-   print in order, 18 ms apart (at most 360 ms), from the first frame; every later open is the 300 ms plain entry above. */
-.fs-r-shell[data-enter='feed'][data-state='open'] .fs-r-paper { animation: fs-print-in 420ms var(--ui-ease-drawer) both; }
-.fs-r-shell[data-enter='feed'][data-state='open'] .fs-receipt > *, .fs-vaul[data-enter='feed'][data-state='open'] .fs-receipt > * { animation: fs-line-print 140ms linear backwards; animation-delay: calc(var(--i, 0) * 18ms); }
+/* design v5 (2026-11-26, step 2): the receipt is a sheet. Desktop: a side sheet from the right, wide enough for the printed receipt and
+   the chart side by side, with a title bar (no black slot). Phone: the same sheet, full screen, the chart under the receipt. 200 ms in
+   (transform and opacity), 150 ms out; no motion under reduced motion. */
+.fs-sheet { position: fixed; z-index: 71; top: 0; right: 0; bottom: 0; width: min(1080px, 100vw); display: flex; flex-direction: column; background: var(--ui-surface);
+  color: var(--ui-ink); box-shadow: var(--ui-shadow-float); outline: none; }
+.fs-sheet[data-state='open'] { animation: fs-sheet-in 200ms var(--ui-ease-drawer) both; }
+.fs-sheet[data-state='closed'] { animation: fs-sheet-out 150ms var(--ui-ease-out) both; }
+@keyframes fs-sheet-in { from { transform: translateX(32px); opacity: 0; } }
+@keyframes fs-sheet-out { to { transform: translateX(32px); opacity: 0; } }
+.fs-sheet-inner { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.fs-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--ui-rule); background: var(--ui-raised); }
+.fs-sheet-x { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: var(--ui-ink); cursor: pointer; }
+.fs-sheet-x:hover { background: var(--ui-overlay); }
+.fs-sheet-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; scrollbar-width: thin; scrollbar-color: var(--ui-rule) transparent; }
+.fs-sheet-cols { display: grid; gap: 20px; align-items: start; grid-template-columns: minmax(0, 1fr); }
+.fs-sheet-cols[data-chart='no'] { max-width: 480px; margin: 0 auto; }
+@media (min-width: 768px) { .fs-sheet-cols[data-chart='yes'] { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); } }
+.fs-sheet-paper .fs-receipt { box-shadow: var(--ui-shadow); }
+.fs-sheet-chart { min-width: 0; padding: 16px; border: 1px solid var(--ui-rule); border-radius: 12px; background: var(--ui-raised); }
 @keyframes fs-line-print { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.fs-receipt > :nth-child(1) { --i: 0; } .fs-receipt > :nth-child(2) { --i: 1; } .fs-receipt > :nth-child(3) { --i: 2; } .fs-receipt > :nth-child(4) { --i: 3; }
-.fs-receipt > :nth-child(5) { --i: 4; } .fs-receipt > :nth-child(6) { --i: 5; } .fs-receipt > :nth-child(7) { --i: 6; } .fs-receipt > :nth-child(8) { --i: 7; }
-.fs-receipt > :nth-child(9) { --i: 8; } .fs-receipt > :nth-child(10) { --i: 9; } .fs-receipt > :nth-child(11) { --i: 10; } .fs-receipt > :nth-child(12) { --i: 11; }
-.fs-receipt > :nth-child(13) { --i: 12; } .fs-receipt > :nth-child(14) { --i: 13; } .fs-receipt > :nth-child(15) { --i: 14; } .fs-receipt > :nth-child(16) { --i: 15; }
-.fs-receipt > :nth-child(17) { --i: 16; } .fs-receipt > :nth-child(18) { --i: 17; } .fs-receipt > :nth-child(19) { --i: 18; } .fs-receipt > :nth-child(n + 20) { --i: 20; }
-.fs-r-shell[data-enter='flip'] .fs-r-clip { overflow: visible; }
-.fs-r-shell[data-enter='flip'][data-state='open'] .fs-r-paper { animation: none; visibility: hidden; transform-origin: 0 0; }
-.fs-r-shell[data-enter='flip'][data-state='open'] .fs-r-paper[data-flip] { visibility: visible; }
-.fs-r-shell[data-enter='flip'] .fs-r-paper[data-flip='run'] .fs-receipt > * { animation: fs-fade-in 140ms var(--ui-ease-out) 170ms both; }
 .fs-r-fold { display: inline-flex; gap: 6px; align-items: center; background: none; border: 0; padding: 4px 0; font-family: var(--ui-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--ui-ink); text-decoration: underline dashed; text-underline-offset: 4px; cursor: pointer; }
 @media (pointer: coarse) { .fs-r-fold { min-height: 44px; } }
-.fs-r-shell[data-state='closed'] .fs-r-paper { animation: fs-print-out 220ms var(--ui-ease-out) both; }
-@keyframes fs-print-in { from { transform: translateY(-100%); } }
-@keyframes fs-print-out { to { transform: translateY(-100%); } }
-.fs-r-close { position: absolute; top: 16px; right: 14px; border: 0; background: none; font-family: var(--ui-mono); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; padding: 6px; color: var(--ui-graphite); }
-.fs-r-close:hover { color: var(--ui-ink); }
 .fs-r-actions { display: flex; gap: 14px; justify-content: center; margin-top: 12px; }
 .fs-r-actions button, .fs-r-actions a { background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; font-family: var(--ui-mono); font-size: 12px; padding: 4px; color: var(--ui-ink); }
 /* touch: the receipt's small printed controls still give a 44 px target */
 @media (pointer: coarse) {
-  .fs-r-close, .fs-r-actions button, .fs-r-actions a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
-  .fs-r-close { top: 6px; right: 6px; }
+  .fs-r-actions button, .fs-r-actions a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
 }
 .fs-vaul { position: fixed; left: 0; right: 0; bottom: 0; z-index: 71; outline: none; max-height: 92dvh; display: flex; flex-direction: column; }
 .fs-vaul .fs-receipt { overflow-y: auto; padding: 14px 16px 28px; flex: 1; }
 .fs-vaul .grip { width: 44px; height: 4px; border-radius: 4px; background: var(--ui-edge); margin: 0 auto 12px; }
 @media (prefers-reduced-motion: reduce) {
-  .fs-r-shell[data-state] .fs-r-paper { animation: none !important; }
-  .fs-r-shell[data-state='open'] { animation: fs-fade-in 160ms ease both; }
+  .fs-sheet[data-state] { animation: none !important; }
 }
 
 /* ---------- stamps ---------- */

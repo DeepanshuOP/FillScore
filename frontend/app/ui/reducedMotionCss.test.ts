@@ -11,8 +11,14 @@ const reduce = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce) {\
 describe('paper.css reduced motion', () => {
   it('each selector that animates with fs-fade-in is listed under reduce with animation: none', () => {
     const users = [...css.matchAll(/^\s*([^{}\n@]+?)\s*\{[^}]*animation:\s*fs-fade-in/gm)].map((m) => m[1].trim())
-    expect(users.length).toBeGreaterThanOrEqual(5)
+    // floor 5 became 3 on 2026-11-26: the v3 receipt drawer's three fs-fade-in users left with the slot paper (v5 sheet, step 2); the floor only guards that the regex still finds users
+    expect(users.length).toBeGreaterThanOrEqual(3)
     for (const sel of users) expect(reduce, sel).toContain(sel)
     expect(reduce).toMatch(/animation: none !important/)
+  })
+
+  it('the receipt sheet, which slides with its own keyframes, is also switched off under reduce', () => {
+    expect(css).toMatch(/\.fs-sheet\[data-state='open'\]\s*\{[^}]*animation:\s*fs-sheet-in/)
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^}]*\.fs-sheet\[data-state\] \{ animation: none !important; \}/)
   })
 })
