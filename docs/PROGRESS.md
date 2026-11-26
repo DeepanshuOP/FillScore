@@ -2,6 +2,16 @@
 
 This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A new session reads the brief, then this file, then `docs/HANDOFF.md`, and continues from "Next concrete action".
 
+## Orders of 2026-11-26: close step 8 of the last order and fix the review of v5 (steps 1-7), local commits
+
+- **Next concrete action: step 3 (LCP): read the LCP element of `/`, `/demo`, `/app`, `/app/orders` from the Lighthouse JSON and fix its cause; then steps 4 to 7.**
+- **Step 1: done (chart corrections, checked on the production build).** Already right, verified: Home and Costs draw no per-order hairline chart (Costliest orders instead); "By order type" is one stacked bar per type,
+  negatives named beside it, axis from $0, HTML legend not clipped; no axis title overlaps a tick; the account switcher ends in an ellipsis and shows the full name in a tooltip (DOM check). Fixed, with tests:
+  receipt chart price ticks are round steps that are multiples of the tick size (`priceAxis`: the first build printed 310.5 three times), x range padded 8% each side (`padRange`), "Order placed" is labelled in the
+  top margin above the plot, y-axis width follows the label length (dark-mode labels were clipped), "By order type" ticks come from `niceTicks`; `sourceLines.test.ts` scans every `source=` for API paths (none).
+  The tick size is inferred from the decimals of the stored trades (the symbol's tick size is not stored). Red first: 7 `ticks.test.ts` cases failed before `priceAxis`/`padRange` existed.
+- **Step 2: done (legal pages).** "Agent Council" is "AI review" in the three sentences of `app/legal/content.ts` (ordered by Deepanshu 2026-11-26); `legal/content.test.ts` red first (2 failed).
+
 ## Orders of 2026-11-25: finish design v5 (steps 0-9 of the order), local commits
 
 - **Next concrete action: Waiting for Deepanshu.** Reason: this run reached the order's limit of 200 turns before five items of step 8 were done, so design v5 is **not** finished. Decide whether to give another order for them: the keyboard pass, the break-ui pass (Home, Costs, Orders, Fills, Check, Settings), the reduced-motion pass, the one read-only reviewer pass with its fix pass, and the images in `docs/design/v5/built/` (at most 16, with a README). The audit itself is done and clean (below).

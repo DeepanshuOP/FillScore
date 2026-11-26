@@ -24,7 +24,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     id: 'not-financial-advice',
     heading: 'Not financial advice',
     body: [
-      'Scores, grades, estimates, and anything written by the Agent Council are descriptions of past execution. They are not financial advice, investment advice, or a recommendation to buy, sell, or hold anything.',
+      'Scores, grades, estimates, and anything written by the AI review are descriptions of past execution. They are not financial advice, investment advice, or a recommendation to buy, sell, or hold anything.',
       'Where the analysis suggests a different way of executing, that is an observation about historical fills. Markets change, and past execution quality does not predict future results. You are responsible for your own trading decisions.',
     ],
   },
@@ -100,7 +100,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     id: 'how-we-use-it',
     heading: 'How we use it',
     body: [
-      'To sign you in, fetch your trades, score them against market data, show you the results, and run the Agent Council on your behalf. To keep the service secure and prevent abuse. To email you about your account, such as email verification and password resets.',
+      'To sign you in, fetch your trades, score them against market data, show you the results, and run the AI review on your behalf. To keep the service secure and prevent abuse. To email you about your account, such as email verification and password resets.',
       'We do not sell your data and we do not use it for advertising.',
     ],
   },
@@ -108,7 +108,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     id: 'ai-processing',
     heading: 'AI processing',
     body: [
-      'When you run the Agent Council, aggregate, de-identified execution statistics computed from your trades, such as average slippage, fee drag, and per-symbol statistics, are sent to third-party language model providers (Groq, and Google Gemini) to produce written analysis.',
+      'When you run the AI review, aggregate, de-identified execution statistics computed from your trades, such as average slippage, fee drag, and per-symbol statistics, are sent to third-party language model providers (Groq, and Google Gemini) to produce written analysis.',
       'No identifiers, API keys, secrets, passphrases, email addresses, trade identifiers, or notes are sent. The provider returns text only; every number you see comes from our own calculations.',
       'Some of these providers offer free tiers that may use submitted content to improve their models.',
     ],
