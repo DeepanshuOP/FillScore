@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { HowItReads } from './HowItReads'
-import { TapeHero } from './TapeHero'
+import { ReceiptHero } from './ReceiptHero'
 import { FEE_LINE } from '../../dashboard/receiptCopy'
 
 describe('fee line wording on the marketing receipts', () => {
@@ -19,10 +19,10 @@ describe('fee line wording on the marketing receipts', () => {
     expect(html).toContain('<span class="lab">Fees (published rate)</span>')
     expect(html).not.toContain('<span class="lab">Fees</span>')
   })
-  it('hero phone receipt: the fee row reads Fees (published rate)', () => {
-    const html = renderToStaticMarkup(<TapeHero />)
-    const list = html.slice(html.indexOf('fs-hero-list'))
-    expect(list).toContain('<dt>FEES (PUBLISHED RATE)</dt>')
-    expect(list).not.toContain('<dt>FEES</dt>')
+  // v5 (2026-11-26): the hero receipt replaced the phone receipt list; same fact, on the receipt's own cost line
+  it('hero receipt: the fee row reads Fees (published rate)', () => {
+    const html = renderToStaticMarkup(<ReceiptHero />)
+    expect(html).toContain('<span>Fees (published rate)</span>')
+    expect(html).not.toContain('<span>Fees</span>')
   })
 })

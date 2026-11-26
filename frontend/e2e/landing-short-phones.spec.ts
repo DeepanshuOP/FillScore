@@ -14,7 +14,7 @@ const SIZES = [
 type Box = { top: number; bottom: number; left: number; right: number }
 
 for (const s of SIZES) {
-  test(`landing hero keeps the headline clear of the tape at ${s.width}x${s.height} (${s.name})`, async ({ page }) => {
+  test(`landing hero keeps the headline clear of the receipt at ${s.width}x${s.height} (${s.name})`, async ({ page }) => {
     await page.setViewportSize({ width: s.width, height: s.height })
     await page.goto('/')
     await expect(page.locator('#hero-title')).toBeVisible()
@@ -28,22 +28,21 @@ for (const s of SIZES) {
         return { top: r.top + window.scrollY, bottom: r.bottom + window.scrollY, left: r.left, right: r.right }
       }
       return {
-        copy: rect('.fs-hero-copy'),
-        h1: rect('#hero-title'),
-        strip: rect('.fs-hero-strip'),
-        label: rect('.fs-tape-label'),
-        list: rect('.fs-hero-list'),
-        hero: rect('.fs-hero'),
+        copy: rect('.fs-hero2-copy'),
+        receipt: rect('[data-testid="hero-receipt"]'),
+        caption: rect('.fs-hero2-cap'),
+        hero: rect('.fs-hero2'),
         docWidth: document.documentElement.scrollWidth,
       }
     })
+    // v5 (2026-11-26): the receipt replaced the ticker strip; same fact, the headline block and the receipt never overlap
     const copy = boxes.copy!
-    for (const k of ['strip', 'label', 'list'] as const) {
-      const b = boxes[k]
-      if (!b) continue
-      expect(b.bottom, `${k} must end above the headline block (${k} bottom ${b.bottom}, copy top ${copy.top})`).toBeLessThanOrEqual(copy.top + 0.5)
+    for (const k of ['receipt', 'caption'] as const) {
+      const b = boxes[k]!
+      const apart = b.top >= copy.bottom - 0.5 || b.bottom <= copy.top + 0.5 || b.left >= copy.right - 0.5 || b.right <= copy.left + 0.5
+      expect(apart, `${k} must not overlap the headline block (${k} ${JSON.stringify(b)}, copy ${JSON.stringify(copy)})`).toBe(true)
     }
-    expect(boxes.hero!.bottom, 'the hero box contains its headline block').toBeGreaterThanOrEqual(copy.bottom - 0.5)
+    expect(boxes.hero!.bottom, 'the hero box contains the receipt and its caption').toBeGreaterThanOrEqual(boxes.caption!.bottom - 0.5)
     expect(boxes.docWidth, 'no sideways scroll').toBeLessThanOrEqual(s.width)
   })
 }

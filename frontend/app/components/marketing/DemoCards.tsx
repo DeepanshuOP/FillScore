@@ -9,9 +9,9 @@ import { formatUsd } from '../../ui/format'
 import { describeHeadline, gradeView, totalBpsLabel, type GradeView, type Headline } from '../../dashboard/headline'
 
 const DEMOS = [
-  { id: 'demo-disciplined', name: 'Limit orders, daytime', tilt: '-rotate-[1.4deg]' },
-  { id: 'demo-moderate', name: 'Mixed orders, mixed hours', tilt: 'rotate-[0.8deg] md:translate-y-6' },
-  { id: 'demo-aggressive', name: 'Market orders, night', tilt: '-rotate-[0.6deg]' },
+  { id: 'demo-disciplined', name: 'Limit orders, daytime' },
+  { id: 'demo-moderate', name: 'Mixed orders, mixed hours' },
+  { id: 'demo-aggressive', name: 'Market orders, night' },
 ] as const
 
 type Loaded = { grade: GradeView | null; headline: Headline | null } | 'error' | null
@@ -37,17 +37,15 @@ export function DemoCards() {
   }, [])
 
   return (
-    <section aria-labelledby="demos-title" className="px-[var(--ui-gutter)] py-24 lg:pt-36 lg:pb-16">
+    <section aria-labelledby="demos-title" className="mx-auto max-w-[1200px] px-[var(--ui-gutter)] pb-20 pt-8">
       <div className="max-w-3xl">
-        <h2 id="demos-title" data-split className="display-lg text-ui-ink">Open a finished audit.</h2>
+        <h2 id="demos-title" className="text-[28px] font-bold tracking-[-0.03em] text-ui-ink">Open a finished audit.</h2>
       </div>
-      <ul className="mt-16 grid gap-12 md:grid-cols-3 md:gap-8 lg:gap-14">
+      <ul className="mt-8 grid gap-10 md:grid-cols-3 md:gap-8">
         {DEMOS.map((d) => {
           const v = data[d.id]
           return (
-            <li key={d.id} className={`relative ${d.tilt}`}>
-              {/* a strip of tape pins the receipt to the page */}
-              <span aria-hidden="true" className="absolute -top-3 left-1/2 z-10 h-6 w-24 -translate-x-1/2 rotate-[-3deg] bg-[color-mix(in_srgb,var(--ui-edge)_28%,transparent)]" />
+            <li key={d.id} className="relative">
               <Link href={`/app?userId=${d.id}`} className="group block no-underline">
                 <div className="fs-receipt shadow-ui transition-transform duration-200 ease-out group-hover:-translate-y-1">
                   <p className="fs-r-title !text-[1.375rem]">{d.name}</p>
@@ -57,7 +55,7 @@ export function DemoCards() {
                     {v && v !== 'error' && v.grade?.kind === 'graded'
                       ? <GradeStamp grade={v.grade.letter} score={v.grade.score} period="January 2024" version={v.grade.scoringVersion} size="sm" />
                       : v && v !== 'error' && v.grade ? <ValueState state="insufficient" label="Measured grade" reason={v.grade.kind === 'none' ? v.grade.text : ''} size="cell" />
-                        : <span className="g">{v === 'error' ? 'NOT LOADED' : 'PRINTING'}</span>}
+                        : <span className="g">{v === 'error' ? 'NOT LOADED' : 'LOADING'}</span>}
                   </div>
                   <div className="fs-perf" aria-hidden="true" />
                   {v === 'error' ? <ValueState state="not-computed" label="Total cost" reason="The demo audit could not be loaded." size="cell" />
@@ -72,7 +70,7 @@ export function DemoCards() {
                         <p data-testid="demo-bps" className="mt-1.5 text-right font-mono text-[12.5px] text-ui-graphite">{totalBpsLabel(v.headline)} of the value ordered</p>
                       </>
                     ) : v ? <ValueState state="not-computed" label="Total cost" reason="The orders were not measured." size="cell" />
-                      : <p className="g">PRINTING</p>}
+                      : <p className="g">LOADING</p>}
                   {/* design v3.1: the whole receipt is the link (named by the trader); no extra caption */}
                 </div>
                 <div aria-hidden="true" className="fs-torn-bottom" />

@@ -2,6 +2,18 @@
 
 This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A new session reads the brief, then this file, then `docs/HANDOFF.md`, and continues from "Next concrete action".
 
+## Orders of 2026-11-26 (second): bring the built pages to the v5 template and close Deepanshu's three decisions (steps 1-10), local commits
+
+- **Next concrete action: step 2 (receipt as the v5 sheet).**
+- **Step 1: done (landing).** New `ReceiptHero` (headline "See what each of your trades cost.", one sentence, two buttons left; the receipt of the demo order right, each line its own element), `LandingSteps` (three steps), `DemoCards` restyled
+  (no tilt, no tape strip, "LOADING" not "PRINTING"), footer. Gone from the landing: ticker tape, pen marks, giant total, "check it yourself", closing call to action (the order lists hero, steps, demo strip, footer).
+  The receipt prints line by line once per visit: an inline script adds `fs-print` to `<html>` only on a first visit of the session with motion allowed (`sessionStorage`), CSS delays each line by 70 ms, `PrintOnce` marks the visit and removes the class;
+  no script, reduced motion or a second load shows the finished receipt. `e2e/landing-print.spec.ts` (first run RED: the key constant was imported from a `'use client'` file into the server page, so the script held a client-reference error text; moved to `printKey.ts`, then green).
+  Guards rewritten for the new layout, same fact: `provenance.test.tsx` (provenance on the receipt header once, the caption in a sentence, none in the copy block), `feeLine.test.tsx` (the hero receipt's fee row reads "Fees (published rate)"; it caught my own bug: the replay's `label` overrode it),
+  `landing-short-phones.spec.ts` (headline block and receipt never overlap; no sideways scroll; at 393x659, 375x667, 360x640: 3 passed). No "tape" or "prints" in the landing's user-facing words (`ReceiptHero.test.tsx`, 8 cases, red first: module missing).
+  Removed: `TapeHero.tsx`, `CheckIt.tsx`, `PenNib.tsx`; `heroGeometry.ts` and its test stay (no test deleted); `LandingMotion` stays (/how-it-works uses it). Frontend vitest 925 passed, tsc 0, lint 0 errors.
+  Slip to own: I used `Write` on the existing `provenance.test.tsx` (rewriting it on purpose; its single case is replaced by the case above); the order says use Edit. Nothing else was lost (`git diff` shows the one file).
+
 ## Orders of 2026-11-26: close step 8 of the last order and fix the review of v5 (steps 1-7), local commits
 
 - **Next concrete action: Design v5 finished: ready for Deepanshu's review.** (Steps 1 to 7 done; two things are open and are his: the LCP targets are not met, and the three decisions under "Waiting for Deepanshu (new, 2026-11-26)".)

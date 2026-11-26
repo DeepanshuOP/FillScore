@@ -1,20 +1,20 @@
 /**
- * A3 (orders of 2026-11-23): provenance prints once per page. On the landing's hero it is the tape's label (the page's line) and
- * the hero's phone receipt (a printed object that can be screenshotted alone, so it keeps its own). The line that sat under the
- * hero's buttons repeated the label and is gone.
+ * A3 (orders of 2026-11-23): provenance prints once per page. Rewritten for the v5 landing (orders of 2026-11-26), same fact: the old
+ * ticker-tape label and phone receipt are gone, so the hero's provenance is the receipt's header line (the object that can be
+ * screenshotted alone) and the caption under it, and the headline block (headline, sentence, buttons) repeats nothing.
  */
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { TapeHero } from './TapeHero'
+import { ReceiptHero } from './ReceiptHero'
 
 const LINE = /synthetic trader, real prices/gi
 
 describe('hero provenance', () => {
-  it('the hero prints it twice: the tape label and the phone receipt, nothing under the buttons', () => {
-    const html = renderToStaticMarkup(<TapeHero />)
-    expect(html.match(LINE)?.length).toBe(2)
-    expect(html).toContain('data-testid="tape-label"')
-    const afterButtons = html.slice(html.indexOf('How it works</a>'))
-    expect(afterButtons).not.toMatch(LINE)
+  it('the receipt header names it once, the caption states it in a sentence, and the copy block before the receipt states none', () => {
+    const html = renderToStaticMarkup(<ReceiptHero />)
+    expect(html.match(LINE)?.length).toBe(1)
+    expect(html).toContain('One demo order from a synthetic trader')
+    const copyBlock = html.slice(0, html.indexOf('data-testid="hero-receipt"'))
+    expect(copyBlock).not.toMatch(/synthetic/i)
   })
 })
