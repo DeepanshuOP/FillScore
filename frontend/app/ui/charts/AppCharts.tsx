@@ -2,7 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from 'recharts'
 import { money } from '../../lib/format'
-import { clockTick, niceTimeTicks, priceDecimals, timeStep } from './ticks'
+import { clockTick, niceDomain, niceTicks, niceTimeTicks, padRange, priceAxis, priceDecimals, timeStep } from './ticks'
 
 /**
  * Design v5 charts (PROPOSAL §6), Recharts, loaded only by the pages that draw them (`next/dynamic`). Every value drawn is a served
@@ -32,13 +32,15 @@ const PARTS: Array<{ key: 'fees' | 'unfilled' | 'execution'; label: string; colo
  */
 export function TypeBars({ rows }: { rows: TypeRow[] }) {
   const data = rows.map((r) => ({ ...r, fees: Math.max(r.fees, 0), unfilled: Math.max(r.unfilled, 0), execution: Math.max(r.execution, 0) }))
+  const [, top] = niceDomain(0, Math.max(0, ...data.map((r) => r.fees + r.unfilled + r.execution)))   // round end, round ticks
+  const xTicks = niceTicks(0, top)
   return (
     <figure className="m-0 flex flex-col gap-2" data-testid="type-bars">
       <div className="h-[170px] w-full" role="img" aria-label={`Cost by order type: ${rows.map((r) => `${r.type}, ${money(r.fees)} fees, ${money(r.unfilled)} unfilled, ${money(r.execution)} execution`).join('; ')}`}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 4 }} barCategoryGap="28%">
             <CartesianGrid horizontal={false} stroke="var(--ui-grid)" />
-            <XAxis type="number" domain={[0, 'auto']} allowDecimals tick={tick} stroke="var(--ui-axis)" tickFormatter={(v: number) => `$${v}`} />
+            <XAxis type="number" domain={[0, top]} ticks={xTicks} tick={tick} stroke="var(--ui-axis)" tickFormatter={(v: number) => `$${v}`} />
             <YAxis type="category" dataKey="type" tick={{ ...tick, fontSize: 13, fill: 'var(--ui-ink)' }} stroke="var(--ui-axis)" width={108} />
             <ReferenceLine x={0} stroke="var(--ui-axis)" />
             <Tooltip cursor={{ fill: 'var(--ui-overlay)' }} content={({ active, payload }) => {
@@ -76,22 +78,30 @@ export function PricePrintsChart({ trades, fills, quote, arrivalMs, source }: { 
   const buyer = trades.filter((t) => t.side === 'buyer'), seller = trades.filter((t) => t.side === 'seller')
   // round time ticks and the price decimals of the stored trades (the symbol's tick size): reviewer items of design v5 step 5
   const times = [...trades.map((t) => t.t), ...fills.map((f) => f.t), arrivalMs]
-  const lo = Math.min(...times), hi = Math.max(...times)
+  const [lo, hi] = padRange(Math.min(...times), Math.max(...times))   // padded, so the first and last mark are not on an edge
   const step = timeStep(lo, hi, 3)
   const ticks = niceTimeTicks(lo, hi, 3)
-  const px = pxWith(priceDecimals([...trades.map((t) => t.price), ...fills.map((f) => f.price)]))
+  const prices = [...trades.map((t) => t.price), ...fills.map((f) => f.price)]
+  const decimals = priceDecimals(prices)
+  const px = pxWith(decimals)
+  const yAxis = priceAxis(prices, decimals)   // round steps, multiples of the tick size, padded
+  const yWidth = 14 + 8 * Math.max(...yAxis.ticks.map((t) => px(t).length), 4)   // the receipt's 12 px monospace labels are about 7.3 px a character
+  const labelRight = arrivalMs > (lo + hi) / 2
   return (
     <figure className="m-0 flex flex-col gap-1" aria-label={`Public trades around the order: ${trades.length} trades and ${fills.length} fills`} data-testid="receipt-price-chart">
       <p className="text-[12px] text-ui-graphite">Price ({quote})</p>
       <div className="h-[220px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <ScatterChart margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
+          <ScatterChart margin={{ top: 22, right: 12, bottom: 4, left: 4 }}>
             <CartesianGrid stroke="var(--ui-grid)" />
             <XAxis type="number" dataKey="t" tick={tick} stroke="var(--ui-axis)" tickFormatter={(t: number) => clockTick(t, step)} ticks={ticks}
               domain={[lo, hi]} allowDataOverflow />
-            <YAxis type="number" dataKey="price" tick={tick} stroke="var(--ui-axis)" domain={['auto', 'auto']} width={74} tickFormatter={px} />
+            <YAxis type="number" dataKey="price" tick={tick} stroke="var(--ui-axis)" domain={yAxis.domain} ticks={yAxis.ticks} allowDataOverflow width={yWidth} tickFormatter={px} />
             <ZAxis range={[40, 40]} />
-            <ReferenceLine x={arrivalMs} stroke="var(--ui-graphite)" strokeDasharray="4 3" />
+            {/* the label sits in the top margin, above the plot: the ticks are on the left and bottom, so it can overlap none of them */}
+            <ReferenceLine x={arrivalMs} stroke="var(--ui-graphite)" strokeDasharray="4 3" label={({ viewBox }: { viewBox?: { x?: number; y?: number } }) => (
+              <text x={(viewBox?.x ?? 0) + (labelRight ? -4 : 4)} y={(viewBox?.y ?? 0) - 7} textAnchor={labelRight ? 'end' : 'start'} fontSize={12} fill="var(--ui-graphite)">Order placed</text>
+            )} />
             <Tooltip content={({ active, payload }) => {
               const p = active && (payload?.[0]?.payload as (TradePoint & FillPoint) | undefined)
               return p ? <Box>{'side' in p && p.side ? `Public trade, ${p.side}-initiated` : 'Your fill'}<br />{px(p.price)} {quote}, quantity {p.qty}<br />{clockMs(p.t)} UTC</Box> : null

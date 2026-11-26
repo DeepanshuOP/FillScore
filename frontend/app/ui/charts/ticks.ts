@@ -3,12 +3,16 @@
  * the served domain; the ticks are positions on an axis, not findings. The step is 1, 2 or 5 times a power of ten, chosen so the
  * axis carries about `target` ticks; the ticks are the multiples of the step that lie inside [lo, hi] widened to the step.
  */
-export function niceTicks(lo: number, hi: number, target = 4): number[] {
-  if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) return Number.isFinite(lo) ? [lo] : []
+function niceStep(lo: number, hi: number, target: number): number {
   const raw = (hi - lo) / Math.max(1, target)
   const pow = 10 ** Math.floor(Math.log10(raw))
   const m = raw / pow
-  const step = (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * pow
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * pow
+}
+
+export function niceTicks(lo: number, hi: number, target = 4): number[] {
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) return Number.isFinite(lo) ? [lo] : []
+  const step = niceStep(lo, hi, target)
   const first = Math.ceil(lo / step - 1e-9) * step
   const out: number[] = []
   const decimals = Math.max(0, -Math.floor(Math.log10(step)))   // review fix: no float noise such as 0.6000000000000001
@@ -56,6 +60,33 @@ export function priceDecimals(prices: readonly number[]): number {
     max = Math.max(max, s.endsWith('.') ? 0 : s.length - s.indexOf('.') - 1)
   }
   return max < 0 ? 2 : max
+}
+
+/**
+ * The price axis of the receipt chart: the served prices padded by 10% of their span (at least one tick) so no mark sits on an edge,
+ * with round steps (1, 2 or 5 times a power of ten) that are never below the tick size, so every tick is a multiple of it. The tick
+ * size is 10^-decimals (the decimals the stored trades use, see `priceDecimals`). Layout arithmetic over served values; nothing is
+ * summed or averaged.
+ */
+export function priceAxis(prices: readonly number[], decimals: number): { domain: [number, number]; ticks: number[] } {
+  const ps = prices.filter((p) => Number.isFinite(p))
+  if (!ps.length) return { domain: [0, 1], ticks: [] }
+  const tick = 10 ** -decimals
+  const lo = Math.min(...ps), hi = Math.max(...ps)
+  const pad = Math.max((hi - lo) * 0.1, tick)
+  const step = Math.max(niceStep(lo - pad, hi + pad, 4), tick)
+  const places = Math.max(decimals, Math.max(0, -Math.floor(Math.log10(step) + 1e-9)))
+  const round = (v: number) => +v.toFixed(places) + 0
+  const first = Math.floor((lo - pad) / step + 1e-9), last = Math.ceil((hi + pad) / step - 1e-9)
+  const ticks: number[] = []
+  for (let k = first; k <= last; k++) ticks.push(round(k * step))
+  return { domain: [ticks[0], ticks[ticks.length - 1]], ticks }
+}
+
+/** A time range widened by 8% of its span on each side (500 ms for a single instant), so the first and last mark are not on an edge. */
+export function padRange(lo: number, hi: number): [number, number] {
+  const pad = hi > lo ? (hi - lo) * 0.08 : 500
+  return [lo - pad, hi + pad]
 }
 
 /** The axis range that holds the served domain and the zero line, widened to the tick step so the end ticks are round. */

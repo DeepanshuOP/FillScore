@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockTick, niceDomain, niceTicks, niceTimeTicks, priceDecimals } from './ticks'
+import { clockTick, niceDomain, niceTicks, niceTimeTicks, padRange, priceAxis, priceDecimals } from './ticks'
 
 // Reviewer item (design v5 step 5): the receipt chart's time axis carried odd values (14:00:00.123) and its price axis a fixed two
 // decimals. Time ticks are multiples of a round step (1, 2, 5 times a power of ten up to 500 ms, then 1, 2, 5, 10, 15, 30 s, 1, 2, 5
@@ -75,6 +75,51 @@ describe('niceTicks', () => {
   it('a flat or invalid domain returns the single value or nothing', () => {
     expect(niceTicks(2, 2)).toEqual([2])
     expect(niceTicks(NaN, 2)).toEqual([])
+  })
+})
+
+// Design v5 order, step 1 (receipt chart): price ticks at round steps that are multiples of the symbol's tick size, and the x range padded
+// around the first and last mark so no trade sits on an edge. The tick size is the decimals of the stored trades (see priceDecimals).
+// priceAxis(prices, decimals): tick = 10^-decimals; pad = max(10% of the span, one tick); step = max(round step for the padded range / 4, tick);
+// domain = the padded span widened to multiples of the step; ticks = every step inside it.
+//   310.4 .. 310.5, 1 decimal: tick .1, span .1, pad max(.01, .1) = .1 -> [310.3, 310.6]; range .3, raw .075 -> step .1 -> 310.3 310.4 310.5 310.6
+//   100, 100.25, 108, 2 decimals: tick .01, span 8, pad .8 -> [99.2, 108.8]; range 9.6, raw 2.4 -> step 5 -> domain [95, 110] -> 95 100 105 110
+//   100 and 100, 0 decimals: tick 1, span 0, pad 1 -> [99, 101]; range 2, raw .5 -> step .5 is below the tick -> step 1 -> 99 100 101
+describe('priceAxis', () => {
+  it('310.4 to 310.5 on a 0.1 tick: four distinct round ticks around the prices (the first build printed 310.5 three times)', () => {
+    const a = priceAxis([310.4, 310.5], 1)
+    expect(a.ticks).toEqual([310.3, 310.4, 310.5, 310.6])
+    expect(a.domain).toEqual([310.3, 310.6])
+  })
+  it('a wide span uses 1, 2, 5 steps and ends the domain on step multiples', () => {
+    const a = priceAxis([100, 100.25, 108], 2)
+    expect(a.ticks).toEqual([95, 100, 105, 110])
+    expect(a.domain).toEqual([95, 110])
+  })
+  it('the step is never below the tick size, and no price sits on the domain edge', () => {
+    const a = priceAxis([100, 100], 0)
+    expect(a.ticks).toEqual([99, 100, 101])
+    expect(a.domain[0]).toBeLessThan(100)
+    expect(a.domain[1]).toBeGreaterThan(100)
+  })
+  it('every tick is a multiple of the tick size and the labels at that many decimals are distinct', () => {
+    const a = priceAxis([2305.14, 2305.14, 2305.3], 2)
+    const labels = a.ticks.map((t) => t.toFixed(2))
+    expect(new Set(labels).size).toBe(labels.length)
+    for (const t of a.ticks) expect(Math.abs(t * 100 - Math.round(t * 100))).toBeLessThan(1e-6)
+  })
+  it('no price: an empty axis', () => {
+    expect(priceAxis([], 2).ticks).toEqual([])
+  })
+})
+
+// padRange(lo, hi): 8% of the span each side; a flat range gets 500 ms.   0..1000 -> [-80, 1080]   5000..5000 -> [4500, 5500]
+describe('padRange', () => {
+  it('widens the range by 8% of the span on each side', () => {
+    expect(padRange(0, 1000)).toEqual([-80, 1080])
+  })
+  it('a single instant gets half a second each side', () => {
+    expect(padRange(5000, 5000)).toEqual([4500, 5500])
   })
 })
 
