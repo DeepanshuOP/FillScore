@@ -71,6 +71,11 @@ test('Home, Costs and Orders explain bps once, with the 0.01%', async ({ page })
   for (const [path, ready] of [['/app', 'home-view'], ['/app/costs', 'costs-view'], ['/app/orders', 'orders-view']] as const) {
     await page.goto(`${path}?userId=demo-aggressive`)
     await expect(page.getByTestId(ready)).toBeVisible({ timeout: 30_000 })
+    // design v5 step 5: Home has no floating gloss line any more; the gloss is the info button of the Total cost tile (one gloss, opened on request)
+    if (path === '/app') {
+      await expect(page.getByText('bps: basis points. One basis point is 0.01% of an order’s value, so 10 bps is 0.1%.')).toHaveCount(0)
+      await page.getByRole('button', { name: 'About: Total cost' }).click()
+    }
     await expect(page.getByText('bps: basis points. One basis point is 0.01% of an order’s value, so 10 bps is 0.1%.')).toHaveCount(1)
   }
 })

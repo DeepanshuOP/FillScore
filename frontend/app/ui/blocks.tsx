@@ -12,10 +12,10 @@ import type { StripView } from '../dashboard/costStrip'
  */
 
 /** KPI tile: a 13 px label, a 28 px tabular figure, one sub-line. A tile that cannot show a figure says so in words in `value`. */
-export function Tile({ label, value, sub, testid, className }: { label: string; value: ReactNode; sub?: ReactNode; testid?: string; className?: string }) {
+export function Tile({ label, value, sub, testid, className, info }: { label: string; value: ReactNode; sub?: ReactNode; testid?: string; className?: string; info?: string }) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-1 rounded-xl border border-ui-rule bg-ui-raised p-4 shadow-ui', className)} data-testid={testid}>
-      <p className="text-[13px] font-medium text-ui-graphite">{label}</p>
+      <p className="flex items-center gap-1 text-[13px] font-medium text-ui-graphite">{label}{info && typeof label === 'string' ? <span className="-my-2"><InfoTip label={label} text={info} /></span> : null}</p>
       <p className="kpi-figure text-[24px] text-ui-ink sm:text-[28px]">{value}</p>
       {sub ? <p className="text-[14px] leading-snug text-ui-graphite">{sub}</p> : null}
     </div>

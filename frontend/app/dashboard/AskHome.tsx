@@ -8,6 +8,7 @@ import { Field } from '../ui/Field'
 import { describeAsk, type AskView } from './askView'
 import { recordedAnswers, type RecordedAnswer, type RecordedDoc } from './askRecorded'
 import { Fold } from '../ui/Fold'
+import { Card } from '../ui/blocks'
 import { viewHref } from '../components/shell/nav'
 
 /**
@@ -41,7 +42,7 @@ interface SlipData {
 function Slip({ slip, scope }: { slip: SlipData; scope: string }) {
   const { view } = slip
   const lines: Array<{ key: string; node: ReactNode; className?: string }> = [
-    { key: 'h', node: 'ASK FILLSCORE', className: 'text-center font-mono tracking-[0.08em]' },
+    { key: 'h', node: 'ANSWER', className: 'text-center font-mono tracking-[0.08em]' },
     ...(slip.recorded ? [{ key: 'r', node: 'RECORDED ANSWER, NOT LIVE', className: 'text-center font-mono text-[12px] tracking-[0.06em] text-ui-graphite' }] : []),
     // the account's period and order count, placed by code, so a slip read alone keeps its scope
     ...(scope ? [{ key: 'c', node: scope, className: 'text-center font-mono text-[12px] tracking-[0.06em] text-ui-graphite uppercase' }] : []),
@@ -76,7 +77,7 @@ const cnAnswer = (byModel: boolean) => `font-sans text-[18px] leading-snug font-
 
 function Chips({ items, onPick, picked, disabled, label }: { items: readonly string[]; onPick: (i: number) => void; picked: number | null; disabled?: boolean; label: string }) {
   return (
-    <ul className="mt-3 flex flex-wrap gap-2" aria-label={label}>
+    <ul className="flex flex-wrap gap-2" aria-label={label}>
       {items.map((q, i) => (
         <li key={q} className="max-w-full">
           <button type="button" className="fa-chip" data-picked={picked === i} disabled={disabled} onClick={() => onPick(i)} data-testid="ask-chip">{q}</button>
@@ -86,13 +87,12 @@ function Chips({ items, onPick, picked, disabled, label }: { items: readonly str
   )
 }
 
+/** The Ask section is a card of the Home page (design v5 step 5): a 16 px title, one sentence, the content. Sections of the page are spaced by the page's own gap. */
 function Frame({ children }: { children: ReactNode }) {
   return (
-    <section aria-labelledby="ask-title" data-testid="ask-home">
-      <h1 id="ask-title" className="display-md text-ui-ink">Ask FillScore</h1>
-      <p className="mt-2 max-w-[60ch] text-[16px] text-ui-graphite">{ASK_INTRO}</p>
+    <Card title="Ask about your past orders" sentence={ASK_INTRO} id="ask" testid="ask-home">
       {children}
-    </section>
+    </Card>
   )
 }
 
@@ -112,7 +112,7 @@ function RecordedAsk({ demoId, signedIn, scope }: { demoId: string; signedIn: bo
   const a = picked === null ? null : answers[picked]
   return (
     <Frame>
-      <p className="mt-6 text-[16px] text-ui-ink">
+      <p className="text-[16px] text-ui-ink">
         {answers.length ? 'Recorded questions. ' : doc ? 'No recorded questions for this demo trader. ' : ''}
         <span className="text-ui-graphite">
           {doc && !answers.length ? (
@@ -127,7 +127,7 @@ function RecordedAsk({ demoId, signedIn, scope }: { demoId: string; signedIn: bo
       {answers.length ? <Chips items={answers.map((x) => x.question)} onPick={setPicked} picked={picked} label="Recorded questions" /> : null}
       {/* screen readers hear the answer sentence once, not every printed line */}
       <p className="sr-only" role="status">{a?.view.answer ? `Recorded answer: ${a.view.answer}${a.view.note ? ` ${a.view.note}` : ''}` : ''}</p>
-      <div className="mt-6 max-w-[640px]">
+      <div className="max-w-[640px]">
         {a && doc ? <Slip key={picked} scope={scope} slip={{ question: a.question, view: a.view, credit: a.credit, recorded: true, label: doc.label }} /> : null}
       </div>
     </Frame>
@@ -161,15 +161,15 @@ function LiveAsk({ mlBaseUrl, accessToken, scope }: { mlBaseUrl: string; accessT
   }
   return (
     <Frame>
-      <div className="mt-6 flex max-w-[760px] flex-wrap items-end gap-3" data-testid="ask-panel">
+      <div className="flex max-w-[760px] flex-wrap items-end gap-3" data-testid="ask-panel">
         <Field label="Ask about your past executions" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={300}
           placeholder="For example: which orders cost the most?" onKeyDown={(e) => { if (e.key === 'Enter') void send(question) }} disabled={busy} className="min-w-64 flex-1" />
         <Button onClick={() => void send(question)} disabled={!question.trim()} loading={busy}>{busy ? 'Asking…' : 'Ask'}</Button>
       </div>
       <Chips items={LIVE_CHIPS} picked={null} disabled={busy} label="Suggested questions" onPick={(i) => { setQuestion(LIVE_CHIPS[i]); void send(LIVE_CHIPS[i]) }} />
       <p className="sr-only" role="status">{view?.answer ? `${view.answer}${view.note ? ` ${view.note}` : ''}` : ''}</p>
-      {view?.error ? <div data-testid="ask-error" className="mt-4 max-w-[640px]"><Banner kind="refused" title={view.error} /></div> : null}
-      <div className="mt-6 max-w-[640px]" data-testid="ask-answer">
+      {view?.error ? <div data-testid="ask-error" className="max-w-[640px]"><Banner kind="refused" title={view.error} /></div> : null}
+      <div className="max-w-[640px]" data-testid="ask-answer">
         {view?.answer && asked ? <Slip key={n} scope={scope} slip={{ question: asked, view, credit: null, recorded: false, label: null }} /> : null}
       </div>
     </Frame>
@@ -180,11 +180,11 @@ function LiveAsk({ mlBaseUrl, accessToken, scope }: { mlBaseUrl: string; accessT
 function BlockedAsk() {
   return (
     <Frame>
-      <div className="mt-6 flex max-w-[760px] flex-wrap items-end gap-3" data-testid="ask-panel">
+      <div className="flex max-w-[760px] flex-wrap items-end gap-3" data-testid="ask-panel">
         <Field label="Ask about your past executions" disabled placeholder="Ask needs measured orders." className="min-w-64 flex-1" />
         <Button disabled>Ask</Button>
       </div>
-      <p className="mt-3 text-[15px] text-ui-graphite" data-testid="ask-disabled">Ask needs measured orders.</p>
+      <p className="text-[15px] text-ui-graphite" data-testid="ask-disabled">Ask needs measured orders.</p>
     </Frame>
   )
 }

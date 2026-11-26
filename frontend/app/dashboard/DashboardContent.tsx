@@ -10,7 +10,6 @@ import { HeaderAction } from '../components/appshell/HeaderAction';
 import { viewHref, type View } from '../components/shell/nav';
 import dynamic from 'next/dynamic';
 import ConnectPrompt, { ConnectAction } from '../components/ConnectPrompt';
-import { BPS_GLOSS } from './costsView';
 import { RANK_LEVEL_PERCENT, RANK_MIN_ORDERS } from '../utils/rankConstants';
 import { useAuth } from '../context/AuthContext';
 import { authFetch } from '../lib/authFetch';
@@ -37,6 +36,7 @@ import { describeStrip } from './costStrip';
 import { Card, CostBreakdown } from '../ui/blocks';
 import { AskHome } from './AskHome';
 import { scopeLine } from './askRecorded';
+import { homeDescription } from './homeCopy';
 import { orderCountsOf, type OrderRow } from './ordersTable';
 import SyncFreshness from './SyncFreshness';
 import ScoreRecord from './ScoreRecord';
@@ -247,7 +247,8 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
     ...(dashboardMode === 'demo' ? [{ label: 'Share', onSelect: () => { void handleShare(); } }] : []),
   ] : undefined;
   const PAGE_COPY: Partial<Record<View, { title: string; description: string }>> = {
-    home: { title: 'Home', description: 'Your account at a glance.' },
+    // design v5 step 5: the period and the order count are the header's sentence (served figures; a missing count is not printed as 0)
+    home: { title: 'Home', description: homeDescription(audit ? monthLabel(audit.period.start, audit.period.end) : null, audit ? (describeHeadline(ordersSummary, isDemoData)?.orders ?? null) : null) },
     orders: { title: 'Orders', description: 'Every order, what it cost, and its receipt.' },
     flagged: { title: 'Flagged orders', description: 'Orders that met one of FillScore’s fixed rules.' },
     compare: { title: 'Comparisons', description: `Median execution cost per group, with a ${RANK_LEVEL_PERCENT} interval.` },
@@ -303,8 +304,6 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
               return (
                 <div className="flex flex-col gap-4" data-testid="home-view">
                   <KpiTiles headline={headline} ordersBody={ordersSummary} grade={grade} band={(v2Body as { result?: { band?: [number, number] | null } } | null)?.result?.band ?? null} />
-                  <p className="text-[14px] text-ui-graphite" data-testid="home-scope">{scope}.</p>
-                  <p className="-mt-2 text-[14px] text-ui-graphite" data-testid="bps-gloss">{BPS_GLOSS}</p>
                   <div className="grid gap-4 xl:grid-cols-2">
                     <CostliestOrders request={explainRequest} query={query} onOpenOrder={openOrder} />
                     {homeStrip ? (

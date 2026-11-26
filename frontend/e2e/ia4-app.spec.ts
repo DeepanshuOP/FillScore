@@ -12,7 +12,8 @@ import { test, expect } from '@playwright/test'
 // language-model heading does not show over them; one line says who chose and who wrote. The four recorded answers all passed.
 test('a demo Home plays a recorded answer: labelled, scoped, claims chosen by the model and written by code, and no input box', async ({ page }) => {
   await page.goto('/app?userId=demo-moderate')
-  await expect(page.getByRole('heading', { name: 'Ask FillScore' })).toBeVisible()
+  // v5 step 5: the Ask section is a card titled "Ask about your past orders" (was a display heading "Ask FillScore"); same fact, the section is there
+  await expect(page.getByRole('heading', { name: 'Ask about your past orders' })).toBeVisible()
   await expect(page.getByRole('textbox')).toHaveCount(0)
   await page.getByTestId('ask-chip').first().click()
   const slip = page.getByTestId('ask-slip')

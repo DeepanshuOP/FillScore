@@ -4,7 +4,11 @@ This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A ne
 
 ## Orders of 2026-11-26 (second): bring the built pages to the v5 template and close Deepanshu's three decisions (steps 1-10), local commits
 
-- **Next concrete action: step 5 (Home).**
+- **Next concrete action: step 6 (AI review for demo accounts opens on the recorded run).**
+- **Step 5: done (Home).** The Ask section is a `Card` titled "Ask about your past orders" (16 px, no display heading; the slip's own header reads "ANSWER", not the product name); sections are spaced by the page's one gap; the floating period line and bps gloss are gone from the body:
+  the period and order count are the header sentence ("Your account at a glance: January 2024, 245 orders."; no count, no "0 orders"; `homeCopy.ts`), the gloss is the info button of the Total cost tile (`Tile` got an `info` prop). Tests in `homeLayout.test.tsx` (7 cases). **Not red first:** I wrote the test file before the code but
+  ran it only after the change (all green at once), so no red run is claimed. Guards rewritten with a reason: `ia4-app.spec.ts` (the heading "Ask about your past orders"), `v5-pages.spec.ts` bps-once test (Home: the gloss is in the Total cost info popover, absent as a line; Costs and Orders unchanged). e2e ia4-app + v5-pages + rebuilt-demo: 21 passed.
+  Slip to own: I used `Write` on the existing `KpiTiles.tsx` (same content plus the `info` prop and a doc line).
 - **Step 4: done (Check an exchange export).** Header with one heading and one sentence; a drop zone (drag and drop, "Choose a file", "Try the sample file": the sample is primary when signed out or in a demo, the chooser when signed in), the format as a styled native select (kept native for keyboard and screen readers),
   the sign-in note as one line with a Log in link inside the zone; the result is a sentence, up to four tiles (fills compared, median cost against the mid-price, cost against the mid-price, fees in the file; "not in the file" when there is no fee column), the table of fills, and "The findings in words" and
   "What this check assumes" as folds. "Broker" is gone from user-facing words (`csvCheckView.ts`, the select, the sample's fee sentence "no exchange stated them", the Connect prompt). A visitor's banner reads "No account: sample file and public prices". Tests red first: 7 failed in `csvCheckView.test.ts` (tiles, wording);
