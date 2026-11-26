@@ -51,7 +51,7 @@ export function TypeBars({ rows }: { rows: TypeRow[] }) {
           </BarChart>
         </ResponsiveContainer>
       </div>
-      <p className="text-center text-[12px] text-ui-graphite">Cost ($), from $0</p>
+      <p className="text-center text-[12px] text-ui-graphite">Cost ($)</p>
       <ul className="flex flex-col gap-0.5 text-[13px] text-ui-graphite">
         {rows.flatMap((r) => PARTS.filter((p) => r[p.key] <= 0).map((p) => (
           <li key={`${r.type}-${p.key}`}>{r.type}: {p.label.toLowerCase()} {r[p.key] < 0 ? `${money(r[p.key])}, better than the market, not drawn` : `${money(r[p.key])}, no width`}</li>
@@ -116,8 +116,8 @@ export function PricePrintsChart({ trades, fills, quote, arrivalMs, source }: { 
       </div>
       <p className="text-center text-[12px] text-ui-graphite">Time (UTC)</p>
       <figcaption className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ui-graphite">
-        {buyer.length ? <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" style={{ color: 'var(--ui-series-1)' }}>▲</span>Public trade, buyer-initiated</span> : null}
-        {seller.length ? <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" style={{ color: 'var(--ui-series-2)' }}>●</span>Public trade, seller-initiated</span> : null}
+        {buyer.length ? <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" style={{ color: 'var(--ui-series-1)' }}>▲</span>Public trade, buyer-initiated (a buyer took the offer)</span> : null}
+        {seller.length ? <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" style={{ color: 'var(--ui-series-2)' }}>●</span>Public trade, seller-initiated (a seller hit the bid)</span> : null}
         <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block h-3 border-l border-dashed border-current" />Order placed</span>
         {fills.length ? <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-2 rotate-45 bg-ui-ink" />Your fill</span> : null}
       </figcaption>

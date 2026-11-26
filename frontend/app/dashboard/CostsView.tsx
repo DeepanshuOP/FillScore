@@ -104,6 +104,7 @@ export function CostsView(p: CostsProps) {
               </dl>
               {/* outside the list: a definition list holds only terms and definitions (axe definition-list) */}
               <p className="text-[14px] text-ui-graphite">Difference {est.difference}, {est.interval}, {est.orders}.</p>
+              <p className="text-[13px] text-ui-graphite">A negative figure means a lower cost than the estimate. The interval is the range the difference plausibly lies in.</p>
             </>
           )}
         </Card>

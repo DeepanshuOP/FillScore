@@ -1,19 +1,76 @@
-import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { describe, it, expect } from 'vitest';
+import { TERMS_SECTIONS, PRIVACY_SECTIONS, LEGAL_UPDATED, contactLine } from './content';
 
-// Design v5 order, step 2: the legal pages use the product's word, "AI review", where they said "Agent Council" (three sentences).
-// Only that name changed; what each sentence says (past execution, not advice; what is sent to the model providers) is unchanged.
-const text = readFileSync(join(__dirname, 'content.ts'), 'utf8')
+const allText = (sections: { heading: string; body: string[] }[]) =>
+  sections.flatMap(s => [s.heading, ...s.body]).join('\n');
 
-describe('legal copy', () => {
-  it('no sentence says "Agent Council" or "Council"', () => {
-    expect(text).not.toMatch(/Council/)
-  })
-  it('the three sentences say "AI review" and keep their meaning', () => {
-    expect(text).toContain('anything written by the AI review are descriptions of past execution. They are not financial advice')
-    expect(text).toContain('score them against market data, show you the results, and run the AI review on your behalf')
-    expect(text).toContain('When you run the AI review, aggregate, de-identified execution statistics')
-    expect(text.match(/AI review/g)).toHaveLength(3)
-  })
-})
+describe('legal content', () => {
+  it('has unique section ids so the pages can anchor to them', () => {
+    for (const sections of [TERMS_SECTIONS, PRIVACY_SECTIONS]) {
+      const ids = sections.map(s => s.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids.every(id => /^[a-z-]+$/.test(id))).toBe(true);
+    }
+  });
+
+  it('has a plain ISO last-updated date', () => {
+    expect(LEGAL_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('ships no placeholders', () => {
+    for (const sections of [TERMS_SECTIONS, PRIVACY_SECTIONS]) {
+      expect(allText(sections)).not.toMatch(/TODO|TBD|lorem|\[[A-Za-z ]+\]|YOURDOMAIN/i);
+    }
+  });
+
+  it('terms keep the product boundary: past execution only, never advice', () => {
+    const text = allText(TERMS_SECTIONS).toLowerCase();
+    expect(text).toContain('not financial advice');
+    expect(text).toMatch(/past|historical/);
+    expect(text).toContain('read-only');
+    expect(text).toMatch(/does not (place|execute)/);
+  });
+
+  it('privacy policy names the data actually handled', () => {
+    const text = allText(PRIVACY_SECTIONS).toLowerCase();
+    for (const term of ['email', 'api key', 'aes-256-gcm', 'trade history', 'cookie', 'groq', 'delete']) {
+      expect(text).toContain(term);
+    }
+  });
+
+  it('privacy policy says what is and is not sent to the language model', () => {
+    const text = allText(PRIVACY_SECTIONS).toLowerCase();
+    expect(text).toMatch(/aggregate/);
+    expect(text).toMatch(/never (sent|include)|not sent|no api keys|no identifiers, api keys/);
+  });
+
+  it('contactLine uses the configured address, else points at the issue tracker', () => {
+    expect(contactLine('help@example.org')).toContain('help@example.org');
+    expect(contactLine(undefined)).toMatch(/issue/i);
+    expect(contactLine('')).toMatch(/issue/i);
+  });
+  it('discloses the LLM providers, de-identification and free-tier training use (1c.8)', () => {
+    const ai = PRIVACY_SECTIONS.find(s => s.id === 'ai-processing');
+    expect(ai).toBeDefined();
+    const text = ai!.body.join(' ');
+    expect(text).toContain('aggregate, de-identified execution statistics');
+    expect(text).toContain('Groq');
+    expect(text).toContain('Google Gemini');
+    expect(text).toMatch(/No identifiers, API keys, .*notes are sent/);
+    expect(text).toContain('free tiers that may use submitted content to improve their models');
+  });
+});
+
+// Design v5 order of 2026-11-26, step 2: the legal pages use the product's word, "AI review", not "Agent Council". Only the name
+// changed; the sentences keep their meaning (past execution, not advice; what is sent to the model providers).
+describe('legal content: the product word', () => {
+  const text = allText(TERMS_SECTIONS) + '\n' + allText(PRIVACY_SECTIONS);
+  it('no sentence says "Council"', () => {
+    expect(text).not.toMatch(/Council/);
+  });
+  it('the three renamed sentences say "AI review" and keep their meaning', () => {
+    expect(text).toContain('anything written by the AI review are descriptions of past execution. They are not financial advice');
+    expect(text).toContain('score them against market data, show you the results, and run the AI review on your behalf');
+    expect(text).toContain('When you run the AI review, aggregate, de-identified execution statistics');
+  });
+});

@@ -18,7 +18,7 @@ export function CostliestOrders({ request, query, onOpenOrder, className }: {
   const rows = useLedger(request, query)
   const top = Array.isArray(rows) ? costliest(rows) : []
   return (
-    <Card title="Costliest orders" sentence="The five orders with the highest cost. Select one to open its receipt." id="top" className={className}
+    <Card title="Costliest orders" sentence={'The five orders with the highest cost, paid or modelled (an order that never filled says “modelled, not paid”). Select one to open its receipt.'} id="top" className={className}
       source="Your orders, measured against Binance public trades." testid="costliest-orders">
       {rows === null ? <div className="flex flex-col gap-2" aria-hidden="true">{[0, 1, 2].map((n) => <div key={n} className="h-12 rounded-lg bg-ui-overlay" />)}</div>
         : rows === 'error' ? <p className="text-[14px] text-ui-graphite">The orders could not be loaded.</p>
