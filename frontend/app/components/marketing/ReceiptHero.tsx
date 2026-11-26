@@ -64,7 +64,10 @@ export function ReceiptHero() {
           <p className="fs-hero-total" {...line()}><span className="fs-lab g">Total</span><span className="u">{formatUsd(heroCosts.total.usd)}</span><span className="b">{formatSignedBps(heroCosts.total.bps)}</span></p>
           <p className="fs-hero-note" {...line()}>Fees at the published rate: not independently measured. Demo receipt: NOT SIGNED.</p>
         </article>
-        <figcaption className="fs-hero2-cap">One demo order from a synthetic trader, measured against real Binance public trades of {DAY}.</figcaption>
+        <figcaption className="fs-hero2-cap">
+          One demo order from a synthetic trader, measured against real Binance public trades of {DAY}.
+          <span className="mt-1 block">bps: hundredths of a percent of the order&apos;s value. Spread paid and impact and timing are the two parts of what the fills cost against the market price.</span>
+        </figcaption>
       </figure>
     </section>
   )

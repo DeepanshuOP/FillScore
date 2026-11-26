@@ -95,6 +95,32 @@ describe('stored Binance pause', () => {
         expect(new Date(stored!.until).getTime()).toBe(t0 + 60_000 + 600_000);
     });
 
+    it('a 429 answered during a stored 418 ban does not turn the ban into a pause (review of step 9)', async () => {
+        const c = clock(t0);
+        const g = new BinanceGovernor({ now: c.now, host: HOST, store: mongoPauseStore(HOST) });
+        await g.acquire(1);
+        g.record(1, resp(418, 600));
+        await settled();
+        c.set(t0 + 10_000);
+        g.observe(1, resp(429, 30));
+        await settled();
+        const stored = await BinancePause.findById(HOST).lean();
+        expect(stored).toMatchObject({ status: 418, retryAfterS: 600, renewals: 1 });
+        const restarted = new BinanceGovernor({ now: clock(t0 + 20_000).now, host: HOST, store: mongoPauseStore(HOST) });
+        await restarted.restore();
+        await expect(restarted.acquire(1)).rejects.toBeInstanceOf(BinanceBanError);
+    });
+
+    it('two blocks saved at once keep the later end and count one renewal (review of step 9)', async () => {
+        const store = mongoPauseStore(HOST);
+        await Promise.all([
+            store.save({ status: 418, retryAfterS: 600, until: t0 + 600_000, at: t0 }),
+            store.save({ status: 418, retryAfterS: 900, until: t0 + 900_000, at: t0 }),
+        ]);
+        const stored = await BinancePause.findById(HOST).lean();
+        expect(new Date(stored!.until).getTime()).toBe(t0 + 900_000);
+    });
+
     it('a store that fails never breaks the governor: the pause still holds in memory', async () => {
         const broken: PauseStore = { save: async () => { throw new Error('db down'); }, load: async () => { throw new Error('db down'); } };
         const g = new BinanceGovernor({ now: clock(t0).now, host: HOST, store: broken });

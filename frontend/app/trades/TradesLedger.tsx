@@ -299,7 +299,9 @@ function TradesContent() {
       if (a.slippageBps == null || b.slippageBps == null) return (a.slippageBps == null ? 1 : 0) - (b.slippageBps == null ? 1 : 0)
       av = a.slippageBps; bv = b.slippageBps
     } else {
-      av = a.feeUsd ?? a.feePaid; bv = b.feeUsd ?? b.feePaid
+      // a fee without a USD value prints "not computed": it sorts last in either direction, never by its native amount (review of step 9)
+      if (a.feeUsd == null || b.feeUsd == null) return (a.feeUsd == null ? 1 : 0) - (b.feeUsd == null ? 1 : 0)
+      av = a.feeUsd; bv = b.feeUsd
     }
     return sortDir === 'asc' ? av - bv : bv - av
   })

@@ -217,7 +217,7 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
         // design v5 (PROPOSAL §6, D4): a Recharts chart of the stored public trades around the order, the fills marked, beside the receipt
         <section className="fs-sheet-chart" aria-labelledby="receipt-chart-title">
           <h3 id="receipt-chart-title" className="text-[16px] font-semibold text-ui-ink">Public trades around this order</h3>
-          <p className="mb-2 mt-1 text-[14px] text-ui-graphite">Each mark is a trade on Binance in the seconds around the order; your fills are the diamonds.</p>
+          <p className="mb-2 mt-1 text-[14px] text-ui-graphite">Each mark is a trade on Binance around the order; your fills are the diamonds.</p>
           <PricePrintsChart placedMs={o?.createdAt ? Date.parse(o.createdAt) : pw.arrivalMs} quote={/(USDT|USDC|FDUSD|BUSD|BTC|ETH|BNB)$/.exec(symbol)?.[1] ?? ''}
             trades={pw.prints.map((r) => ({ t: r[1], price: r[2], qty: r[3], side: r[4] === 0 ? 'buyer' as const : 'seller' as const }))}
             fills={body.fills.map((f) => ({ t: new Date(f.time).getTime(), price: f.price, qty: f.quantity }))}
