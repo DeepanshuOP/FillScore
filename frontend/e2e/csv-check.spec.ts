@@ -31,8 +31,10 @@ test('check page: a Kraken file is sent once with the login token and the findin
   await page.getByRole('button', { name: 'CHECK THE FILE' }).click()
   const out = page.getByTestId('csv-result')
   await expect(out).toContainText('1 of 1 fill was compared with the public price at their second.')
-  await expect(out).toContainText('Median cost against the mid-price just before each fill: 2.0 bps')
-  await expect(out).toContainText('Fees stated in the file: $0.16')
+  // v5 step 4: the figures are tiles (the sentences moved into "The findings in words", unit-tested in csvCheckView.test.ts); same values
+  await expect(page.getByTestId('csv-tile-median')).toContainText('2.0 bps')
+  await expect(page.getByTestId('csv-tile-fees')).toContainText('Fees in the file')
+  await expect(page.getByTestId('csv-tile-fees')).toContainText('$0.16')
   await expect(out).toContainText('not yet checked against a real file')
   expect(seen!.auth).toMatch(/^Bearer /)
   expect(seen!.body).toEqual({ format: 'kraken', csv: KRAKEN })

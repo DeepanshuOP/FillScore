@@ -7,7 +7,7 @@ import { formatSignedBps as formatBps, formatUsd } from '../ui/format';
 
 export const CSV_COPY = {
   title: 'Check an exchange export against public prices',   // design v5, D13: crypto users say "exchange export"
-  hint: 'Choose a trade-history CSV from Kraken, or map the columns of another broker\'s file. Each fill is compared with the public price at its second. '
+  hint: 'Choose a trade-history CSV from Kraken, or map the columns of another exchange\'s file. Each fill is compared with the public price at its second. '
     + 'The file is read once to make this check and is not stored.',
   button: 'Check the file',
 } as const;
@@ -25,8 +25,10 @@ export interface CsvCheckApi {
   limits: { max_fills: number; max_chars: number; market_data_deadline_s: number };
 }
 export interface CsvRow { key: string; time: string; symbol: string; side: string; price: string; quantity: string; cost: string; fee: string; note: string }
+/** One figure card of the result (design v5 step 4): every value is the server's summary, formatted. */
+export interface CsvTile { id: 'compared' | 'median' | 'cost' | 'fees'; label: string; value: string; sub: string }
 export interface CsvCheckView {
-  error: string | null; headline: string | null; lines: string[]; rows: CsvRow[]; unmeasured: string[]; skipped: string[];
+  error: string | null; headline: string | null; lines: string[]; tiles: CsvTile[]; rows: CsvRow[]; unmeasured: string[]; skipped: string[];
   provenance: string | null; assumptions: string[];
   /** Set only on the sample file's result (A5); null for a user's own file. */
   sampleLabel: string | null;
@@ -39,7 +41,7 @@ const usd = formatUsd;
 const num = (v: number): string => String(Number(v.toPrecision(10)));
 const when = (ms: number): string => `${new Date(ms).toISOString().slice(0, 19).replace('T', ' ')} UTC`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const empty = { headline: null, lines: [], rows: [], unmeasured: [], skipped: [], provenance: null, assumptions: [], sampleLabel: null };
+const empty = { headline: null, lines: [], tiles: [], rows: [], unmeasured: [], skipped: [], provenance: null, assumptions: [], sampleLabel: null };
 
 export function describeCsvCheck(status: number, body: unknown): CsvCheckView {
   const err = (error: string): CsvCheckView => ({ error, ...empty });
@@ -84,7 +86,15 @@ export function describeCsvCheck(status: number, body: unknown): CsvCheckView {
   const headline = s.measured > 0
     ? `${s.measured} of ${s.fills} ${s.fills === 1 ? 'fill was' : 'fills were'} compared with the public price at their second.`
     : 'Insufficient data: no fill could be compared with the public price.';
-  return { error: null, headline, lines, rows, unmeasured, skipped, provenance: b.provenance, assumptions: b.assumptions, sampleLabel: null };
+  const tiles: CsvTile[] = [{ id: 'compared', label: 'Fills compared', value: `${s.measured} of ${s.fills}`, sub: 'with the public price at their second' }];
+  if (s.measured > 0) {
+    tiles.push({ id: 'median', label: 'Median cost against the mid-price', value: formatBps(s.median_eff_half_bps), sub: `weighted by size: ${formatBps(s.weighted_eff_half_bps)}` });
+    if (s.total_eff_cost_usd !== null) tiles.push({ id: 'cost', label: 'Cost against the mid-price', value: usd(s.total_eff_cost_usd), sub: 'all compared fills together' });
+    tiles.push(b.fee_known && s.total_fee_usd !== null
+      ? { id: 'fees', label: 'Fees in the file', value: usd(s.total_fee_usd), sub: `${formatBps(s.weighted_fee_bps)} of the traded value, weighted` }
+      : { id: 'fees', label: 'Fees', value: 'not in the file', sub: NO_FEE_LINE });
+  }
+  return { error: null, headline, lines, tiles, rows, unmeasured, skipped, provenance: b.provenance, assumptions: b.assumptions, sampleLabel: null };
 }
 
 /**
@@ -118,10 +128,12 @@ export function describeSampleCheck(status: number, body: unknown): CsvCheckView
   if (status === 503) return err('The sample file cannot be checked right now.');
   if (status !== 200 || !body || !(body as { sample?: unknown }).sample) return err('The sample file could not be checked. Please try again.');
   const v = describeCsvCheck(200, body);
-  // the sample's fees are made up with the file (0.1% of cost): "stated in the file" would read as a broker's statement
+  // the sample's fees are made up with the file (0.1% of cost): "stated in the file" would read as an exchange's statement
   const lines = v.lines.map((l) => l.startsWith('Fees stated in the file:')
-    ? l.replace('Fees stated in the file:', 'Fees in the sample file:').replace(/\.$/, '. They were set when the file was made; no broker stated them.') : l);
-  return { ...v, lines, sampleLabel: SAMPLE_LABEL };
+    ? l.replace('Fees stated in the file:', 'Fees in the sample file:').replace(/\.$/, '. They were set when the file was made; no exchange stated them.') : l);
+  const tiles = v.tiles.map((t) => (t.id === 'fees' && t.label === 'Fees in the file'
+    ? { ...t, label: 'Fees in the sample file', sub: 'set when the file was made; no exchange stated them' } : t));
+  return { ...v, lines, tiles, sampleLabel: SAMPLE_LABEL };
 }
 
 /** The service refuses a file of more than 200,000 characters; the page does not send one. */

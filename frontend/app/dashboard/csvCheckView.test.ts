@@ -18,6 +18,42 @@ const api = (o: Partial<CsvCheckApi> = {}): CsvCheckApi => ({
   skipped: [], assumptions: ['The reference market is Binance\'s USDT market. That is an assumption.'], limits: { max_fills: 200, max_chars: 200000, market_data_deadline_s: 60 }, ...o,
 } as CsvCheckApi);
 
+// Design v5 step 4 (orders of 2026-11-26): the result is tiles plus a table. Hand values from the fixture above: 2 of 2 compared; median 2.0 bps,
+// weighted 2.0 bps; the fills cost 0.04 against the mid; fees 0.32 USD at 16.0 bps weighted. A file with no fee column has a Fees tile that says so
+// (never $0.00); nothing compared leaves one tile and no invented figure.
+describe('check tiles', () => {
+  it('four tiles for a measured file with fees', () => {
+    expect(describeCsvCheck(200, api()).tiles).toEqual([
+      { id: 'compared', label: 'Fills compared', value: '2 of 2', sub: 'with the public price at their second' },
+      { id: 'median', label: 'Median cost against the mid-price', value: '2.0 bps', sub: 'weighted by size: 2.0 bps' },
+      { id: 'cost', label: 'Cost against the mid-price', value: '$0.04', sub: 'all compared fills together' },
+      { id: 'fees', label: 'Fees in the file', value: '$0.32', sub: '16.0 bps of the traded value, weighted' },
+    ]);
+  });
+  it('a sample file says its fees were set with the file', () => {
+    const t = describeSampleCheck(200, { ...api(), sample: { label: SAMPLE_LABEL, sha256: 'x' } }).tiles.find((x) => x.id === 'fees');
+    expect(t).toEqual({ id: 'fees', label: 'Fees in the sample file', value: '$0.32', sub: 'set when the file was made; no exchange stated them' });
+  });
+  it('no fee column: the fees tile says so in words', () => {
+    const t = describeCsvCheck(200, api({ fee_known: false })).tiles.find((x) => x.id === 'fees');
+    expect(t).toEqual({ id: 'fees', label: 'Fees', value: 'not in the file', sub: 'The file has no fee column, so fees were not part of this check.' });
+  });
+  it('nothing compared: one tile, no invented figure', () => {
+    const v = describeCsvCheck(200, api({ summary: { fills: 2, measured: 0, unmeasured: 2, unmeasured_reasons: {}, median_eff_half_bps: null, weighted_eff_half_bps: null, total_eff_cost_usd: null, total_fee_usd: null, weighted_fee_bps: null } }));
+    expect(v.tiles).toEqual([{ id: 'compared', label: 'Fills compared', value: '0 of 2', sub: 'with the public price at their second' }]);
+  });
+  it('an error has no tiles', () => {
+    expect(describeCsvCheck(401, null).tiles).toEqual([]);
+  });
+});
+
+describe('words: no "broker" in what a user reads', () => {
+  it('the copy and the mapping option say exchange', () => {
+    expect(JSON.stringify(CSV_COPY).toLowerCase()).not.toContain('broker');
+    expect(CSV_COPY.hint).toContain('another exchange');
+  });
+});
+
 describe('describeCsvCheck', () => {
   it('states what was compared, in past tense, with the numbers of the API', () => {
     const v = describeCsvCheck(200, api());
@@ -134,12 +170,13 @@ describe('describeSampleCheck', () => {
     expect(v.headline).toBe('2 of 2 fills were compared with the public price at their second.');
     expect(describeCsvCheck(200, api()).sampleLabel).toBeNull();
   });
-  it('the fee line of a sample says the fees were set when the file was made, not stated by a broker (review 2026-11-23)', () => {
+  // 2026-11-26 (step 4): "broker" leaves the user-facing words; the sentence now says "no exchange stated them". The fact asserted is unchanged.
+  it('the fee line of a sample says the fees were set when the file was made, not stated by an exchange (review 2026-11-23)', () => {
     const v = describeSampleCheck(200, { ...api(), sample: { label: SAMPLE_LABEL, sha256: 'x' } });
     expect(v.lines).toEqual([
       'Median cost against the mid-price just before each fill: 2.0 bps (weighted by size: 2.0 bps).',
       'Together, the fills cost $0.04 against the mid-price.',
-      'Fees in the sample file: $0.32 (16.0 bps of the traded value, weighted). They were set when the file was made; no broker stated them.',
+      'Fees in the sample file: $0.32 (16.0 bps of the traded value, weighted). They were set when the file was made; no exchange stated them.',
     ]);
     expect(describeCsvCheck(200, api()).lines[2]).toBe('Fees stated in the file: $0.32 (16.0 bps of the traded value, weighted).');   // a user's file is unchanged
   });

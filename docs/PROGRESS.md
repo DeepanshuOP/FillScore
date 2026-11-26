@@ -4,7 +4,11 @@ This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A ne
 
 ## Orders of 2026-11-26 (second): bring the built pages to the v5 template and close Deepanshu's three decisions (steps 1-10), local commits
 
-- **Next concrete action: step 4 (Check an exchange export to the prototype).**
+- **Next concrete action: step 5 (Home).**
+- **Step 4: done (Check an exchange export).** Header with one heading and one sentence; a drop zone (drag and drop, "Choose a file", "Try the sample file": the sample is primary when signed out or in a demo, the chooser when signed in), the format as a styled native select (kept native for keyboard and screen readers),
+  the sign-in note as one line with a Log in link inside the zone; the result is a sentence, up to four tiles (fills compared, median cost against the mid-price, cost against the mid-price, fees in the file; "not in the file" when there is no fee column), the table of fills, and "The findings in words" and
+  "What this check assumes" as folds. "Broker" is gone from user-facing words (`csvCheckView.ts`, the select, the sample's fee sentence "no exchange stated them", the Connect prompt). A visitor's banner reads "No account: sample file and public prices". Tests red first: 7 failed in `csvCheckView.test.ts` (tiles, wording);
+  guards rewritten with a reason: the sample fee sentence ("exchange"), and three e2e assertions that read sentences now read the same values on the tiles (`csv-check.spec.ts`, `csv-sample.spec.ts`: 5 passed). Not seen: the result state as an image of a real answer (the mock has no check route); it is covered by the e2e DOM assertions.
 - **Step 3: done (Fills).** Page header with the period control (the served period, like the other pages) and Export CSV; four KPI cards (fills, maker share, notional, fees at the published rate) from `/audit/score` and `/audit/orders-summary`, so the
   browser no longer counts buys, sells and makers over a 1000-row fetch; filter chips like Orders (a shared `ui/Segmented` for Side, a "Symbol: All" menu chip; Grade only where the account has v1 grades); a card titled "Fills" with an "i" button (the pen-mark icon is gone) over a table with no row-number
   and no venue column, Side as plain words, Maker or Taker as small sentence-case badges, Size as a column, fees in money style (2 decimals, "<$0.01" with the exact value in the title, from `feeUsd` not the native fee), price with the decimals of its symbol (from the loaded prices, at least 2: the tick

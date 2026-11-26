@@ -21,7 +21,7 @@ export default function ConnectPrompt() {
           <div className="flex flex-col items-center gap-3">
             <ConnectAction />
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-[14px]">
-              <Link href="/app/check" className="inline-flex min-h-11 items-center text-ui-ink underline underline-offset-4">Trades in a broker app? Check an exchange export</Link>
+              <Link href="/app/check" className="inline-flex min-h-11 items-center text-ui-ink underline underline-offset-4">Trades in an exchange app you cannot connect? Check an exchange export</Link>
               <Link href="/app?userId=demo-disciplined&sample=1" className="inline-flex min-h-11 items-center text-ui-ink underline underline-offset-4">View the sample audit</Link>
             </div>
           </div>

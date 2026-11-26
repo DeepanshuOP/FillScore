@@ -29,8 +29,10 @@ for (const [name, url] of [['signed out', '/app/check'], ['in demo mode', '/app/
     await expect(page.getByTestId('sample-label')).toHaveText(/Sample file: synthetic fills, real prices/i)
     const out = page.getByTestId('csv-result')
     await expect(out).toContainText('1 of 1 fill was compared with the public price at their second.')
-    await expect(out).toContainText('Fees in the sample file: $0.16')                          // a sample's fees are not "stated in the file" (review 2026-11-23)
-    await expect(out).toContainText('no broker stated them')
+    // v5 step 4: the fees are a tile; a sample's fees are not "stated in the file" (review 2026-11-23); "broker" left the user-facing words
+    await expect(page.getByTestId('csv-tile-fees')).toContainText('Fees in the sample file')
+    await expect(page.getByTestId('csv-tile-fees')).toContainText('$0.16')
+    await expect(page.getByTestId('csv-tile-fees')).toContainText('no exchange stated them')
     expect(seen!.method).toBe('POST')
     expect(seen!.auth).toBeUndefined()
     expect(seen!.body).toBeNull()
