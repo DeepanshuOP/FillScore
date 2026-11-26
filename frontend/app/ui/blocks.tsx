@@ -16,7 +16,7 @@ export function Tile({ label, value, sub, testid, className, info }: { label: st
   return (
     <div className={cn('flex min-w-0 flex-col gap-1 rounded-xl border border-ui-rule bg-ui-raised p-4 shadow-ui', className)} data-testid={testid}>
       <p className="flex items-center gap-1 text-[13px] font-medium text-ui-graphite">{label}{info && typeof label === 'string' ? <span className="-my-2"><InfoTip label={label} text={info} /></span> : null}</p>
-      <p className="kpi-figure text-[24px] text-ui-ink sm:text-[28px]">{value}</p>
+      <p className="kpi-figure text-[24px] text-ui-ink [overflow-wrap:anywhere] sm:text-[28px]">{value}</p>
       {sub ? <p className="text-[14px] leading-snug text-ui-graphite">{sub}</p> : null}
     </div>
   )

@@ -33,10 +33,10 @@ const SHOTS: Shot[] = [
   { file: 'check-1440-light', path: '/app/check', width: 1440, theme: 'light' },
   { file: 'settings-1440-light', path: '/app/settings', width: 1440, theme: 'light', signed: true },
   { file: 'home-1440-dark', path: `/app${D}`, width: 1440, theme: 'dark', full: true },
-  { file: 'costs-1440-dark', path: `/app/costs${D}`, width: 1440, theme: 'dark', full: true },
   { file: 'receipt-1440-dark', path: `/app/orders${D}`, width: 1440, theme: 'dark', receipt: true },
   { file: 'home-390-phone', path: `/app${D}`, width: 390, theme: 'light', full: true },
-  { file: 'costs-390-phone', path: `/app/costs${D}`, width: 390, theme: 'light', full: true },
+  { file: 'fills-390-phone', path: `/app/fills${D}`, width: 390, theme: 'light' },
+  { file: 'check-390-phone', path: '/app/check', width: 390, theme: 'light' },
   { file: 'receipt-390-phone', path: `/app/orders${D}`, width: 390, theme: 'light', receipt: true },
 ]
 

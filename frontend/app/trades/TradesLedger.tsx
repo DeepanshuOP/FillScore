@@ -399,10 +399,10 @@ function TradesContent() {
             {loading ? [...Array(5)].map((_, i) => <li key={i} aria-hidden="true" className="my-2 h-20 rounded-lg bg-ui-overlay" />) : sortedTrades.map((trade) => (
               <li key={trade._id}>
                 <button type="button" data-testid="fills-card" onClick={() => { setSelectedTrade(trade); setDrawerOpen(true) }}
-                  className="flex min-h-16 w-full flex-col gap-1 border-b border-ui-rule py-3 text-left">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="text-[16px] font-semibold text-ui-ink">{trade.symbol}<span aria-hidden="true" className="px-1.5 font-normal text-ui-graphite">{'·'}</span>{sideWord(trade.side)}</span>
-                    <span className="text-[16px] font-semibold tabular-nums text-ui-ink">{formatUsd(trade.notionalValue)} <span className="text-[13px] font-normal text-ui-graphite">notional</span></span>
+                  className="flex min-h-16 w-full flex-col gap-1 border-b border-ui-rule py-3 text-left [overflow-wrap:anywhere]">
+                  <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <span className="min-w-0 text-[16px] font-semibold text-ui-ink">{trade.symbol}<span aria-hidden="true" className="px-1.5 font-normal text-ui-graphite">{'·'}</span>{sideWord(trade.side)}</span>
+                    <span className="shrink-0 text-[16px] font-semibold tabular-nums text-ui-ink">{formatUsd(trade.notionalValue)} <span className="text-[13px] font-normal text-ui-graphite">notional</span></span>
                   </span>
                   <span className="flex items-center justify-between gap-3 text-[14px] text-ui-graphite">
                     <span className="tabular-nums">{formatUtc(trade.executedAt)} UTC</span>

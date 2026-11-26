@@ -52,7 +52,7 @@ export const PAGES: AuditPage[] = [
     await p.getByRole('heading', { name: /^Explanation/ }).waitFor({ timeout: 30000 }); await p.waitForTimeout(1000)
   } },
   { name: 'app-reports', path: `/app/reports${D}`, ready: testid('reports-card', 1000) },
-  { name: 'app-fills', path: `/app/fills${D}`, ready: async (p) => { await p.getByTestId('fills-row').first().waitFor({ timeout: 30000 }); await p.waitForTimeout(1200) } },
+  { name: 'app-fills', path: `/app/fills${D}`, ready: async (p) => { await p.locator('[data-testid=fills-row]:visible, [data-testid=fills-card]:visible').first().waitFor({ timeout: 30000 }); await p.waitForTimeout(1200) } },
   { name: 'app-check', path: `/app/check${D}`, ready: settle },
   { name: 'app-settings', path: '/app/settings', signedIn: true, ready: settle },
   { name: 'app-settings-keys', path: '/app/settings?section=api-keys', signedIn: true, ready: settle },
