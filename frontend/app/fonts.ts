@@ -11,8 +11,7 @@ import localFont from 'next/font/local'
  */
 export const cabinet = localFont({
   src: [
-    { path: './fonts/cabinet-grotesk-400.woff2', weight: '400' },
-    { path: './fonts/cabinet-grotesk-500.woff2', weight: '500' },
+    // 400 and 500 were declared in v3 and never loaded by any page in v5 (measured, app/fonts.test.ts): each declared file is preloaded
     { path: './fonts/cabinet-grotesk-700.woff2', weight: '700' },
     { path: './fonts/cabinet-grotesk-900.woff2', weight: '900' },
   ],
@@ -28,7 +27,10 @@ export const cabinet = localFont({
  * to 14 px Cabinet Grotesk broke letters in the prototype's images ("Unfil led", "Stat us").
  */
 export const geist = localFont({
-  src: './fonts/geist-sans-variable.woff2',
+  // Design v5 step 3 (LCP): the variable file of the `geist` 1.9.2 release cut to Latin (Basic Latin, Latin-1, Latin Extended-A, the
+  // punctuation, arrows and math signs the app prints; 329 characters, wght axis kept): 69.5 kB became 35.8 kB. Other scripts fall
+  // back to the system sans. Recipe: docs/design/v5/FONT_SUBSET.md. SIL OFL 1.1 allows it; the licence text stays in fonts/.
+  src: './fonts/geist-sans-latin.woff2',
   weight: '100 900',
   variable: '--f-geist',
   display: 'swap',
