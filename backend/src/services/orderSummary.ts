@@ -4,6 +4,8 @@
  * `orders` and `order_measurements`, and it never computes a market value itself. A block with nothing to show is
  * null, never zero. Every value coincided with the orders; none is shown to be caused by anything.
  */
+import { orderCounts } from './orderLedger';
+
 const FINAL = new Set(['FILLED', 'CANCELED', 'REJECTED', 'EXPIRED', 'EXPIRED_IN_MATCH']);
 const QTY_TOL = 1e-9;
 
@@ -105,6 +107,18 @@ export function unfilledCost(orders: OrderLike[], measurements: MeasurementLike[
     const sf = measurements.filter(m => m.shortfall && !m.unmeasuredReason && ids.has(keyOf(m))).map(m => m.shortfall as Record<string, any>);
     if (ids.size === 0) return { usd: 0, count: 0, measured: 0 };
     return { usd: termTotals(sf)?.total?.usd ?? null, count: ids.size, measured: sf.length };
+}
+
+/**
+ * The figures of GET /audit/orders-summary over one set of orders (the whole history or one window): the summary, the order
+ * counts, the totals per order type, the unfilled cost and the cost strip. One function so the current window and the
+ * previous window are computed the same way.
+ */
+export function summaryFigures(orders: OrderLike[], fills: any[], measurements: MeasurementLike[]) {
+    const summary = summariseOrders(orders, measurements);
+    const uc = unfilledCost(orders, measurements);
+    return { ...summary, counts: orderCounts(orders as any, fills), byType: totalsByType(orders, measurements), unfilledCost: uc,
+        strip: costStrip((summary as any).shortfall?.totals, uc.usd) };
 }
 
 export function summariseOrders(orders: OrderLike[], measurements: MeasurementLike[]) {

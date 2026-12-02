@@ -23,7 +23,8 @@ import { auditRunLimiter } from '../middleware/security';
 import { ScoreV2 } from '../models/ScoreV2';
 import { Order } from '../models/Order';
 import { OrderMeasurement } from '../models/OrderMeasurement';
-import { costStrip, summariseOrders, totalsByType, unfilledCost } from '../services/orderSummary';
+import { summaryFigures, summariseOrders } from '../services/orderSummary';
+import { parseWindow, selectWindow, windowEcho, previousOf, previousStatus, isClosed } from '../services/window';
 import { buildOrderLedger, orderCounts } from '../services/orderLedger';
 import { buildMeasuredReport } from '../services/reportMeasured';
 import { summariseTrades } from '../services/tradeSummary';
@@ -33,6 +34,7 @@ import {
     parseOrReject,
     runAuditQuerySchema,
     tradesQuerySchema,
+    windowQuerySchema,
     exportQuerySchema,
     historyQuerySchema,
     downloadTokenBodySchema,
@@ -256,12 +258,22 @@ const DEMO_V2 = { error: 'v2_not_available_for_demo', message: 'The measured sco
 auditRouter.get('/v2', resolveAccount, async (req: Request, res: Response) => {
     try {
         const accountId = req.accountId!;
+        // A window (2026-12-03) is accepted and echoed, but the grade is NOT recomputed for it: a windowed grade would be a new
+        // versioned score (I4). The answer says which scope the grade has and how many orders the window holds (a server count).
+        const q = parseOrReject(windowQuerySchema, req.query, res);
+        if (!q) return;
+        const w = parseWindow(q);
+        const windowed = async () => ({
+            gradeScope: 'whole-history' as const, window: windowEcho(w),
+            ...((w.from || w.to) ? { ordersInWindow: await Order.countDocuments({ accountId, createdAt: { ...(w.from ? { $gte: w.from } : {}), ...(w.to ? { $lt: w.to } : {}) } }) } : {}),
+        });
         if (VALID_DEMO_USERS.has(accountId)) {
             // A rebuilt demo (M2) has orders; the old demo data had none. Until the rebuilt data is seeded, the grade
             // of data the dashboard does not show is never served.
             const g = (DEMO_V2_GRADES as Record<string, any>)[accountId];
             if (!g || !(await Order.exists({ accountId }))) return res.status(404).json(DEMO_V2);
             return res.status(200).json({
+                ...(await windowed()),
                 label: 'v2 (measured)', scoringVersion: g.scoringVersion, versionFileSha256: g.versionFileSha256,
                 measureVersion: g.measureVersion, integrityHash: g.integrityHash, computedAt: null, result: g.result,
                 costVsExpected: g.costVsExpected,     // beside the grade (M3 §2); not part of it and not in its hash
@@ -271,6 +283,7 @@ auditRouter.get('/v2', resolveAccount, async (req: Request, res: Response) => {
         const s = await ScoreV2.findOne({ accountId }).sort({ computedAt: -1 }).lean();
         if (!s) return res.status(404).json({ error: 'no_v2_score', message: 'No measured score yet. It is computed after your trades are synced and measured.' });
         return res.status(200).json({
+            ...(await windowed()),
             label: 'v2 (measured)', scoringVersion: s.scoringVersion, versionFileSha256: s.versionFileSha256,
             measureVersion: s.measureVersion, integrityHash: s.integrityHash, computedAt: s.computedAt, result: s.result,
             ...(s.costVsExpected ? { costVsExpected: s.costVsExpected } : {}),   // beside the grade; not in its hash
@@ -288,22 +301,32 @@ auditRouter.get('/v2', resolveAccount, async (req: Request, res: Response) => {
 auditRouter.get('/orders-summary', resolveAccount, async (req: Request, res: Response) => {
     try {
         const accountId = req.accountId!;
+        const q = parseOrReject(windowQuerySchema, req.query, res);
+        if (!q) return;
+        const w = parseWindow(q);
         const orders = await Order.find({ accountId }).lean();
         if (orders.length === 0) return res.status(200).json({ available: false, reason: 'no_orders' });
         const [measurements, fills] = await Promise.all([
             OrderMeasurement.find({ accountId }).lean(),
             Trade.find({ accountId }, LEDGER_FILL_FIELDS).lean(),
         ]);
-        // counts: the same function the orders ledger returns (orderLedger.ts), so the overview and the ledger agree.
-        // byType (design v3 fixes B2): the totals per order type, from the same measurements; summariseOrders is unchanged
-        // unfilledCost (design v3.1 fixes A1): the part of the total in orders that never filled (cost, not paid)
-        // strip (design v3.1): the overview's cost strip, its two parts' shares, from the totals the headline reads
-        // strip (design v3.1 fixes F1): three parts that add up to the total: filled-order execution, missed fills (the
-        // unfilledCost dollars) and fees
-        const summary = summariseOrders(orders as any, measurements as any);
-        const uc = unfilledCost(orders as any, measurements as any);
-        return res.status(200).json({ available: true, ...summary, counts: orderCounts(orders as any, fills as any),
-            byType: totalsByType(orders as any, measurements as any), unfilledCost: uc, strip: costStrip((summary as any).shortfall?.totals, uc.usd) });
+        // The figures (summaryFigures, orderSummary.ts): counts (the function the orders ledger also returns, so the overview and
+        // the ledger agree), byType (design v3 fixes B2), unfilledCost (v3.1 fixes A1: cost, not paid) and the cost strip (v3.1 F1).
+        // A window (2026-12-03) selects orders by placement time; the previous window is computed the same way by the server.
+        const cur = selectWindow(orders as any[], fills as any[], measurements as any[], w);
+        const echo = windowEcho(w);
+        if (cur.orders.length === 0) return res.status(200).json({ available: false, reason: 'no_orders_in_window', window: echo });
+        const body: Record<string, unknown> = { available: true, ...summaryFigures(cur.orders as any, cur.fills, cur.measurements as any), window: echo };
+        if (q.compare === 'previous' && isClosed(w)) {
+            const prevW = previousOf(w);
+            const status = previousStatus(orders as any[], w);
+            body.previous = status.available
+                ? { window: windowEcho(prevW), ...status,
+                    figures: (() => { const p = selectWindow(orders as any[], fills as any[], measurements as any[], prevW);
+                        return summaryFigures(p.orders as any, p.fills, p.measurements as any); })() }
+                : { window: windowEcho(prevW), ...status };
+        }
+        return res.status(200).json(body);
     } catch (error: any) {
         console.error('Error fetching orders summary:', error?.name);
         return res.status(500).json({ error: 'Internal Server Error' });
@@ -319,14 +342,28 @@ const LEDGER_FILL_FIELDS = { exchange: 1, tradeId: 1, symbol: 1, orderId: 1, sid
 auditRouter.get('/orders-ledger', resolveAccount, async (req: Request, res: Response) => {
     try {
         const accountId = req.accountId!;
-        const [orders, fills, measurements] = await Promise.all([
+        const q = parseOrReject(windowQuerySchema, req.query, res);
+        if (!q) return;
+        const w = parseWindow(q);
+        const [allOrders, allFills, allMeasurements] = await Promise.all([
             Order.find({ accountId }, { exchange: 1, symbol: 1, orderId: 1, type: 1, side: 1, status: 1, createdAt: 1, origQty: 1, executedQty: 1 }).lean(),
             Trade.find({ accountId }, LEDGER_FILL_FIELDS).lean(),
             // B1: each order's total cost, from the stored measurement (the receipt's formula)
             OrderMeasurement.find({ accountId }, { exchange: 1, symbol: 1, orderId: 1, 'shortfall.totalBps': 1, 'shortfall.intendedNotional': 1, unmeasuredReason: 1 }).lean(),
         ]);
-        if (orders.length === 0 && fills.length === 0) return res.status(200).json({ available: false, reason: 'no_orders' });
-        return res.status(200).json({ available: true, ...buildOrderLedger(orders as any, fills as any, measurements as any) });
+        if (allOrders.length === 0 && allFills.length === 0) return res.status(200).json({ available: false, reason: 'no_orders' });
+        const { orders, fills, measurements } = selectWindow(allOrders as any[], allFills as any[], allMeasurements as any[], w);
+        const echo = windowEcho(w);
+        if (echo && orders.length === 0 && fills.length === 0) return res.status(200).json({ available: false, reason: 'no_orders_in_window', window: echo });
+        const body: Record<string, unknown> = { available: true, ...buildOrderLedger(orders as any, fills as any, measurements as any), window: echo };
+        if (q.compare === 'previous' && isClosed(w)) {
+            // the previous window's figures are its counts (the rows are not served: nothing reads them)
+            const prevW = previousOf(w);
+            const status = previousStatus(allOrders as any[], w);
+            const p = selectWindow(allOrders as any[], allFills as any[], allMeasurements as any[], prevW);
+            body.previous = { window: windowEcho(prevW), ...status, ...(status.available ? { counts: orderCounts(p.orders as any, p.fills as any) } : {}) };
+        }
+        return res.status(200).json(body);
     } catch (error: any) {
         console.error('Error fetching orders ledger:', error?.name);
         return res.status(500).json({ error: 'Internal Server Error' });
@@ -570,12 +607,15 @@ auditRouter.get('/trades', resolveAccount, async (req, res) => {
     const filters = parseOrReject(tradesQuerySchema, req.query, res);
     if (!filters) return;
     const { symbol, side, grade, page: pageNum, limit: limitNum } = filters;
+    const w = parseWindow(filters);
 
     const accountId = req.accountId!;
 
-    const query: Record<string, unknown> = { 
+    const query: Record<string, unknown> = {
       accountId
     };
+    // A window filters fills by their own execution time (the orders views select by placement time): start inclusive, end exclusive.
+    if (w.from || w.to) query.executedAt = { ...(w.from ? { $gte: w.from } : {}), ...(w.to ? { $lt: w.to } : {}) };
 
     if (symbol && symbol !== 'ALL') 
       query.symbol = symbol;
@@ -600,6 +640,7 @@ auditRouter.get('/trades', resolveAccount, async (req, res) => {
 
     return res.json({
       v1Computed: await v1Flag(req, accountId),
+      window: windowEcho(w),
       trades: formattedTrades,
       total,
       page: pageNum,
