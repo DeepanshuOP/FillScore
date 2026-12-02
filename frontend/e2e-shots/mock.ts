@@ -24,7 +24,9 @@ export async function mock(page: Page, signedIn: boolean, over: (p: string, url:
     if (custom !== undefined) return route.fulfill(json(custom))
     const id = url.searchParams.get('userId') ?? 'demo-moderate'
     const f = fx[id] ?? fx['demo-moderate']
-    if (p === '/auth/refresh') return route.fulfill(signedIn ? json({ accessToken: 'qa-token' }) : json({ error: 'no session' }, 401))
+    // no session cookie: 204, as the backend answers since the console audit of 2026-12-03 (it was 401, a red console line on every page)
+    if (p === '/auth/refresh') return route.fulfill(signedIn ? json({ accessToken: 'qa-token' }) : { status: 204 })
+    if (p === '/onboarding/sync/status') return route.fulfill(json({ lastSyncAt: '2026-11-30T09:00:00.000Z', stale: false }))
     if (p === '/auth/me') return route.fulfill(json({ id: 'u1', email: 'trader@example.com', emailVerified: true }))
     if (p === '/analytics/event') return route.fulfill({ status: 204 })
     if (p === '/onboarding/connect') return route.fulfill(json({ error: 'key_not_read_only', disable: ['Enable Spot & Margin Trading', 'Enable Withdrawals'], enable: ['Enable Reading'] }, 400))

@@ -94,6 +94,22 @@ describe('Auth Routes (Integration)', () => {
         expect(ok.status).toBe(200);
     });
 
+    // Orders of 2026-12-03, step 3 (console). The browser tries a silent refresh on every page. A visitor with no session cookie got 401, which the
+    // browser prints as a red console error on every page load. "No cookie at all" is not a failed attempt, so it answers 204 (no token, no body).
+    // A cookie that is present but invalid or expired stays 401 (and its cookie is cleared); nothing here issues a token without a valid cookie.
+    it('refresh with no session cookie answers 204 with no token; a bad cookie is still 401', async () => {
+        const none = await request(app).post('/api/auth/refresh').set('Origin', TRUSTED_ORIGIN);
+        expect(none.status).toBe(204);
+        expect(none.text).toBe('');
+        expect(none.body.accessToken).toBeUndefined();
+        expect(none.headers['set-cookie']).toBeUndefined();
+
+        const bad = await request(app).post('/api/auth/refresh').set('Origin', TRUSTED_ORIGIN).set('Cookie', 'refreshToken=not-a-real-token');
+        expect(bad.status).toBe(401);
+        expect(bad.body.error).toBe('Invalid or expired refresh token');
+        expect(bad.body.accessToken).toBeUndefined();
+    });
+
     describe('credential input types', () => {
         it.each([
             ['register', { email: { $gt: '' }, password: 'StrongPassword1!' }],

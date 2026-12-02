@@ -172,7 +172,9 @@ router.post('/refresh', requireTrustedOrigin(), async (req: Request, res: Respon
     try {
         const token = req.cookies?.refreshToken;
         if (!token) {
-            res.status(401).json({ error: 'Refresh token missing' });
+            // No session cookie at all (a signed-out visitor; the page tries a silent refresh on every load). That is not a failed attempt:
+            // 204 gives the browser nothing to print as a console error. No token is issued. A present but bad cookie is still 401 below.
+            res.status(204).end();
             return;
         }
 

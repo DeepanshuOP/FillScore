@@ -50,6 +50,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         method: 'POST',
         credentials: 'include',
       });
+      // 204: the visitor has no session cookie at all (signed out). Nothing to read, nothing to log.
+      if (res.status === 204) return null;
       if (res.ok) {
         const data = await res.json();
         setAccessToken(data.accessToken);

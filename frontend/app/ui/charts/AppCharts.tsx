@@ -38,7 +38,8 @@ export function TypeBars({ rows }: { rows: TypeRow[] }) {
   return (
     <figure className="m-0 flex flex-col gap-2" data-testid="type-bars">
       <div className="h-[170px] w-full" role="img" aria-label={`Cost by order type: ${rows.map((r) => `${r.type}, ${money(r.fees)} fees, ${money(r.unfilled)} unfilled, ${money(r.execution)} execution`).join('; ')}`}>
-        <ResponsiveContainer width="100%" height="100%">
+        {/* initialDimension: without it the container measures -1 x -1 on its first render and Recharts prints a console warning (console audit, 2026-12-03) */}
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 170 }}>
           <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 4 }} barCategoryGap="28%">
             <CartesianGrid horizontal={false} stroke="var(--ui-grid)" />
             <XAxis type="number" domain={[0, top]} ticks={xTicks} tick={tick} stroke="var(--ui-axis)" tickFormatter={(v: number) => `$${v}`} />
@@ -96,7 +97,7 @@ export function PricePrintsChart({ trades, fills, quote, placedMs, source }: { t
       {placedText ? <p className="text-[14px] text-ui-ink" data-testid="receipt-placement">{placedText}</p> : null}
       <p className="text-[12px] text-ui-graphite">Price ({quote})</p>
       <div className="h-[220px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 220 }}>
           <ScatterChart margin={{ top: 22, right: 12, bottom: 4, left: 4 }}>
             <CartesianGrid stroke="var(--ui-grid)" />
             <XAxis type="number" dataKey="t" tick={tick} stroke="var(--ui-axis)" tickFormatter={(t: number) => clockTick(t, step)} ticks={ticks} interval={0}
