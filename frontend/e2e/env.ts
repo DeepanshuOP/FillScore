@@ -23,5 +23,9 @@ export function e2eBackendEnv(mongoUri: string) {
     FRONTEND_URL: SITE,
     BACKEND_URL: API,
     ALLOWED_ORIGINS: SITE,
+    // One IP (127.0.0.1) sends every request of the run, and the full suite makes over 300 reads to /api/audit inside the limiter's
+    // 15 minutes. At the production ceiling of 300 the server's own demo fetch got 429 in CI and the page shipped `"initial":null`.
+    // Production leaves this unset (ceiling 300).
+    AUDIT_READ_LIMIT_MAX: '3000',
   }
 }

@@ -2,6 +2,12 @@
 
 This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A new session reads the brief, then this file, then `docs/HANDOFF.md`, and continues from "Next concrete action".
 
+## CI e2e fix (2026-12-02): `v5-pages` "first figures are in the HTML" failed in CI
+
+- **Cause:** not a variable. The e2e frontend already gets `BACKEND_PROXY_URL` from `playwright.config.ts`, and the server fetch (`app/dashboard/demoInitial.ts`, base from `app/lib/serverApiBase.ts`) used the right URL. The backend's `auditReadLimiter` (300 reads per 15 minutes per IP, `backend/src/middleware/security.ts`) was used up: one IP sends the whole run and the full suite makes over 300 reads, so the server fetch got `429 RATE_LIMIT` (`x-ratelimit-limit: 300`, remaining 0) and the page shipped `"initial":null`. Reproduced in a clean export of HEAD with `CI=true`, no `.env.local`, fresh mongod: the spec alone passed, the full suite failed.
+- **Fix (approved by Deepanshu, option 1):** `AUDIT_READ_LIMIT_MAX` (positive whole number, at most 6 digits, else 300) read by `createAuditReadLimiter`; only `frontend/e2e/env.ts` sets it (3000). Production leaves it unset: ceiling stays 300. `auditReadLimit.test.ts` (4 cases, red first).
+- **Open, his:** production's server-side demo fetch comes from Vercel's address, so all visitors' demo page loads share one 300-read bucket; when it is used up the page falls back to the browser fetch (slower, not wrong). Forwarding the visitor's address is not done.
+
 ## Orders of 2026-11-26 (second): bring the built pages to the v5 template and close Deepanshu's three decisions (steps 1-10), local commits
 
 - **Status:** steps 1 to 10 done (none BLOCKED). Open and Deepanshu's: LCP targets missed (step 9), the push, and the live backend's first write to `binance_pauses` after deploy. Commits: `8573423` landing, `33d84de` receipt, `bef6c9a` Fills, `9980ef7` Check, `543aa77` Home, `5fde4a0` AI review, `ab440bc` decisions, `b5265e8` pause store, `fb3311c` review fixes, `7b9c407` QA fixes and images.
