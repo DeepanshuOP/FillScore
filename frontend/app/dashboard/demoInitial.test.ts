@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { loadDemoInitial } from './demoInitial'
+import { DEMO_CACHE_WINDOW_MS, createDemoCache, loadDemoInitial } from './demoInitial'
 
 // Design v5 step 7: the first figures of a demo account are fetched on the server and sent in the page, so they do not wait for the
 // browser to start, resolve the session and make three requests in a row. Only the three public demo ids use it: a signed-in account's
@@ -61,5 +61,91 @@ describe('loadDemoInitial', () => {
     expect(r?.v2).toEqual({ status: 404, body: { error: 'no_v2_score' } })
     expect(r?.orders).toBeNull()
     expect(r?.audit).toEqual({ userId: 'demo-aggressive', totalTrades: 3 })
+  })
+})
+
+// Orders of 2026-12-03, step 4. In production the server's demo fetch comes from Vercel's address, so every visitor's demo page load shares
+// the backend's one bucket of 300 reads per 15 minutes (three reads per load). Demo data is fixed, so the server keeps each demo's three
+// answers for a short window, keyed by the account and the deploy's commit (a new deploy never shows old data). Off in tests, in the e2e
+// run (which reshapes the demo data between specs) and when the commit is unknown.
+describe('the server-side demo cache', () => {
+  const prod = { BACKEND_PROXY_URL: 'http://api.test', NODE_ENV: 'production', VERCEL_GIT_COMMIT_SHA: 'abc1234' }
+  const SCORE = 'http://api.test/api/audit/score?userId=demo-moderate'
+  const called = (f: ReturnType<typeof routes>) => f.mock.calls.length
+
+  it('two loads of the same demo within the window reach the backend once (three reads, not six)', async () => {
+    const cache = createDemoCache()
+    const f = routes()
+    const a = await loadDemoInitial('demo-moderate', f as never, prod, cache, () => 1_000)
+    const b = await loadDemoInitial('demo-moderate', f as never, prod, cache, () => 1_000 + DEMO_CACHE_WINDOW_MS - 1)
+    expect(called(f)).toBe(3)                                     // score, v2 and orders summary, once
+    expect(b).toEqual(a)
+    expect((f.mock.calls as unknown as Array<[string]>).filter((c) => c[0] === SCORE)).toHaveLength(1)
+  })
+
+  it('a different demo account reaches the backend again', async () => {
+    const cache = createDemoCache()
+    const f = routes()
+    await loadDemoInitial('demo-moderate', f as never, prod, cache, () => 0)
+    await loadDemoInitial('demo-aggressive', f as never, prod, cache, () => 0)
+    expect(called(f)).toBe(6)
+    expect((f.mock.calls as unknown as Array<[string]>).map((c) => c[0])).toContain('http://api.test/api/audit/score?userId=demo-aggressive')
+  })
+
+  it('loads that arrive together share one set of reads', async () => {
+    const cache = createDemoCache()
+    const f = routes()
+    await Promise.all([1, 2, 3, 4].map(() => loadDemoInitial('demo-disciplined', f as never, prod, cache, () => 0)))
+    expect(called(f)).toBe(3)
+  })
+
+  it('after the window it reads again (a demo whose data was replaced does not stay stale for long)', async () => {
+    const cache = createDemoCache()
+    const f = routes()
+    await loadDemoInitial('demo-moderate', f as never, prod, cache, () => 0)
+    await loadDemoInitial('demo-moderate', f as never, prod, cache, () => DEMO_CACHE_WINDOW_MS)
+    expect(called(f)).toBe(6)
+  })
+
+  it('a new deploy (another commit) never shows the old deploy\'s data', async () => {
+    const cache = createDemoCache()
+    const f = routes()
+    await loadDemoInitial('demo-moderate', f as never, prod, cache, () => 0)
+    await loadDemoInitial('demo-moderate', f as never, { ...prod, VERCEL_GIT_COMMIT_SHA: 'def5678' }, cache, () => 1)
+    expect(called(f)).toBe(6)
+  })
+
+  it('is off when NODE_ENV is test, when the e2e env is set, and when the commit is unknown', async () => {
+    for (const vars of [{ ...prod, NODE_ENV: 'test' }, { ...prod, FILLSCORE_E2E: '1' }, { BACKEND_PROXY_URL: 'http://api.test', NODE_ENV: 'production' }]) {
+      const cache = createDemoCache()
+      const f = routes()
+      await loadDemoInitial('demo-moderate', f as never, vars, cache, () => 0)
+      await loadDemoInitial('demo-moderate', f as never, vars, cache, () => 0)
+      expect(called(f), JSON.stringify(vars)).toBe(6)
+    }
+  })
+
+  it('a load with a failure of the moment (a v2 server error, no orders summary) is not kept', async () => {
+    const cache = createDemoCache()
+    const flaky = routes({ '/audit/v2': json({ error: 'x' }, 503), '/audit/orders-summary': new Error('network') })
+    await loadDemoInitial('demo-moderate', flaky as never, prod, cache, () => 0)
+    const good = routes()
+    await loadDemoInitial('demo-moderate', good as never, prod, cache, () => 1)
+    expect(called(good)).toBe(3)
+    // but a v2 that is plainly absent (404: no measured score for this demo) is an answer, and is kept
+    const c2 = createDemoCache()
+    const none = routes({ '/audit/v2': json({ error: 'no_v2_score' }, 404) })
+    await loadDemoInitial('demo-moderate', none as never, prod, c2, () => 0)
+    await loadDemoInitial('demo-moderate', none as never, prod, c2, () => 1)
+    expect(called(none)).toBe(3)
+  })
+
+  it('a load that failed is not kept: the next one asks the backend again', async () => {
+    const cache = createDemoCache()
+    const bad = routes({ '/audit/score': json({ error: 'x' }, 500) })
+    expect(await loadDemoInitial('demo-moderate', bad as never, prod, cache, () => 0)).toBeNull()
+    const good = routes()
+    expect(await loadDemoInitial('demo-moderate', good as never, prod, cache, () => 1)).not.toBeNull()
+    expect(called(good)).toBe(3)
   })
 })

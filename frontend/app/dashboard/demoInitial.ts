@@ -18,12 +18,53 @@ export interface DemoInitial {
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
 const TIMEOUT_MS = 4000
 
+/**
+ * How long the server keeps a demo account's three answers (orders of 2026-12-03, step 4). In production this fetch comes from Vercel's
+ * address, so every visitor's demo page load shares the backend's one bucket of 300 reads per 15 minutes, three reads per load. Demo data is
+ * fixed; ten minutes bounds how long a replaced demo could show its old figures, and a new deploy changes the key (the commit) at once.
+ */
+export const DEMO_CACHE_WINDOW_MS = 10 * 60 * 1000
+
+interface Entry { at: number; load: Promise<DemoInitial | null> }
+export interface DemoCache { entries: Map<string, Entry> }
+export const createDemoCache = (): DemoCache => ({ entries: new Map() })
+const shared = createDemoCache()
+
+/**
+ * The cache key, or null when the cache is off: in tests, in the e2e run (its specs reshape the demo data between tests, so a kept answer
+ * would be wrong there), and whenever the deploy's commit is unknown (without it a new deploy could not be told from the old one).
+ */
+function cacheKey(userId: string, vars: Record<string, string | undefined>): string | null {
+  const commit = vars.VERCEL_GIT_COMMIT_SHA?.trim()
+  if (vars.NODE_ENV === 'test' || vars.FILLSCORE_E2E || !commit) return null
+  return `${commit}:${userId}`
+}
+
 export async function loadDemoInitial(
   userId: string | null | undefined,
   fetcher: Fetcher = fetch,
   vars: Record<string, string | undefined> = process.env,
+  cache: DemoCache = shared,
+  now: () => number = Date.now,
 ): Promise<DemoInitial | null> {
   if (!isAllowedDemoId(userId ?? null)) return null
+  const key = cacheKey(userId!, vars)
+  if (key === null) return fetchDemoInitial(userId!, fetcher, vars)
+  const hit = cache.entries.get(key)
+  if (hit && now() - hit.at < DEMO_CACHE_WINDOW_MS) return hit.load
+  // the pending read is stored, so loads that arrive together share it; a read that did not load is dropped, never kept
+  const load = fetchDemoInitial(userId!, fetcher, vars)
+  const entry: Entry = { at: now(), load }
+  cache.entries.set(key, entry)
+  // (a score that did not load, a v2 that answered with a server error, an orders summary that did not come: a failure of the moment)
+  void load.then((r) => {
+    const whole = r !== null && r.v2.status !== null && r.v2.status < 500 && r.orders !== null
+    if (!whole && cache.entries.get(key) === entry) cache.entries.delete(key)
+  })
+  return load
+}
+
+async function fetchDemoInitial(userId: string, fetcher: Fetcher, vars: Record<string, string | undefined>): Promise<DemoInitial | null> {
   const base = serverApiBase(vars)
   const q = buildQuery('demo', userId!)
   // no-store: the browser path never cached these answers, and a cached copy would show a demo's old figures after its data changes

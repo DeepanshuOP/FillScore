@@ -95,7 +95,8 @@ export default defineConfig({
       command: 'npm run build && npm run start',
       url: SITE,
       // Production-like: the browser calls relative /api and Next rewrites it to the backend (BACKEND_PROXY_URL).
-      env: { PORT: '3000', BACKEND_PROXY_URL: API, NEXT_PUBLIC_ML_URL: ML, NEXT_PUBLIC_SITE_URL: SITE },
+      // FILLSCORE_E2E turns off the server's demo cache (app/dashboard/demoInitial.ts): the specs reshape the demo data between tests
+      env: { PORT: '3000', BACKEND_PROXY_URL: API, NEXT_PUBLIC_ML_URL: ML, NEXT_PUBLIC_SITE_URL: SITE, FILLSCORE_E2E: '1' },
       reuseExistingServer: !isCI,
       timeout: 300_000,
     },
