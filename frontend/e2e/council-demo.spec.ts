@@ -45,6 +45,10 @@ test('sample dashboard Council: assessment without a letter, values cited, no ad
   // The exemption for "Unfilled Opportunity Cost Assessed" (item 27) is gone: the run was re-recorded and the claim
   // check now reads the specialists' flags, so no advice or counterfactual term is left on the page.
   expect(text).not.toContain('Opportunity Cost')
+  // orders of 2026-12-03, step 2: the round-to-zero rule holds on this page. The recorded Liquidity text and headline of this run hold ">-0.01 bps"
+  // (placed by code before the rule); they stay as recorded, behind "Show the recorded text", so the form is not on the page.
+  expect(text).not.toMatch(/>\s?[-−]0\.01 bps/)
+  await expect(panel.getByRole('button', { name: 'Show the recorded text' }).first()).toBeVisible()
   expect(findAdviceTerms(text)).toEqual([])
   expect(text).not.toMatch(/\b(due to|because of|resulting from|caused by|driven by|led to|as a result of)\b/i)
   // mechanism terms
@@ -61,6 +65,9 @@ for (const id of ['demo-disciplined', 'demo-aggressive']) {
     // the Council panel only: the page around it still carries older copy that the dashboard rebuild replaces
     const panel = page.locator('section#agent-council', { has: heading })
     expect(findAdviceTerms(await panel.innerText())).toEqual([])
+    // orders of 2026-12-03, step 2: the Benchmark card of every demo says in code why it has no benchmark; the model's text is behind a closed control
+    await expect(panel.getByTestId('council-benchmark-unavailable')).toHaveText('Not available for this account: the stored public trades cover a few seconds around each order, not the 5 minutes this benchmark needs.')
+    await expect(panel.getByTestId('council-benchmark-unavailable').locator('xpath=..').getByRole('button', { name: 'Show the recorded text' })).toHaveAttribute('aria-expanded', 'false')
   })
 }
 

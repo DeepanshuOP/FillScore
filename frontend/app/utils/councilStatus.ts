@@ -63,7 +63,43 @@ export const COUNCIL_DISCLAIMER = 'Post-trade analysis of past executions, not f
 /** The label of a demo account's AI review (design v5 step 6): the run on screen was recorded earlier and is read from storage; nothing is generated when the page opens. */
 export const RECORDED_RUN_LABEL = 'Recorded run, not generated now';
 
-const KNOWN_RATINGS = ['EXCELLENT', 'GOOD', 'FAIR', 'POOR', 'CRITICAL'];
+/**
+ * What the Benchmark card says for a demo account (orders of 2026-12-03, step 2). The benchmark is the 5-minute volume-weighted average
+ * price at each market order; a demo's stored public trades are the few seconds around each order (the windows of `backend/src/data/demoPrints.ts`),
+ * so no 5-minute price can be computed for it. The card states that in code; the model's recorded text sits behind a closed control.
+ */
+export const BENCHMARK_DEMO_UNAVAILABLE = 'Not available for this account: the stored public trades cover a few seconds around each order, not the 5 minutes this benchmark needs.';
+
+/**
+ * The round-to-zero rule for a figure that code places in model text (design v5 PROPOSAL §2; decision (b) of 2026-11-26; orders of 2026-12-03):
+ * a value that rounds to zero prints without a sign, and ">-0.01 bps" never appears on a page. A recorded text is never edited
+ * (CLAUDE.md rule 6), so a text whose figure was placed in the old form is kept behind a control and this sentence stands in for it.
+ */
+export const ROUND_ZERO_NOTE = 'The recorded text below states one figure that rounds to zero (a value too small to print, with no sign) in a form this page no longer prints. The text is kept as recorded.';
+
+const OLD_FORM_BPS = /^>\s?[-−]0\.01\s?bps$/;
+/** A figure that code placed in the form the rule forbids: ">-0.01 bps", or a zero with a minus sign ("-0.00 bps", "−0.0 bps", "-$0.00"). */
+const BREAKS_RULE = /(?:>\s?[-−]0\.01\s?bps)|(?:(?:^|[\s(])[-−]\$?0(?:\.0+)?(?![\d.]))/;
+
+/** True when a text carries a figure that breaks the round-to-zero rule. A positive "<0.01 bps" is not one: it keeps its form. */
+export function breaksRoundToZero(text: string): boolean {
+    return BREAKS_RULE.test(text);
+}
+
+/**
+ * A value the server traced as cited by a note, as it is printed: ">-0.01 bps" reads "0.00 bps" and a signed zero loses its sign. The title
+ * says what was sent (the server's trace carries the formatted value only, not the exact one). Any other value is unchanged.
+ */
+export function placedFigure(value: string): { text: string; title?: string } {
+    if (OLD_FORM_BPS.test(value.trim())) {
+        return { text: '0.00 bps', title: `A negative value smaller than 0.01 bps in size (sent as "${value.trim()}")` };
+    }
+    const m = value.trim().match(/^[-−](\$?0(?:\.0+)?)(?=$|[\s%a-zA-Z])(.*)$/);
+    if (m) return { text: `${m[1]}${m[2]}`, title: `Sent as "${value.trim()}"` };
+    return { text: value };
+}
+
+const KNOWN_RATINGS =['EXCELLENT', 'GOOD', 'FAIR', 'POOR', 'CRITICAL'];
 
 export type CouncilVerdictView =
     | { kind: 'graded'; rating: string }

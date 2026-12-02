@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { councilMaintenanceMessage, councilErrorMessage, councilOfflineMessage } from './councilStatus';
+import { councilMaintenanceMessage, councilErrorMessage, councilOfflineMessage, BENCHMARK_DEMO_UNAVAILABLE, ROUND_ZERO_NOTE, breaksRoundToZero, placedFigure } from './councilStatus';
 
 describe('councilMaintenanceMessage', () => {
     it('returns the body detail when status is 503 and detail is a non-empty string', () => {
@@ -326,5 +326,41 @@ describe('flagText', () => {
         expect(flagText('high_taker_streak')).toBe('High taker streak');
         expect(flagText('zero_market_orders')).toBe('No market orders');
         expect(flagText('Adverse selection occurred.')).toBe('Adverse selection occurred.');
+    });
+});
+
+// Orders of 2026-12-03, step 2: the Benchmark card of a demo account, and the round-to-zero rule for figures that code places in model text.
+describe('Benchmark card of a demo account', () => {
+    it('states in code why there is no benchmark (the sentence the order gives, word for word)', () => {
+        expect(BENCHMARK_DEMO_UNAVAILABLE).toBe(
+            'Not available for this account: the stored public trades cover a few seconds around each order, not the 5 minutes this benchmark needs.'
+        );
+    });
+});
+
+describe('round-to-zero rule for figures code places in model text', () => {
+    it('the string ">-0.01 bps" and signed zeros are caught; a positive tiny value and ordinary numbers are not', () => {
+        expect(breaksRoundToZero('paying a median spread of >-0.01 bps with no adverse market fills.')).toBe(true);
+        expect(breaksRoundToZero('a median of -0.00 bps')).toBe(true);
+        expect(breaksRoundToZero('a median of −0.0 bps')).toBe(true);
+        expect(breaksRoundToZero('Executions incurred $23.96 in fees with >-0.01 bps median spread.')).toBe(true);
+        // not caught: "<0.01 bps" (a tiny positive value keeps its sign-free form), -0.5 (not zero), a date, a plain zero
+        expect(breaksRoundToZero('a median spread paid of <0.01 bps')).toBe(false);
+        expect(breaksRoundToZero('a median of -0.5 bps')).toBe(false);
+        expect(breaksRoundToZero('measured 2024-01-31 and 0.0 bps')).toBe(false);
+        expect(breaksRoundToZero('Adverse selection rate was 0.0% across 344 trades.')).toBe(false);
+    });
+    it('a cited value that is signed zero prints without the sign, with the form it was sent in as its title', () => {
+        // hand case: ">-0.01 bps" is a value between -0.01 and 0, which rounds to 0.00 bps
+        expect(placedFigure('>-0.01 bps')).toEqual({ text: '0.00 bps', title: 'A negative value smaller than 0.01 bps in size (sent as ">-0.01 bps")' });
+        expect(placedFigure('-0.00 bps')).toEqual({ text: '0.00 bps', title: 'Sent as "-0.00 bps"' });
+        expect(placedFigure('−0.0 bps')).toEqual({ text: '0.0 bps', title: 'Sent as "−0.0 bps"' });
+        expect(placedFigure('<0.01 bps')).toEqual({ text: '<0.01 bps' });
+        expect(placedFigure('$23.96')).toEqual({ text: '$23.96' });
+        expect(placedFigure('-0.35 bps')).toEqual({ text: '-0.35 bps' });
+    });
+    it('the note that stands in for a recorded text with such a figure names no number it does not know', () => {
+        expect(ROUND_ZERO_NOTE).toContain('rounds to zero');
+        expect(ROUND_ZERO_NOTE).not.toMatch(/>-0\.01/);
     });
 });

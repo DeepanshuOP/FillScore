@@ -23,6 +23,7 @@ import {
   alphaModelLabelNote,
   parseBenchmarkLine,
   alphaBenchmarkNote,
+  placedFigure,
   COUNCIL_DISCLAIMER,
   RECORDED_RUN_LABEL,
   type CouncilAgentCard as AgentCard,
@@ -47,6 +48,7 @@ import { Button } from "../ui/Button";
 import { Disclosure } from "../ui/Disclosure";
 import { EmptyState } from "../ui/EmptyState";
 import { ValueState } from "../ui/ValueState";
+import { ModelText, RecordedBenchmark } from "./ModelText";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface SynthesisResult {
@@ -126,7 +128,11 @@ function CitedValues({ card }: { card: AgentCard }) {
             <dt className="min-w-0 text-[12px] text-ui-graphite [overflow-wrap:anywhere]">
               {plainFieldName(ln.fields[0])}{ln.fields.length > 1 ? <span>{` and ${ln.fields.length - 1} more with this value`}</span> : null}
             </dt>
-            <dd className="text-right whitespace-nowrap text-ui-ink">{ln.value}{UNIT_WORD[ln.unit] && !ln.value.includes(ln.unit) && !(ln.unit === "USD" && ln.value.includes("$")) ? <span className="text-ui-graphite"> {UNIT_WORD[ln.unit]}</span> : null}</dd>
+            <dd className="text-right whitespace-nowrap text-ui-ink">{(() => {
+              // the round-to-zero rule: a figure the server traced in the old form ">-0.01 bps" prints as "0.00 bps", the form sent in its title
+              const fig = placedFigure(ln.value);
+              return <span title={fig.title}>{fig.text}</span>;
+            })()}{UNIT_WORD[ln.unit] && !ln.value.includes(ln.unit) && !(ln.unit === "USD" && ln.value.includes("$")) ? <span className="text-ui-graphite"> {UNIT_WORD[ln.unit]}</span> : null}</dd>
           </div>
         ))}
       </dl>
@@ -484,22 +490,30 @@ export default function AgentCouncil({
                     {!card.failed && agent !== "alpha_architect" && card.rating && (
                       <p className="text-sm text-ui-ink">{`Rating: ${ratingWords(card.rating)}`}</p>
                     )}
-                    {/* the benchmark verdict is the server's sentence from the packet, never the model's enum */}
-                    {!card.failed && agent === "alpha_architect" && benchmarkLine && (
-                      <p data-testid="council-benchmark-line" className="text-sm text-ui-ink">{benchmarkLine}</p>
+                    {/* a demo account has no benchmark: its stored public trades are the seconds around each order, not the 5 minutes the VWAP needs.
+                        Code says so; what the model wrote stays as recorded behind a closed control (orders of 2026-12-03, step 2) */}
+                    {!card.failed && agent === "alpha_architect" && userId ? (
+                      <RecordedBenchmark label={card.rating ? alphaModelLabelNote(card.rating) : ""} finding={card.finding ?? null} sentences={card.sentences ?? []} />
+                    ) : (
+                      <>
+                        {/* the benchmark verdict is the server's sentence from the packet, never the model's enum */}
+                        {!card.failed && agent === "alpha_architect" && benchmarkLine && (
+                          <p data-testid="council-benchmark-line" className="text-sm text-ui-ink">{benchmarkLine}</p>
+                        )}
+                        {benchmarkNote && <p>{benchmarkNote}</p>}
+                        {agent === "alpha_architect" && !card.failed && card.rating ? (
+                          <p data-testid="council-model-label" className="text-[12px]">{alphaModelLabelNote(card.rating)}</p>
+                        ) : null}
+                        {/* the recorded finding, verbatim (recorded output is never edited) */}
+                        {!card.failed && (card.finding || (card.sentences?.length ?? 0) > 0) ? (
+                          <div data-testid="council-finding" className="space-y-1.5 font-ui text-[14px] leading-[1.45] text-ui-ink [overflow-wrap:anywhere]">
+                            <p className="text-[13px] font-medium leading-4 text-ui-graphite">Language model: its finding, as recorded</p>
+                            {card.finding ? <ModelText text={card.finding} /> : null}
+                            {card.sentences?.map((s) => <ModelText key={s} text={s} />)}
+                          </div>
+                        ) : null}
+                      </>
                     )}
-                    {benchmarkNote && <p>{benchmarkNote}</p>}
-                    {agent === "alpha_architect" && !card.failed && card.rating ? (
-                      <p data-testid="council-model-label" className="text-[12px]">{alphaModelLabelNote(card.rating)}</p>
-                    ) : null}
-                    {/* the recorded finding, verbatim (recorded output is never edited) */}
-                    {!card.failed && (card.finding || (card.sentences?.length ?? 0) > 0) ? (
-                      <div data-testid="council-finding" className="space-y-1.5 font-ui text-[14px] leading-[1.45] text-ui-ink [overflow-wrap:anywhere]">
-                        <p className="text-[13px] font-medium leading-4 text-ui-graphite">Language model: its finding, as recorded</p>
-                        {card.finding ? <p>{card.finding}</p> : null}
-                        {card.sentences?.map((s) => <p key={s}>{s}</p>)}
-                      </div>
-                    ) : null}
                     {!card.failed ? <CitedValues card={card} /> : null}
                     <p className="text-[12px]">Severity: {ratingWords(card.severity)}</p>
 
@@ -538,7 +552,7 @@ export default function AgentCouncil({
               {([["PROSECUTION", debate.prosecution_summary], ["DEFENSE", debate.defense_summary], ["KEY DISPUTE", debate.key_dispute]] as const).map(([who, said]) => (
                 <div key={who} className="contents">
                   <dt className="pt-2 font-mono text-[12px] text-ui-graphite">{who}</dt>
-                  <dd className="border-b border-dashed border-ui-rule pt-1.5 pb-3 text-[15px] leading-6 text-ui-ink">{said}</dd>
+                  <dd className="border-b border-dashed border-ui-rule pt-1.5 pb-3 text-[15px] leading-6 text-ui-ink"><ModelText text={said} /></dd>
                 </div>
               ))}
             </dl>
@@ -564,7 +578,7 @@ export default function AgentCouncil({
           ) : (
             <>
               <p className="text-[13px] text-ui-graphite">Overall: {ratingWords(view.rating)}</p>
-              <p className="max-w-[68ch] text-base text-ui-ink">{synthesis.headline}</p>
+              <ModelText className="max-w-[68ch] text-base text-ui-ink" text={synthesis.headline} />
             </>
           )}
 
@@ -583,7 +597,7 @@ export default function AgentCouncil({
                   <li key={i} className="flex gap-3 text-sm text-ui-ink">
                     <span className="shrink-0 font-semibold">{i + 1}.</span>
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p>{f.text}</p>
+                      <ModelText text={f.text} />
                       <p className="text-ui-graphite">
                         <span className="font-medium text-ui-ink tabular-nums">{formatUsd(f.effect_usd)}</span>
                         {Number.isFinite(f.effect_bps) && <> ({formatSignedBps(f.effect_bps)})</>}
@@ -606,7 +620,7 @@ export default function AgentCouncil({
               <h3 className="text-base font-semibold text-ui-ink">Observations</h3>
               <ul className="list-disc space-y-1 pl-5 text-sm text-ui-graphite">
                 {observations.map((o, i) => (
-                  <li key={i}>{o.text}</li>
+                  <li key={i}><ModelText text={o.text} /></li>
                 ))}
               </ul>
             </div>

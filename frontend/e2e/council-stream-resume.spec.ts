@@ -56,8 +56,11 @@ test('demo Council: a stream cut mid-run resumes from the last event id, with no
   // design v5 (PROPOSAL §4 row 14): the benchmark line is printed only when it was measured; for an account without a 5-minute VWAP the
   // line is absent (never an "insufficient data" line) and one method-note sentence says why. Either way the page is the same on resume.
   await expect(page.getByText(/Benchmark comparison: insufficient data/)).toHaveCount(0)
-  const measured = await page.getByTestId('council-benchmark-line').count()
-  if (measured) await expect(page.getByTestId('council-benchmark-line')).toHaveText(/^Market-order fills: median/)
-  else await expect(page.getByText('No comparison with the 5-minute average price is shown')).toHaveCount(1)
+  // orders of 2026-12-03, step 2 (changed on purpose): a demo account's Benchmark card states in code that no benchmark exists for it, and the
+  // model's recorded text and label sit behind a closed "Show the recorded text" control (the same recorded text, verbatim, once it is opened).
+  await expect(page.getByTestId('council-benchmark-line')).toHaveCount(0)
+  await expect(page.getByTestId('council-benchmark-unavailable')).toHaveText('Not available for this account: the stored public trades cover a few seconds around each order, not the 5 minutes this benchmark needs.')
+  await expect(page.getByTestId('council-model-label')).toHaveCount(0)
+  await notes.nth(1).getByRole('button', { name: 'Show the recorded text' }).click()
   await expect(page.getByTestId('council-model-label')).toHaveText(/^Model's label, as recorded: /)
 })
