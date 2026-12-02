@@ -60,5 +60,8 @@
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.4.5",
     "vitest": "^4.1.7"
+  },
+  "overrides": {
+    "ws": "8.23.1"
   }
 }
