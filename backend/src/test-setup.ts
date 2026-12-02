@@ -30,12 +30,12 @@ mongoose.connect = async function(uri: string, ...args: any[]) {
 
 // Global Mongoose plugin to prevent any schema writes to an Atlas connection
 mongoose.plugin((schema) => {
-    const writeGuard = function(next: Function) {
+    // Mongoose 9 passes no `next` to a hook: a hook refuses by throwing (same rule as before: any write on an Atlas connection is refused).
+    const writeGuard = function() {
         const isAtlas = mongoose.connection.host?.includes('mongodb.net');
         if (isAtlas) {
-            return next(new Error('GUARD: Writes to Atlas are strictly prohibited in tests.'));
+            throw new Error('GUARD: Writes to Atlas are strictly prohibited in tests.');
         }
-        next();
     };
 
     schema.pre('save', writeGuard as any);

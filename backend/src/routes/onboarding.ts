@@ -99,7 +99,7 @@ onboardingRouter.delete('/connections/:exchange', requireAuth, async (req: Reque
         if (!['binance', 'bybit', 'okx'].includes(exchange)) {
             return res.status(400).json({ error: 'invalid_request' });
         }
-        const result = await ExchangeConnection.deleteOne({ accountId: req.userId!, exchange });
+        const result = await ExchangeConnection.deleteOne({ accountId: req.userId!, exchange: exchange as 'binance' | 'bybit' | 'okx' });   // checked against the three names above
         if (result.deletedCount === 0) {
             return res.status(404).json({ error: 'not_connected' });
         }

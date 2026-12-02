@@ -6,7 +6,7 @@ export interface AuditHistoryDocument extends Document {
     scoringVersion: string;
     snapshotAt: Date;
     avgFillScore: number;
-    fillGrade: 'A' | 'B' | 'C' | 'D' | 'F';
+    fillGrade: string;   // one of A-F: the schema enum below rejects anything else (Mongoose 9 types a create() input strictly, and the scoring code passes a plain string)
     totalTrades: number;
     totalNotional: number;
     estimatedLossUSD: number;
@@ -38,17 +38,17 @@ AuditHistorySchema.index({ accountId: 1, snapshotAt: 1 });
 
 // One row is written per audit run and never edited. Deletes stay possible so an
 // account can be erased on request; edits do not, so the trend cannot be rewritten.
-const refuseUpdate = function (next: (err?: Error) => void) {
-    next(new Error('audit_history_is_append_only'));
+// Mongoose 9 passes no `next` to a hook: a hook refuses by throwing.
+const refuseUpdate = function () {
+    throw new Error('audit_history_is_append_only');
 };
 for (const op of ['updateOne', 'updateMany', 'findOneAndUpdate', 'replaceOne', 'findOneAndReplace'] as const) {
     AuditHistorySchema.pre(op, refuseUpdate as any);
 }
-AuditHistorySchema.pre('save', function (next) {
+AuditHistorySchema.pre('save', function () {
     if (!this.isNew) {
-        return next(new Error('audit_history_is_append_only'));
+        throw new Error('audit_history_is_append_only');
     }
-    next();
 });
 
 export const AuditHistory = mongoose.model<AuditHistoryDocument>('AuditHistory', AuditHistorySchema);

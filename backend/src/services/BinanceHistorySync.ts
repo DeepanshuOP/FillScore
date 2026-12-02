@@ -206,7 +206,7 @@ export class BinanceHistorySync {
     }
 
     private async pageSymbol(symbol: string, cutoffMs: number, acc: { inserted: number; skipped: number; raced?: number }): Promise<void> {
-        const q = { userId: this.userId, exchange: 'binance', symbol };
+        const q = { userId: this.userId, exchange: 'binance' as const, symbol };
         const last = await Trade.findOne(q, { tradeId: 1 }, { sort: { executedAt: -1 } }).lean();
         const covered = this.coverage[symbol];
 
