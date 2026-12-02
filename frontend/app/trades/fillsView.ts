@@ -16,6 +16,27 @@ export function fillsCountLine(total: number, venue: string): string {
   return `${total} ${total === 1 ? 'fill' : 'fills'} on ${venue}`
 }
 
+/**
+ * The page header's sentence. Before the first page of fills has arrived there is no count and no venue to state: "0 fills on All
+ * exchanges" would be a finding about data that has not loaded (orders of 2026-12-03, step 1). A loaded account with no fills still says 0.
+ */
+export function fillsDescription(loaded: boolean, total: number, venue: string): string {
+  const base = 'Each execution with its price, size and fee.'
+  return loaded ? `${base} ${fillsCountLine(total, venue)}.` : base
+}
+
+/**
+ * Before the rows are in, what the loaded data hides is not known, so the measure columns are not drawn: the table starts with the columns every
+ * Fills table has, and a column appears only once a row carries a value for it.
+ */
+export const PENDING_HIDDEN: HiddenMeasures = { slippage: true, score: true, grade: true }
+
+/** "Showing 51 to 100 of 721" (1-based, last page clamped to the total); null for an empty list, which has no range to state. */
+export function pageRangeLine(page: number, total: number, pageSize: number): string | null {
+  if (total <= 0) return null
+  return `Showing ${Math.min((page - 1) * pageSize + 1, total)} to ${Math.min(page * pageSize, total)} of ${total}`
+}
+
 /** Nothing loaded says nothing (no column is hidden): "not computed" is a finding about rows, and there are none. */
 export function hiddenMeasures(rows: readonly FillMeasures[]): HiddenMeasures {
   if (rows.length === 0) return { slippage: false, score: false, grade: false }
@@ -96,7 +117,15 @@ export function fillsTiles(audit: ScoreBody | null, ordersBody: unknown, demo: b
   ]
 }
 
-export const sideWord = (side: string): string => (side === 'BUY' ? 'Buy' : side === 'SELL' ? 'Sell' : side)
+/** The four tiles before the figures arrive: their labels only. The page draws a skeleton in place of each value (no "not computed"). */
+export function fillsPendingTiles(demo: boolean): Array<Pick<FillTile, 'id' | 'label'>> {
+  return [
+    { id: 'fills', label: 'Fills' }, { id: 'maker', label: 'Maker share' }, { id: 'notional', label: 'Notional' },
+    { id: 'fees', label: demo ? 'Fees (published rate)' : 'Fees' },
+  ]
+}
+
+export const sideWord =(side: string): string => (side === 'BUY' ? 'Buy' : side === 'SELL' ? 'Sell' : side)
 export const roleWord = (isMaker: boolean): string => (isMaker ? 'Maker' : 'Taker')
 
 /** A fee in money style: 2 decimals, "<$0.01" with the exact value in the title when it is a real fee below a cent. No fee: not computed. */

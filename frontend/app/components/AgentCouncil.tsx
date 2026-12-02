@@ -358,6 +358,9 @@ export default function AgentCouncil({
   const view = synthesis ? councilVerdictView(synthesis) : null;
   const { findings, observations } = synthesis ? splitFindings(synthesis) : { findings: [], observations: [] };
   const showSpecialists = Boolean(userId) || (resultMode ?? mode) === "deep";
+  // Orders of 2026-12-03, step 1: a demo account's page is reading its recorded run from the moment it opens. Until the run, or an error, is
+  // in, the specialist cards are skeletons and the page says it is loading: "Idle" and "Waiting for the run" would describe a run that is not coming.
+  const loadingRecorded = Boolean(userId) && !error && !synthesis;
 
   const runButton = (
     <Button onClick={() => runAnalysis()} loading={running}>
@@ -400,7 +403,7 @@ export default function AgentCouncil({
 
           {modeLabel && <p data-testid="audit-mode-label" className="text-[13px] text-ui-graphite">{modeLabel}</p>}
 
-          {running && !synthesis && !error && (
+          {(running || loadingRecorded) && !synthesis && !error && (
             <p role="status" className="text-[13px] text-ui-graphite">
               {debateRunning ? "Loading the debate between the specialists." : userId ? "Loading the recorded run." : "Loading the analysis of your past trades."}
             </p>
@@ -442,6 +445,21 @@ export default function AgentCouncil({
             ? alphaBenchmarkNote(card.flags)
             : "";
           const status = isRunning ? "Streaming" : card?.status === "done" ? (card.failed ? "Unavailable" : "Done") : "Idle";
+
+          if (loadingRecorded && !card && !isRunning) {
+            return (
+              <article key={agent} aria-label={`Section ${idx + 1} of 4: ${agentLabel(agent)}`} className="min-w-0" data-testid="council-skeleton" aria-busy="true">
+                <div className="flex h-full min-w-0 flex-col gap-3 rounded-xl border border-ui-rule bg-ui-raised p-4 shadow-ui lg:p-5">
+                  <h3 className="text-[16px] font-semibold text-ui-ink">{agentLabel(agent)}</h3>
+                  <div aria-hidden="true" className="flex flex-col gap-2">
+                    <span className="block h-4 w-full rounded-md bg-ui-overlay" />
+                    <span className="block h-4 w-11/12 rounded-md bg-ui-overlay" />
+                    <span className="block h-4 w-2/3 rounded-md bg-ui-overlay" />
+                  </div>
+                </div>
+              </article>
+            );
+          }
 
           return (
             <article key={agent} aria-label={`Section ${idx + 1} of 4: ${agentLabel(agent)}`} className="min-w-0">

@@ -29,7 +29,7 @@ import { apiBase } from '../lib/apiBase';
 import { showCsvExport } from '../utils/csvExport';
 import { NOT_COMPUTED } from '../utils/notComputed';
 import { formatUtc } from '../dashboard/ordersTable';
-import { FILLS_TITLE, feeCell, fillsColumns, fillsCountLine, fillsTiles, hiddenMeasures, notComputedLine, priceCell, priceDecimalsBySymbol, roleWord, sideWord, sizeCell } from './fillsView';
+import { FILLS_TITLE, PENDING_HIDDEN, feeCell, fillsColumns, fillsDescription, fillsPendingTiles, fillsTiles, hiddenMeasures, notComputedLine, pageRangeLine, priceCell, priceDecimalsBySymbol, roleWord, sideWord, sizeCell } from './fillsView';
 
 interface Trade {
   _id: string
@@ -111,6 +111,9 @@ function TradesContent() {
   // the page's cards and period come from the server (`/audit/score`, `/audit/orders-summary`); the browser sums nothing
   const [scoreBody, setScoreBody] = useState<(Parameters<typeof fillsTiles>[0] & { period?: { start: string; end: string } }) | null>(null)
   const [ordersBody, setOrdersBody] = useState<unknown>(null)
+  // Loading is not a measurement (orders of 2026-12-03): nothing is said about the fills or the figures until their first answer is in.
+  const [figuresLoaded, setFiguresLoaded] = useState(false)
+  const [firstLoadDone, setFirstLoadDone] = useState(false)
 
   // Notes
   const [noteText, setNoteText] = useState('')
@@ -175,6 +178,7 @@ function TradesContent() {
     const [score, orders] = await Promise.all([get('/audit/score'), get('/audit/orders-summary')])
     setScoreBody(score)
     setOrdersBody(orders)
+    setFiguresLoaded(true)
   }
 
   useEffect(() => {
@@ -253,6 +257,7 @@ function TradesContent() {
       setTrades([])
     } finally {
       setLoading(false)
+      setFirstLoadDone(true)
     }
   }
 
@@ -276,8 +281,9 @@ function TradesContent() {
   }
 
   // A2: a measure that no loaded row has is left out of the table, and one line says so and why (fillsView.ts)
-  const hidden = hiddenMeasures(trades)
-  const notComputed = notComputedLine(hidden, v1Computed)
+  // before the first rows are in, the measure columns and the "not computed" line are not drawn (what the data hides is not yet known)
+  const hidden = firstLoadDone ? hiddenMeasures(trades) : PENDING_HIDDEN
+  const notComputed = firstLoadDone ? notComputedLine(hidden, v1Computed) : null
   const columnCount = fillsColumns(hidden, dashboardMode === 'demo').length
 
   const sortedTrades = [...trades].sort((a, b) => {
@@ -375,13 +381,19 @@ function TradesContent() {
   const arrival = sel ? formatPrice(sel.arrivalPriceProxy) : null
 
   return (
-    <AppPage title="Fills" description={`Each execution with its price, size and fee. ${fillsCountLine(total, displayExchange)}.`}
-      period={scoreBody?.period ? formatPeriodLabel(scoreBody.period.start, scoreBody.period.end) : 'All stored fills'}
+    <AppPage title="Fills" description={fillsDescription(firstLoadDone, total, displayExchange)}
+      period={scoreBody?.period ? formatPeriodLabel(scoreBody.period.start, scoreBody.period.end) : figuresLoaded ? 'All stored fills' : null}
       dataSource={dashboardMode === 'demo' ? 'synthetic-demo' : dashboardMode === 'real' ? 'real-user' : null}
       venue={exchangeRaw ? (VENUE_NAME[exchangeRaw.toLowerCase()] ?? displayExchange) : null} actions={actions}>
       <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="fills-tiles">
-          {fillsTiles(scoreBody, ordersBody, dashboardMode === 'demo').map((t) => <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} testid={`fills-tile-${t.id}`} info={t.id === 'maker' ? GLOSS.makerShare : undefined} />)}
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="fills-tiles" aria-busy={!figuresLoaded}>
+          {figuresLoaded
+            ? fillsTiles(scoreBody, ordersBody, dashboardMode === 'demo').map((t) => <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} testid={`fills-tile-${t.id}`} info={t.id === 'maker' ? GLOSS.makerShare : undefined} />)
+            : fillsPendingTiles(dashboardMode === 'demo').map((t) => (
+              <Tile key={t.id} label={t.label} testid={`fills-tile-${t.id}`}
+                value={<span aria-hidden="true" className="block h-8 w-24 rounded-md bg-ui-overlay" />}
+                sub={<><span aria-hidden="true" className="block h-4 w-32 rounded-md bg-ui-overlay" /><span className="sr-only">Loading</span></>} />
+            ))}
         </div>
         {notComputed ? <p data-testid="fills-not-computed" className="max-w-[72ch] text-[14px] text-ui-graphite">{notComputed}</p> : null}
 
@@ -492,7 +504,7 @@ function TradesContent() {
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-[13px] text-ui-graphite tabular-nums">
-              Showing {Math.min((page-1)*50 + 1, total)} to {Math.min(page*50, total)} of {total}
+              {firstLoadDone ? pageRangeLine(page, total, 50) : <span aria-hidden="true" className="block h-4 w-40 rounded-md bg-ui-overlay" />}
             </p>
             <nav aria-label="Pagination" className="flex flex-wrap gap-1">
               {pageWindow(page, pages).map((item, idx) => item === 'ellipsis' ? (

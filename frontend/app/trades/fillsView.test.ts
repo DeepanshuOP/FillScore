@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FILLS_TITLE, feeCell, fillsColumns, fillsCountLine, fillsTiles, hiddenMeasures, notComputedLine, priceCell, priceDecimalsBySymbol, roleWord, shareLabel, sideWord, sizeCell, type FillMeasures } from './fillsView'
+import { FILLS_TITLE, PENDING_HIDDEN, feeCell, fillsColumns, fillsCountLine, fillsDescription, fillsPendingTiles, fillsTiles, hiddenMeasures, notComputedLine, pageRangeLine, priceCell, priceDecimalsBySymbol, roleWord, shareLabel, sideWord, sizeCell, type FillMeasures } from './fillsView'
 
 // A2 (orders of 2026-11-23): the Fills page. A column whose every loaded row is not computed is hidden and one line says
 // which measures are not computed and why. A column with any computed value keeps its per-cell states.
@@ -133,5 +133,30 @@ describe('fill cells', () => {
     expect(sizeCell(0.03271523217738996)).toBe('0.03271523')
     expect(sizeCell(0.5)).toBe('0.5')
     expect(sizeCell(2)).toBe('2')
+  })
+})
+
+// Orders of 2026-12-03, step 1: loading is not a measurement. Before the first answer the page states no count, no range and no "not computed".
+describe('before the data has arrived', () => {
+  it('the header sentence names no count and no venue until the first page of fills is in', () => {
+    expect(fillsDescription(false, 0, 'All exchanges')).toBe('Each execution with its price, size and fee.')
+    expect(fillsDescription(true, 721, 'Binance Spot')).toBe('Each execution with its price, size and fee. 721 fills on Binance Spot.')
+  })
+  it('a loaded account with no fills still says "0 fills": that is a finding, and the data is in', () => {
+    expect(fillsDescription(true, 0, 'All exchanges')).toBe('Each execution with its price, size and fee. 0 fills on All exchanges.')
+  })
+  it('the measure columns stay out of the header until the rows are in (what the loaded data hides is not yet known)', () => {
+    expect(PENDING_HIDDEN).toEqual({ slippage: true, score: true, grade: true })
+    expect(fillsColumns(PENDING_HIDDEN, true)).toEqual(['Time (UTC)', 'Symbol', 'Side', 'Price', 'Size', 'Notional', 'Fee (published rate)', 'Maker or taker'])
+  })
+  it('the four tiles are there with their labels and no figure or finding', () => {
+    expect(fillsPendingTiles(true).map((t) => t.label)).toEqual(['Fills', 'Maker share', 'Notional', 'Fees (published rate)'])
+    expect(fillsPendingTiles(false).map((t) => t.label)).toEqual(['Fills', 'Maker share', 'Notional', 'Fees'])
+  })
+  it('the page range reads from the first fill to the last of the page, and says nothing for an empty list', () => {
+    // hand case: page 2 of 721 at 50 a page -> 51 to 100; the last page (15) -> 701 to 721
+    expect(pageRangeLine(2, 721, 50)).toBe('Showing 51 to 100 of 721')
+    expect(pageRangeLine(15, 721, 50)).toBe('Showing 701 to 721 of 721')
+    expect(pageRangeLine(1, 0, 50)).toBeNull()
   })
 })
