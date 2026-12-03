@@ -108,6 +108,7 @@ Generated from the app (`npm run docs:routes`).
 | GET | `/api/account/export` |
 | GET | `/api/account/onboarding` |
 | GET | `/api/account/usage` |
+| GET | `/api/account/status` |
 | GET | `/api/keys/` |
 | POST | `/api/keys/` |
 | DELETE | `/api/keys/:id` |

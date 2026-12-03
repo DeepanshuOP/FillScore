@@ -60,6 +60,27 @@ accountRouter.get('/onboarding', stateLimiter, requireAuth, async (req: Request,
     }
 });
 
+/**
+ * What the Status page says about the signed-in account: each connection's last successful sync and the time of the last measured order.
+ * Times only: no key material, no reason text. The venues' own state is read from `GET /api/preflight/exchanges`.
+ */
+accountRouter.get('/status', stateLimiter, requireAuth, async (req: Request, res: Response) => {
+    try {
+        const accountId = req.userId!;
+        const [conns, last] = await Promise.all([
+            ExchangeConnection.find({ accountId }, { exchange: 1, status: 1, lastSyncAt: 1, lastSyncPartial: 1 }).sort({ exchange: 1 }).lean(),
+            OrderMeasurement.findOne({ accountId, shortfall: { $ne: null }, unmeasuredReason: null }, { measuredAt: 1 }).sort({ measuredAt: -1 }).lean(),
+        ]);
+        return res.status(200).json({
+            connections: conns.map(c => ({ exchange: c.exchange, status: c.status ?? 'ok', lastSyncAt: c.lastSyncAt ? c.lastSyncAt.toISOString() : null, lastSyncPartial: !!c.lastSyncPartial })),
+            lastMeasurementAt: last?.measuredAt ? last.measuredAt.toISOString() : null,
+        });
+    } catch (error) {
+        console.error('GET /account/status error:', (error as Error)?.name);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
 /** The server's counts of the account's own use: syncs, signed reports, API key calls and checked exports, today and this month (UTC). */
 accountRouter.get('/usage', stateLimiter, requireAuth, async (req: Request, res: Response) => {
     try {
