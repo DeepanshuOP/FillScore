@@ -1,0 +1,56 @@
+[
+  {
+    "kind": "scoring",
+    "id": "v2.3.0",
+    "date": "2026-11-13",
+    "title": "Scoring v2.3.0",
+    "changed": "Three components named after the terms of the implementation shortfall: execution, fees and unfilled, each weighted one third. Timing is kept as information and is not scored. The earlier four components (fees, slippage, spread, timing) are not used by this version. Method record: ADR-0014.",
+    "sha256": "2a4d6b1ad79a2b7d22aecfe7cae7b0d894db2865a54b4dfae2f8d77cea0f4fa3",
+    "source": "ml-service/scoring_v2/versions/v2.3.0.json"
+  },
+  {
+    "kind": "scoring",
+    "id": "v2.2.0",
+    "date": "2026-11-13",
+    "title": "Scoring v2.2.0",
+    "changed": "Timing is read from the excess cost of the hour instead of the earlier measure. The four components and their weights (fees 0.25, slippage 0.35, spread 0.15, timing 0.25) are the same as in v2.1.0. Method record: ADR-0013.",
+    "sha256": "a0fa45c7ab977bd7c3f3c1afa8afc83f7ee5810a44011896868ab9bb5c3c3e8d",
+    "source": "ml-service/scoring_v2/versions/v2.2.0.json"
+  },
+  {
+    "kind": "scoring",
+    "id": "v2.1.0",
+    "date": "2026-11-12",
+    "title": "Scoring v2.1.0",
+    "changed": "The spread baseline is built on taker events, and the calibration covers 90 days of public prints (2026-08-12 to 2026-11-09, every day) in place of five weekly days of October 2025. The components and weights are the same as in v2.0.0. Method record: ADR-0012.",
+    "sha256": "63e20f1dc10b62e34bb43afdf0c875aee336b12145e4d750f2bef9e6fc0a57b0",
+    "source": "ml-service/scoring_v2/versions/v2.1.0.json"
+  },
+  {
+    "kind": "scoring",
+    "id": "v2.0.0",
+    "date": "2026-11-11",
+    "title": "Scoring v2.0.0",
+    "changed": "The first measured score: four components (fees 0.25, slippage 0.35, spread 0.15, timing 0.25), anchors taken from public prints on five days of October 2025 (every 7 days, 2025-10-01 to 2025-10-29), grade bands A from 90, B from 75, C from 60 and D from 40, and a floor of 20 fills.",
+    "sha256": "f2fb091f77d608f7b896398cf1822f13e91cbea0d3d4e57b33a697c3d59d562d",
+    "source": "ml-service/scoring_v2/versions/v2.0.0.json"
+  },
+  {
+    "kind": "expected-cost",
+    "id": "ec1.0.0",
+    "date": "2026-11-17",
+    "title": "Expected cost ec1.0.0",
+    "changed": "The modelled cost of a taker event of the same size in the hour before, with a 90% interval, calibrated on January 2024 public prints for four symbols. It is shown beside the grade and is not part of it. Method record: ADR-0015.",
+    "sha256": "74ec3535253d10b62ba7324766e877a2120e7a84bf111bca71358fdf96bded08",
+    "source": "ml-service/expected_cost/versions/ec1.0.0.json"
+  },
+  {
+    "kind": "measurement",
+    "id": "1.0.0",
+    "date": "2026-11-11",
+    "title": "Measurement 1.0.0",
+    "changed": "The measurement layer: each fill against the public aggressor-side prints around it (effective and realized spread, price impact), each order's implementation shortfall, and fees against the rates the account qualifies for. Every stored measurement carries this version. The hash is that of the generated measurement document.",
+    "sha256": "84881cc56771cd408133b3df12c6627db207255a784d8a8b2450f3014228577d",
+    "source": "docs/methodology/measurement-v1.0.0.md"
+  }
+]

@@ -291,6 +291,7 @@ export default function SettingsPage({ versions }: { versions?: { scoring: strin
             ) : null}
             <p className="flex flex-wrap gap-x-5 gap-y-1 text-[14px] text-ui-graphite">
               <Link href="/methodology" className="inline-flex items-center text-ui-ink underline underline-offset-4 pointer-coarse:min-h-11">How the score is computed</Link>
+              <Link href="/changelog" className="inline-flex items-center text-ui-ink underline underline-offset-4 pointer-coarse:min-h-11">Changelog</Link>
               <Link href="/docs" className="inline-flex items-center text-ui-ink underline underline-offset-4 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center">Docs</Link>
             </p>
           </Card>
