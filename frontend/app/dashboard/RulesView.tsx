@@ -5,7 +5,7 @@ import { Card } from '../ui/blocks';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Banner } from '../ui/Banner';
-import { describeQueue, nextStates, PANEL_COPY, type QueueApi } from './explainView';
+import { describeQueue, nextStates, PANEL_COPY, queueMore, type QueueApi, type QueueItemApi } from './explainView';
 import { OrderReplay } from './OrderReplay';
 import { withParams } from './ordersTable';
 
@@ -37,6 +37,8 @@ function StateMark({ state, label }: { state: string; label: string }) {
  */
 export default function RulesView({ query, readOnly, request }: Props) {
   const [queue, setQueue] = useState<Json | null>(null);
+  const [more, setMore] = useState<QueueItemApi[]>([]);          // the pages after the first, appended by "Show more"
+  const [loadingMore, setLoadingMore] = useState(false);
   const [showDismissed, setShowDismissed] = useState(false);
   const [reload, setReload] = useState(0);
   const [selected, setSelected] = useState<{ orderId: string; symbol: string } | null>(null);
@@ -46,9 +48,20 @@ export default function RulesView({ query, readOnly, request }: Props) {
   useEffect(() => {
     let live = true;
     request(withParams('/audit/exceptions', query, showDismissed ? { includeDismissed: '1' } : {}))
-      .then((res) => { if (live) setQueue(res); }).catch(() => { if (live) setQueue({ status: 500, body: null }); });
+      .then((res) => { if (live) { setQueue(res); setMore([]); } }).catch(() => { if (live) setQueue({ status: 500, body: null }); });
     return () => { live = false; };
   }, [request, query, showDismissed, reload]);
+
+  const first = queue && queue.status === 200 ? (queue.body as QueueApi) : null;
+  const loaded = first ? first.items.length + more.length : 0;
+  const showMore = async () => {
+    if (!first || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const r = await request(withParams('/audit/exceptions', query, { ...(showDismissed ? { includeDismissed: '1' } : {}), offset: String(loaded) }));
+      if (r.status === 200) setMore((m) => [...m, ...(r.body as QueueApi).items]);
+    } finally { setLoadingMore(false); }
+  };
 
   const setState = async (orderId: string, symbol: string, state: string) => {
     const r = await request(withParams(`/audit/exceptions/${encodeURIComponent(orderId)}`, query, { symbol }), { method: 'PATCH', body: { state } });
@@ -56,8 +69,9 @@ export default function RulesView({ query, readOnly, request }: Props) {
   };
   const pick = (orderId: string, symbol: string) => { setSelected({ orderId, symbol }); setOpen(true); };
 
-  const q = queue ? describeQueue(queue.status, queue.body) : null;
-  const counts = queue && queue.status === 200 ? (queue.body as QueueApi).reviewCounts : undefined;
+  const q = queue ? describeQueue(queue.status, first ? { ...first, items: [...first.items, ...more] } : queue.body) : null;
+  const counts = first?.reviewCounts;
+  const moreInfo = first ? queueMore(first, loaded) : null;
 
   return (
     <div data-testid="explain-panel" className="flex flex-col gap-4">
@@ -109,6 +123,9 @@ export default function RulesView({ query, readOnly, request }: Props) {
                     </li>
                   ))}
                 </ul>
+              )}
+              {moreInfo && (
+                <div className="pt-4"><Button variant="secondary" size="sm" onClick={() => void showMore()} disabled={loadingMore}>{loadingMore ? 'Loading the next orders' : moreInfo.label}</Button></div>
               )}
             </div>
           </div>

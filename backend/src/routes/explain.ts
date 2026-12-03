@@ -13,7 +13,7 @@ import { OrderMeasurement } from '../models/OrderMeasurement';
 import { Trade } from '../models/Trade';
 import { demoPrintsFor } from '../services/demoPrints';
 import { ExceptionReview, REVIEW_STATES } from '../models/ExceptionReview';
-import { buildExceptionQueue, ExceptionOrder } from '../services/exceptionQueue';
+import { buildFullExceptionQueue, ExceptionOrder, QUEUE_LIMIT } from '../services/exceptionQueue';
 import { buildOrderReplay } from '../services/orderReplay';
 import { MIN_GROUP_N, RANK_LEVEL, rankWithNoise } from '../services/rankWithNoise';
 import { matchedVenueComparison } from '../services/venueComparison';
@@ -23,7 +23,12 @@ export const explainRouter = Router();
 const symbolSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{3,20}$/);
 const reviewBodySchema = z.object({ state: z.enum(REVIEW_STATES), symbol: symbolSchema.optional() });
 const symbolQuerySchema = z.object({ symbol: symbolSchema.optional() });
-const queueQuerySchema = z.object({ includeDismissed: z.enum(['0', '1']).optional() });
+// limit: the page size (default QUEUE_LIMIT, at most 100); offset: how many listed items come before the page
+const queueQuerySchema = z.object({
+    includeDismissed: z.enum(['0', '1']).optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+    offset: z.coerce.number().int().min(0).optional(),
+});
 const rankQuerySchema = z.object({ by: z.enum(['symbol', 'hour']) });
 
 const keyOf = (symbol: string, orderId: string) => `${symbol}\u0000${orderId}`;
@@ -48,13 +53,17 @@ explainRouter.get('/exceptions', resolveAccount, async (req: Request, res: Respo
             return { orderId: m.orderId, symbol: m.symbol, type: o?.type ?? null, status: o?.status ?? null,
                 shortfall: (m.shortfall as any) ?? null, expectedCost: (m.expectedCost as any) ?? null };
         });
-        const queue = buildExceptionQueue(rows);
+        // Every order that met a rule: the states are counted over all of them (they add up to `total`, the header's count) and the
+        // list is a page of them, so each one is reachable (live-site fixes, step 3: the queue used to cut at 20 and count the states
+        // over those 20 only, so "25 met a rule" came with 20 listed and states that added up to 20).
+        const queue = buildFullExceptionQueue(rows);
         const state = new Map(reviews.map(r => [keyOf(r.symbol, r.orderId), r.state]));
         const withState = queue.items.map(i => ({ ...i, state: state.get(keyOf(i.symbol, i.orderId)) ?? 'open' }));
         const counts = { open: 0, reviewed: 0, dismissed: 0 };
         for (const i of withState) counts[i.state as keyof typeof counts]++;
-        const items = q.includeDismissed === '1' ? withState : withState.filter(i => i.state !== 'dismissed');
-        return res.status(200).json({ ...queue, items, reviewCounts: counts });
+        const listed = q.includeDismissed === '1' ? withState : withState.filter(i => i.state !== 'dismissed');
+        const limit = q.limit ?? QUEUE_LIMIT, offset = q.offset ?? 0;
+        return res.status(200).json({ ...queue, items: listed.slice(offset, offset + limit), listed: listed.length, offset, limit, reviewCounts: counts });
     } catch (err) {
         return fail(res, err, 'GET /exceptions');
     }

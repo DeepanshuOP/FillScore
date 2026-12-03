@@ -45,7 +45,14 @@ export interface ExceptionQueue {
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const usd = (v: number) => `${v < 0 ? '-' : ''}$${Math.abs(v).toFixed(2)}`;
 
+/** The queue cut at QUEUE_LIMIT items (`total` still counts every order that met a rule). The route pages over `buildFullExceptionQueue`. */
 export function buildExceptionQueue(orders: ExceptionOrder[]): ExceptionQueue {
+    const all = buildFullExceptionQueue(orders);
+    return { ...all, items: all.items.slice(0, QUEUE_LIMIT) };
+}
+
+/** Every order that met a rule, most costly first: `items.length === total`. Nothing is cut, so a count over it equals the header's. */
+export function buildFullExceptionQueue(orders: ExceptionOrder[]): ExceptionQueue {
     const measured = orders.filter(o => o.shortfall && num(o.shortfall.totalBps) && num(o.shortfall.intendedNotional) && o.shortfall.intendedNotional > 0);
     const skipped = orders.length - measured.length;
     const totals = measured.map(o => o.shortfall!.totalBps as number);
@@ -83,7 +90,7 @@ export function buildExceptionQueue(orders: ExceptionOrder[]): ExceptionQueue {
     }
     items.sort((a, b) => b.usd - a.usd || (a.orderId < b.orderId ? -1 : 1));
     return {
-        items: items.slice(0, QUEUE_LIMIT), total: items.length, checked: measured.length, skipped,
+        items, total: items.length, checked: measured.length, skipped,
         thresholds: p90 === null ? null : { minOrders: MIN_QUEUE_ORDERS, p90TotalBps: p90 },
         note: enough ? null : `Insufficient data: fewer than ${MIN_QUEUE_ORDERS} measured orders, so no order is compared with the account's own distribution.`,
     };

@@ -20,6 +20,15 @@ export interface QueueItemApi { orderId: string; symbol: string; rules: string[]
 export interface QueueApi {
   items: QueueItemApi[]; total: number; checked: number; skipped: number; thresholds: { minOrders: number; p90TotalBps: number } | null;
   note: string | null; reviewCounts?: { open: number; reviewed: number; dismissed: number };
+  /** How many orders the list holds in all (before paging; dismissed ones only when they are shown), and the page the server cut. */
+  listed?: number; offset?: number; limit?: number;
+}
+
+/** "Show more" for a paged list: how many served orders are not loaded yet, from the server's own count. Null when all are loaded or no count was served. */
+export function queueMore(b: QueueApi, loaded: number): { remaining: number; label: string } | null {
+  if (typeof b.listed !== 'number' || !Number.isFinite(b.listed) || b.listed <= loaded) return null;
+  const remaining = b.listed - loaded;
+  return { remaining, label: `Show more (${remaining} more)` };
 }
 export interface RankGroupApi { key: string; n: number; median: number | null; low: number | null; high: number | null; status: string; rank: number | null; tiedWith: string[] }
 export interface RankingsApi { by: string; level: number; minOrders: number; groups: RankGroupApi[] }
