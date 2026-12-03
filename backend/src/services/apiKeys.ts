@@ -6,6 +6,7 @@
  */
 import crypto from 'crypto';
 import { ApiKey } from '../models/ApiKey';
+import { recordUsage } from './usage';
 
 export const KEY_FORMAT = /^fsk_[0-9a-f]{8}_[A-Za-z0-9_-]{43}$/;
 export const MAX_ACTIVE_KEYS = 5;
@@ -108,5 +109,6 @@ export async function authenticateKey(rawKey: string, method: string, path: stri
     if (!lim.ok) return { ok: false, status: 429, error: 'api_key_rate_limited', retryAfterS: lim.retryAfterS };
     // lastUsedAt is written at most once a minute per key, so a busy client does not make a write per request
     await ApiKey.updateOne({ _id: doc._id, $or: [{ lastUsedAt: null }, { lastUsedAt: { $lt: new Date(now.getTime() - LAST_USED_WRITE_EVERY_MS) } }] }, { lastUsedAt: now });
+    await recordUsage(doc.userId, 'apiKeyCall', now);   // an allowed call, for the Usage page
     return { ok: true, userId: doc.userId };
 }

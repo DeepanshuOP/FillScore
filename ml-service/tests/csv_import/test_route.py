@@ -28,6 +28,7 @@ def _reset(monkeypatch):
     gate.reset()
     import measure.service as svc
     monkeypatch.setattr(svc, "rest_source", Source())
+    monkeypatch.setattr("csv_import.usage.record_export_check_async", lambda account: None)   # no store in these tests; one test below records the call
     yield
     route_budget.reset()
     gate.reset()
@@ -44,6 +45,16 @@ def test_a_signed_in_account_gets_the_comparison():
     assert b["summary"]["measured"] == 2 and b["summary"]["median_eff_half_bps"] == pytest.approx(2.0)
     assert "not yet checked against a real file" in b["provenance"]
     assert b["stored"] is False
+
+
+def test_a_successful_check_is_counted_once_and_a_refused_one_is_not(monkeypatch):
+    counted = []
+    monkeypatch.setattr("csv_import.usage.record_export_check_async", lambda account: counted.append(account))
+    assert _post().status_code == 200
+    assert counted == [USER]                                         # one successful check: one count, for the caller only
+    assert _post({"format": "kraken", "csv": "not a file"}).status_code == 400
+    assert _post(headers=_h("demo-moderate")).status_code == 403
+    assert counted == [USER]                                         # a refused file and a refused demo caller counted nothing
 
 
 def test_anonymous_and_demo_callers_are_refused():

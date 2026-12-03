@@ -2,6 +2,11 @@
 
 This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A new session reads the brief, then this file, then `docs/HANDOFF.md`, and continues from "Next concrete action".
 
+## Orders of 2026-12-03 (fourth): server features 2 (steps 1-7), local commits
+
+- **Next concrete action: Step 2: sample-data switch** (a banner on every page while the sample is on, a way back; demo-moderate; no mixing of the two accounts' figures).
+- **Step 1: done (onboarding checklist).** Server: `UsageCounter` (`usage_counters`, one doc per account, kind and UTC day; counts start the day it shipped, nothing back-filled) written where the use happens (`acquireSyncLock` = a sync, evidence pack served = a signed report, an allowed API key call, ml-service `csv_import/usage.py` = a checked export); `GET /api/account/onboarding` (`services/onboardingState.ts`): five steps with real states, `next` = first required step not done. Frontend: `dashboard/onboardingView.ts` (words only) + `OnboardingChecklist.tsx`, on Home for a signed-in account with no audit or no measured orders (other pages keep `ConnectPrompt`). Tests: backend `usage.test.ts` (hand counts 3/5/9), `usageHooks.test.ts`, `accountOnboarding.test.ts` (one per state); ml-service `test_usage.py` + route test; frontend `onboardingView.test.ts`, `OnboardingChecklist.test.tsx`. **e2e `auth.spec.ts` changed on purpose**: a new account's Home now shows the checklist ("Set up FillScore") where it showed "No trades yet"; "No trades yet" is asserted on `/app/reports`.
+
 ## Orders of 2026-12-03 (third): live-site fixes (steps 1-7), local commits
 
 - **Next concrete action: Live-site fixes done: ready for Deepanshu's review.** (Open and his: the push; which production condition the sample check actually hit, since no production logs are visible from here; the images below.)

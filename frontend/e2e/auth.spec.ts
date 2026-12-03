@@ -21,7 +21,14 @@ test('email sign-up, verification link, own empty state, no demo userId in nav, 
 
   await page.goto('/dashboard')
   // its own empty state, never the demo data
+  // server features 2, step 1: Home of an account without measured orders is the onboarding checklist (it replaced "No trades yet" there; the
+  // other pages keep their own empty state). A new account has no step done: the key step is the one with the action.
+  await expect(page.getByRole('heading', { name: 'Set up FillScore' })).toBeVisible()
+  await expect(page.locator('[data-step="connectKey"][data-status="next"]')).toBeVisible()
+  await expect(page.locator('[data-status="done"]')).toHaveCount(0)
+  await page.goto('/app/reports')
   await expect(page.getByRole('heading', { name: 'No trades yet' })).toBeVisible()
+  await page.goto('/dashboard')
   // IA v4 (sixth order): the demo marker is now the provenance chip of the page header, "Synthetic trader, real prices" (selector only)
   await expect(page.getByText('Synthetic trader, real prices', { exact: false })).toHaveCount(0)
   expect(page.url()).not.toContain('demo-')

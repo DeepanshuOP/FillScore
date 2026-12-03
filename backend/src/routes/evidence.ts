@@ -10,6 +10,7 @@ import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { TtlCache } from '../services/ttlCache';
+import { recordUsage } from '../services/usage';
 import { resolveAccount, VALID_DEMO_USERS } from '../middleware/resolveAccount';
 import { parseOrReject } from '../validation/schemas';
 import { Order } from '../models/Order';
@@ -76,7 +77,7 @@ evidenceRouter.get('/pack', packLimiter, resolveAccount, async (req: Request, re
         // rotated key from serving an old signature.
         const cacheKey = `${accountId}:${q.kind}:${crypto.createHash('sha256').update(key).digest('hex').slice(0, 12)}`;
         const hit = packCache.get(cacheKey);
-        if (hit) return res.status(200).json(hit);
+        if (hit) { await recordUsage(accountId, 'signedReport'); return res.status(200).json(hit); }
         const isDemo = VALID_DEMO_USERS.has(accountId);
         const [ms, orders] = await Promise.all([
             OrderMeasurement.find({ accountId }).sort({ symbol: 1, orderId: 1 }).lean(),
@@ -127,6 +128,7 @@ evidenceRouter.get('/pack', packLimiter, resolveAccount, async (req: Request, re
         }, key);
         // A very large pack is not kept in memory (the cache holds whole packs).
         if (Object.values(files).reduce((n, f) => n + f.length, 0) < 2_000_000) packCache.set(cacheKey, { pack, files });
+        await recordUsage(accountId, 'signedReport');   // a signed report served (a demo account is never counted)
         return res.status(200).json({ pack, files });
     } catch (err) {
         console.error('GET /evidence/pack error:', (err as Error)?.name);

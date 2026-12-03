@@ -36,6 +36,7 @@ import { KpiTiles } from './KpiTiles';
 import { describeStrip } from './costStrip';
 import { Card, CostBreakdown } from '../ui/blocks';
 import { AskHome } from './AskHome';
+import { OnboardingChecklist } from './OnboardingChecklist';
 import { homeDescription } from './homeCopy';
 import { orderCountsOf, type OrderRow } from './ordersTable';
 import SyncFreshness from './SyncFreshness';
@@ -310,7 +311,9 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
       {!audit && !loading && !error && dashboardMode === 'real' && (
         <div className="flex flex-col gap-12">
           {view === 'home' && <AskHome mode="blocked" />}
-          <ConnectPrompt />
+          {view === 'home'
+            ? <OnboardingChecklist accessToken={accessToken} refreshAccessToken={refreshAccessToken} />
+            : <ConnectPrompt />}
         </div>
       )}
 
@@ -332,6 +335,8 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
               const homeStrip = describeStrip(ordersSummary, headline?.feesNotMeasured ?? false)
               return (
                 <div className="flex flex-col gap-4" data-testid="home-view">
+                  {/* a signed-in account with trades but no measured order yet: the checklist stands above the figures (PROPOSAL §4 rows 7 and 12) */}
+                  {dashboardMode === 'real' && !headline ? <OnboardingChecklist accessToken={accessToken} refreshAccessToken={refreshAccessToken} /> : null}
                   <KpiTiles headline={headline} ordersBody={ordersSummary} grade={grade} band={(v2Body as { result?: { band?: [number, number] | null } } | null)?.result?.band ?? null} />
                   <div className="grid gap-4 xl:grid-cols-2">
                     <CostliestOrders request={explainRequest} query={query} onOpenOrder={openOrder} />

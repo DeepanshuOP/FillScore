@@ -453,7 +453,10 @@ async def csv_check_endpoint(req: CsvCheckRequest, request: Request) -> Any:
     from csv_import.service import CsvCheckError, run_check
     refund = False
     try:
-        return await run_in_threadpool(run_check, req.format, req.csv, req.mapping, svc.rest_source)
+        result = await run_in_threadpool(run_check, req.format, req.csv, req.mapping, svc.rest_source)
+        from csv_import.usage import record_export_check_async
+        record_export_check_async(account_id)    # counted for the onboarding checklist and the Usage page; a failed check is not
+        return result
     except CsvCheckError as e:
         refund = True
         extra = dict(e.extra)

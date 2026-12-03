@@ -21,6 +21,7 @@ import { ExceptionReview } from '../models/ExceptionReview';
 import { mlServiceSecret, requestMlDataDeletion } from '../services/measureTrigger';
 import { isReauthenticated, RECENT_LOGIN_S as RECENT_LOGIN_SECONDS } from '../services/reauth';
 import { clearRefreshCookie } from './auth';
+import { onboardingState } from '../services/onboardingState';
 
 /**
  * F-13 account rights: a copy of the user's data, and account deletion.
@@ -40,6 +41,22 @@ const accountLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
     message: { error: 'Too many requests, please try again later.' },
+});
+
+const stateLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 60,
+    message: { error: 'Too many requests, please try again later.' },
+});
+
+/** The account's real state for each onboarding step (connect a key, first sync, first measured order, first signed report, an optional export check). */
+accountRouter.get('/onboarding', stateLimiter, requireAuth, async (req: Request, res: Response) => {
+    try {
+        return res.status(200).json(await onboardingState(req.userId!));
+    } catch (error) {
+        console.error('GET /account/onboarding error:', (error as Error)?.name);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
 });
 
 accountRouter.get('/export', accountLimiter, requireAuth, async (req: Request, res: Response) => {

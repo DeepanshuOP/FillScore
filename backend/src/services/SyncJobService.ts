@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { SyncJob, SyncState } from '../models/SyncJob';
 import { ExchangeConnection } from '../models/ExchangeConnection';
 import { INGEST_DAYS_BACK } from '../config/ingestion';
+import { recordUsage } from './usage';
 
 /**
  * Background sync jobs. In-process: a Render restart kills a running job. The lease
@@ -43,6 +44,7 @@ export async function acquireSyncLock(accountId: string, lookbackDays: number | 
             },
             { upsert: true, new: true },
         );
+        if (doc) await recordUsage(accountId, 'sync', new Date(now));   // a sync that took the lock is one sync for the Usage page
         return doc ? { syncId } : null;
     } catch (e: any) {
         if (e?.code === 11000) return null; // lost the upsert race to a concurrent POST
