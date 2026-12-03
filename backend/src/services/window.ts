@@ -66,6 +66,23 @@ export function selectWindow<O extends Keyed & { createdAt: Date | string }, F e
     };
 }
 
+const ymd = (y: number, m0: number) => `${y + Math.floor(m0 / 12)}-${String((m0 % 12) + 1).padStart(2, '0')}-01`;
+
+/** The UTC calendar months that hold orders (by placement time), oldest first, for the period picker: `from` is the month's
+ *  first day and `to` the next month's first day, so `from`/`to` are directly a window; `orders` is the count in it. */
+export function monthsWithOrders(orders: Array<{ createdAt: Date | string }>) {
+    const counts = new Map<string, { y: number; m0: number; n: number }>();
+    for (const o of orders) {
+        const d = new Date(o.createdAt);
+        if (!Number.isFinite(d.getTime())) continue;
+        const y = d.getUTCFullYear(), m0 = d.getUTCMonth(), key = ymd(y, m0).slice(0, 7);
+        const c = counts.get(key);
+        if (c) c.n++; else counts.set(key, { y, m0, n: 1 });
+    }
+    return [...counts.entries()].sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([month, c]) => ({ month, from: ymd(c.y, c.m0), to: ymd(c.y, c.m0 + 1), orders: c.n }));
+}
+
 export type PreviousStatus =
     | { available: true; orders: number }
     | { available: false; reason: 'no_orders_before' | 'too_few_orders'; orders: number; minimum: number; firstOrderAt: string | null };

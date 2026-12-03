@@ -89,6 +89,7 @@ test('the provenance prints once, in the banner above the page header, and not i
   await expect(page.getByTestId('provenance-banner')).toContainText('read-only')
   const header = page.getByTestId('app-page-header')
   await expect(header.getByTestId('header-period')).toBeVisible()
-  await expect(header.getByTestId('header-period')).toHaveAttribute('aria-disabled', 'true')
+  // changed on purpose (orders of 2026-12-03): Costs has the period picker, a button that opens a dialog, no longer a disabled label
+  await expect(header.getByTestId('header-period')).toHaveAttribute('aria-haspopup', 'dialog')
   await expect(page.getByRole('complementary', { name: 'App' })).not.toContainText('Synthetic trader, real prices')
 })

@@ -19,6 +19,7 @@ import { Field } from '../ui/Field'
 import { GradeChip } from '../ui/GradeChip'
 import { ValueState } from '../ui/ValueState'
 import { formatPeriodLabel } from '../utils/periodLabel'
+import { joinQuery, periodFromParams, periodQuery } from '../lib/period'
 import { GLOSS } from '../dashboard/receiptCopy'
 import { hueCss, hueShare } from '../ui/hue'
 import { useAuth } from '../context/AuthContext'
@@ -65,6 +66,8 @@ interface TradesResponse {
   total: number
   page: number
   pages: number
+  /** Present with a period: the figures of every fill in it, summed by the server. */
+  windowFigures?: { fills: number; orders: number; notionalUsd: number | null; makerRatio: number | null }
 }
 
 const VENUE_NAME: Record<string, string> = { binance: 'Binance', bybit: 'Bybit', okx: 'OKX' }
@@ -103,6 +106,10 @@ function TradesContent() {
 
   const { accessToken, isLoading: authLoading, refreshAccessToken } = useAuth()
   const searchParams = useSearchParams()
+  // The period in the address (orders of 2026-12-03): fills are listed and summed for [from, to); absent = the whole history.
+  const period = periodFromParams((k) => searchParams.get(k))
+  const windowQs = periodQuery(period)
+  const [windowFigures, setWindowFigures] = useState<NonNullable<Parameters<typeof fillsTiles>[0]>['current'] | null>(null)
   const [exporting, setExporting] = useState(false)
   // Human-readable exchange label derived from the loaded trades; several exchanges read "All exchanges".
   const [displayExchange, setDisplayExchange] = useState<string>('All exchanges')
@@ -175,7 +182,9 @@ function TradesContent() {
     const fetchFn = mode === 'real' ? (url: string) => authFetch(url, {}, { accessToken, refreshAccessToken }) : fetch;
     const query = buildQuery(mode, uid);
     const get = async (path: string) => { try { const r = await fetchFn(`${apiBase()}${path}${query}`); return r.ok ? await r.json() : null } catch { return null } };
-    const [score, orders] = await Promise.all([get('/audit/score'), get('/audit/orders-summary')])
+    // the orders summary is read for the period in the address; the score stays the whole history's
+    const getWindowed = async (path: string) => { try { const r = await fetchFn(`${apiBase()}${path}${joinQuery(query, windowQs)}`); return r.ok ? await r.json() : null } catch { return null } };
+    const [score, orders] = await Promise.all([get('/audit/score'), getWindowed('/audit/orders-summary')])
     setScoreBody(score)
     setOrdersBody(orders)
     setFiguresLoaded(true)
@@ -206,7 +215,10 @@ function TradesContent() {
   useEffect(() => {
     if (!dashboardMode || (dashboardMode === 'demo' && !userId)) return
     fetchTrades()
-  }, [userId, dashboardMode, page, symbolFilter, sideFilter, gradeFilter])
+  }, [userId, dashboardMode, page, symbolFilter, sideFilter, gradeFilter, windowQs])
+
+  // a new period starts at the first page (the new period may have fewer pages than the one before)
+  useEffect(() => { setPage(1) }, [windowQs])
 
   const fetchTrades = async () => {
     if (!dashboardMode) return;
@@ -222,6 +234,7 @@ function TradesContent() {
       if (sideFilter) paramsObj.side = sideFilter;
       if (gradeFilter) paramsObj.grade = gradeFilter;
 
+      if (period.from && period.to) { paramsObj.from = period.from; paramsObj.to = period.to }   // fills executed in [from, to)
       const query = buildQuery(dashboardMode, userId, paramsObj);
       const res = await fetchFn(`${apiBase()}/audit/trades${query}`)
 
@@ -237,6 +250,7 @@ function TradesContent() {
       setV1Computed(data.v1Computed)
       setTotal(data.total)
       setPages(data.pages)
+      setWindowFigures(data.windowFigures ?? null)
       // Derive the exchange label from the loaded trades.
       if (data.trades.length > 0) {
         const exchangeSet = new Set<string>(data.trades.map((t: Trade) => t.exchange))
@@ -381,14 +395,14 @@ function TradesContent() {
   const arrival = sel ? formatPrice(sel.arrivalPriceProxy) : null
 
   return (
-    <AppPage title="Fills" description={fillsDescription(firstLoadDone, total, displayExchange)}
+    <AppPage title="Fills" description={fillsDescription(firstLoadDone, total, displayExchange)} periodPicker
       period={scoreBody?.period ? formatPeriodLabel(scoreBody.period.start, scoreBody.period.end) : figuresLoaded ? 'All stored fills' : null}
       dataSource={dashboardMode === 'demo' ? 'synthetic-demo' : dashboardMode === 'real' ? 'real-user' : null}
       venue={exchangeRaw ? (VENUE_NAME[exchangeRaw.toLowerCase()] ?? displayExchange) : null} actions={actions}>
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="fills-tiles" aria-busy={!figuresLoaded}>
           {figuresLoaded
-            ? fillsTiles(scoreBody, ordersBody, dashboardMode === 'demo').map((t) => <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} testid={`fills-tile-${t.id}`} info={t.id === 'maker' ? GLOSS.makerShare : undefined} />)
+            ? fillsTiles(windowQs && windowFigures ? { ...scoreBody, current: windowFigures } : scoreBody, ordersBody, dashboardMode === 'demo').map((t) => <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} testid={`fills-tile-${t.id}`} info={t.id === 'maker' ? GLOSS.makerShare : undefined} />)
             : fillsPendingTiles(dashboardMode === 'demo').map((t) => (
               <Tile key={t.id} label={t.label} testid={`fills-tile-${t.id}`}
                 value={<span aria-hidden="true" className="block h-8 w-24 rounded-md bg-ui-overlay" />}

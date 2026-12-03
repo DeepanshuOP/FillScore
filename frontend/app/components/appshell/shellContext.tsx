@@ -23,15 +23,17 @@ export interface ShellHeader {
   description: string | null
   /** True when the page prints its own visible h1, so the frame draws no title (the frame then adds a hidden one). */
   ownHeading: boolean
+  /** True when the page's figures follow the period picker (Home, Costs, Orders, Fills); other pages show a static whole-history label. */
+  periodPicker: boolean
 }
-const EMPTY: ShellHeader = { dataSource: null, sourceText: null, period: null, venue: null, title: null, description: null, ownHeading: false }
+const EMPTY: ShellHeader = { dataSource: null, sourceText: null, period: null, venue: null, title: null, description: null, ownHeading: false, periodPicker: false }
 
 interface Setters { setHeader: (h: ShellHeader) => void; setSlot: (el: HTMLElement | null) => void }
 const SetCtx = createContext<Setters | null>(null)
 const HeaderCtx = createContext<{ header: ShellHeader; slot: HTMLElement | null }>({ header: EMPTY, slot: null })
 
 const same = (a: ShellHeader, b: ShellHeader) =>
-  a.dataSource === b.dataSource && a.sourceText === b.sourceText && a.period === b.period && a.venue === b.venue && a.title === b.title && a.description === b.description && a.ownHeading === b.ownHeading
+  a.dataSource === b.dataSource && a.sourceText === b.sourceText && a.period === b.period && a.venue === b.venue && a.title === b.title && a.description === b.description && a.ownHeading === b.ownHeading && a.periodPicker === b.periodPicker
 
 export function ShellHeaderProvider({ children }: { children: ReactNode }) {
   const [header, setHeaderState] = useState<ShellHeader>(EMPTY)
@@ -71,11 +73,11 @@ export function MoreMenu({ items }: { items: MoreAction[] }) {
  * `primary` (one button) and `more` (the "⋯" menu); `actions` stays for pages that place their own controls there.
  * It draws nothing else: the sidebar, bars and palette belong to the frame.
  */
-export function AppPage({ dataSource = null, sourceText = null, period = null, venue = null, title = null, description = null, ownHeading = false, actions, primary, more, children }:
+export function AppPage({ dataSource = null, sourceText = null, period = null, venue = null, title = null, description = null, ownHeading = false, periodPicker = false, actions, primary, more, children }:
   Partial<ShellHeader> & { actions?: ReactNode; primary?: ReactNode; more?: MoreAction[]; children: ReactNode }) {
   const set = useContext(SetCtx)
   const { slot } = useContext(HeaderCtx)
-  useLayoutEffect(() => { set?.setHeader({ dataSource, sourceText, period, venue, title, description, ownHeading }) }, [set, dataSource, sourceText, period, venue, title, description, ownHeading])
+  useLayoutEffect(() => { set?.setHeader({ dataSource, sourceText, period, venue, title, description, ownHeading, periodPicker }) }, [set, dataSource, sourceText, period, venue, title, description, ownHeading, periodPicker])
   // a layout cleanup, not a passive one: on a page change the old page's reset must run before the new page's set
   useLayoutEffect(() => () => set?.setHeader(EMPTY), [set])
   const bar = (actions || primary || (more && more.length)) ? <>{actions}{primary}{more ? <MoreMenu items={more} /> : null}</> : null

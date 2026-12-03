@@ -39,8 +39,10 @@ describe('PeriodLabel', () => {
     expect(html).toContain('January 2024')
     expect(html).toContain('Period: ')
   })
-  it('its tooltip says the choice comes next', () => {
-    expect(PERIOD_TOOLTIP).toBe('Period choice comes next')
+  // Rewritten on purpose (orders of 2026-12-03, step 2): the period picker now exists, so "Period choice comes next" would be false.
+  // The static label stays only on the pages that always cover the whole history, and its tooltip says so.
+  it('its tooltip says the page always covers the whole history', () => {
+    expect(PERIOD_TOOLTIP).toBe('This page always covers the whole history')
   })
 })
 

@@ -210,6 +210,18 @@ describe('server windowing', () => {
             expect(res.body.trades.map((t: any) => t.tradeId).sort()).toEqual(['t-A', 't-B', 't-C']);
             expect(res.body.window.days).toBe(10);
         });
+        it('a window also serves the figures of ALL its fills (not only the page): 3 fills in 3 orders, notional 100 + 200 + 100 = 400, maker share 0', async () => {
+            const res = await get(`trades?${W}&limit=1`);          // one row on the page, three fills in the window
+            expect(res.body.trades).toHaveLength(1);
+            expect(res.body.windowFigures).toEqual({ fills: 3, orders: 3, notionalUsd: 400, makerRatio: 0 });
+        });
+        it('an empty window: no fills, notional and maker share null (never zero)', async () => {
+            const res = await get('trades?from=2024-03-01&to=2024-03-08');
+            expect(res.body.windowFigures).toEqual({ fills: 0, orders: 0, notionalUsd: null, makerRatio: null });
+        });
+        it('no window: 26 fills, window null, no window figures', async () => {
+            expect((await get('trades?limit=1')).body.windowFigures).toBeUndefined();
+        });
         it('no window: 26 fills, window null', async () => {
             const res = await get('trades?limit=100');
             expect(res.body.total).toBe(26);
@@ -221,6 +233,19 @@ describe('server windowing', () => {
         });
         it('refuses a bad window', async () => {
             expect((await get('trades?from=2024-01-20&to=2024-01-10')).status).toBe(400);
+        });
+    });
+
+    describe('order-months (the period picker\'s list)', () => {
+        it('lists each UTC month that holds orders, with the order count: January 2024, 26 orders', async () => {
+            const res = await get('order-months');
+            expect(res.status).toBe(200);
+            expect(res.body).toEqual({ months: [{ month: '2024-01', from: '2024-01-01', to: '2024-02-01', orders: 26 }] });
+        });
+        it('the month range, used as a window, selects exactly its orders', async () => {
+            const m = (await get('order-months')).body.months[0];
+            const res = await get(`orders-summary?from=${m.from}&to=${m.to}`);
+            expect(res.body.orders.total).toBe(m.orders);
         });
     });
 

@@ -42,4 +42,60 @@ describe('kpiTiles', () => {
     expect(t[0].sub).toBe('11.7 bps, 245 orders')
     expect(t[1].sub).toBe('3.0 bps')
   })
+  it('without a window or a comparison no tile carries an "against" line and the grade label is unchanged', () => {
+    const t = kpiTiles(headline, ordersBody, { kind: 'graded', letter: 'A', score: 93.4056, scoringVersion: 'v2.3.0' }, null)
+    for (const x of t) expect(x.against).toBeUndefined()
+    expect(t[3].label).toBe('Execution grade')
+  })
+})
+
+// Period comparison (orders of 2026-12-03, step 2). The server serves the previous window's figures; a tile prints them as
+// "against $Y in the N days before". The browser subtracts nothing and says nothing about better or worse.
+// Hand values (the server's own test, auditWindow.test.ts): previous window of 10 days, 21 orders: total 21 x 0.03 = $0.63,
+// fees 21 x 0.01 = $0.21; its unfilled cost $0.06.
+describe('kpiTiles with a comparison', () => {
+  const prevWindow = { from: '2023-12-31T00:00:00.000Z', to: '2024-01-10T00:00:00.000Z', days: 10 }
+  const windowed = {
+    available: true, window: { from: '2024-01-10T00:00:00.000Z', to: '2024-01-20T00:00:00.000Z', days: 10 },
+    shortfall: { totals: { fees: { usd: 0.05, bps: 2.1, n: 3 } } },
+    previous: { available: true, orders: 21, window: prevWindow,
+      figures: { shortfall: { totals: { total: { usd: 0.63, bps: 3, n: 21 }, fees: { usd: 0.21, bps: 1, n: 21 } } }, unfilledCost: { usd: 0.06, count: 2, measured: 2 } } },
+  }
+  const grade = { kind: 'graded', letter: 'A', score: 93.4056, scoringVersion: 'v2.3.0' } as const
+  it('the total, fees and unfilled tiles print the served previous figures; the grade tile has none and says whole history', () => {
+    const t = kpiTiles(headline, windowed, grade, null)
+    expect(t[0].against).toBe('against $0.63 in the 10 days before')
+    expect(t[1].against).toBe('against $0.21 in the 10 days before')
+    expect(t[2].against).toBe('against $0.06 in the 10 days before')
+    expect(t[3].against).toBeUndefined()
+    expect(t[3].label).toBe('Execution grade (whole history)')
+  })
+  it('an unavailable previous window gives every money tile the server\'s reason (a demo\'s January: no orders before Jan 1, 2024)', () => {
+    const body = { ...windowed, previous: { available: false, reason: 'no_orders_before', orders: 0, minimum: 20, firstOrderAt: '2024-01-01T00:00:00.000Z',
+      window: { from: '2023-12-01T00:00:00.000Z', to: '2024-01-01T00:00:00.000Z', days: 31 } } }
+    const t = kpiTiles(headline, body, grade, null)
+    for (const i of [0, 1, 2]) expect(t[i].against).toBe('insufficient data: no orders before Jan 1, 2024')
+  })
+  it('a previous figure that was not measured reads insufficient data, never $0.00', () => {
+    const body = { ...windowed, previous: { ...windowed.previous, figures: { shortfall: { totals: { total: { usd: 0.63, bps: 3, n: 21 }, fees: null } }, unfilledCost: { usd: null, count: 2, measured: 0 } } } }
+    const t = kpiTiles(headline, body, grade, null)
+    expect(t[0].against).toBe('against $0.63 in the 10 days before')
+    expect(t[1].against).toBe('insufficient data: this figure was not measured in the 10 days before')
+    expect(t[2].against).toBe('insufficient data: this figure was not measured in the 10 days before')
+  })
+  it('a window without compare has no "against" line, but the grade says whole history', () => {
+    const { previous: _p, ...noPrev } = windowed
+    const t = kpiTiles(headline, noPrev, grade, null)
+    for (const x of t) expect(x.against).toBeUndefined()
+    expect(t[3].label).toBe('Execution grade (whole history)')
+  })
+  it('a window with no orders: the money tiles say insufficient data and why', () => {
+    const empty = { available: false, reason: 'no_orders_in_window', window: { from: '2024-03-01T00:00:00.000Z', to: '2024-03-08T00:00:00.000Z', days: 7 } }
+    const t = kpiTiles(null, empty, grade, null)
+    for (const i of [0, 1, 2]) { expect(t[i].value).toBe('insufficient data'); expect(t[i].sub).toBe('no orders were placed in this period') }
+  })
+  it('no arrow and no judging word in any comparison line', () => {
+    const t = kpiTiles(headline, windowed, grade, null)
+    for (const x of t) expect(`${x.sub ?? ''} ${x.against ?? ''}`).not.toMatch(/[↑↓▲▼]|better|worse|improv|saved|up |down /i)
+  })
 })

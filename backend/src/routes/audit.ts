@@ -24,7 +24,7 @@ import { ScoreV2 } from '../models/ScoreV2';
 import { Order } from '../models/Order';
 import { OrderMeasurement } from '../models/OrderMeasurement';
 import { summaryFigures, summariseOrders } from '../services/orderSummary';
-import { parseWindow, selectWindow, windowEcho, previousOf, previousStatus, isClosed } from '../services/window';
+import { parseWindow, selectWindow, windowEcho, previousOf, previousStatus, isClosed, monthsWithOrders } from '../services/window';
 import { buildOrderLedger, orderCounts } from '../services/orderLedger';
 import { buildMeasuredReport } from '../services/reportMeasured';
 import { summariseTrades } from '../services/tradeSummary';
@@ -329,6 +329,17 @@ auditRouter.get('/orders-summary', resolveAccount, async (req: Request, res: Res
         return res.status(200).json(body);
     } catch (error: any) {
         console.error('Error fetching orders summary:', error?.name);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+/** The UTC months in which the account placed orders, with the count in each (the period picker's list; windowing step 2). */
+auditRouter.get('/order-months', resolveAccount, async (req: Request, res: Response) => {
+    try {
+        const orders = await Order.find({ accountId: req.accountId! }, { createdAt: 1 }).lean();
+        return res.status(200).json({ months: monthsWithOrders(orders as any[]) });
+    } catch (error: any) {
+        console.error('Error fetching order months:', error?.name);
         return res.status(500).json({ error: 'Internal Server Error' });
     }
 });
@@ -638,9 +649,19 @@ auditRouter.get('/trades', resolveAccount, async (req, res) => {
       slippageBps: t.slippageBps ?? t.arrivalSlippageBps ?? t.vwapSlippageBps ?? null   // null = not computed, never 0
     }));
 
+    // With a window, the figures of every fill in it (not only this page), summed on the server: the Fills cards read them. `orders` is
+    // the number of distinct orders those fills belong to (a fill without an order id counts as its own).
+    let windowFigures: ReturnType<typeof summariseTrades> | undefined;
+    if (w.from || w.to) {
+      const inWin = await Trade.find({ accountId, executedAt: query.executedAt as { $gte?: Date; $lt?: Date } }, { notional: 1, isMaker: 1, exchange: 1, symbol: 1, orderId: 1, tradeId: 1 }).lean();
+      const orderKeys = new Set(inWin.map((f: any) => (f.orderId ? `${f.exchange}|${f.symbol}|${f.orderId}` : `trade|${f.exchange}|${f.symbol}|${f.tradeId}`)));
+      windowFigures = summariseTrades(inWin as any, orderKeys.size);
+    }
+
     return res.json({
       v1Computed: await v1Flag(req, accountId),
       window: windowEcho(w),
+      ...(windowFigures ? { windowFigures } : {}),
       trades: formattedTrades,
       total,
       page: pageNum,

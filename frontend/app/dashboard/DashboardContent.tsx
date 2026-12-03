@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Download } from 'lucide-react';
@@ -19,6 +19,7 @@ import { track } from '../lib/track';
 import { resolveIdentityState } from '../utils/identityResolver';
 import { buildQuery } from '../utils/queryBuilder';
 import { formatPeriodLabel, monthLabel } from '../utils/periodLabel';
+import { joinQuery, periodFromParams, periodQuery, periodWords } from '../lib/period';
 import { Banner } from '../ui/Banner';
 import { Button } from '../ui/Button';
 import { Disclosure } from '../ui/Disclosure';
@@ -167,6 +168,14 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
 
   const urlUserId = searchParams.get('userId');
   const sample = searchParams.get('sample') === '1';
+  // The period in the address (orders of 2026-12-03): the orders summary is read for that window. The main load reads the window the
+  // address has when it runs; `loadedWindow` is the window the figures on screen were read for, so a later change reads only the summary.
+  const period = periodFromParams((k) => searchParams.get(k));
+  const windowQs = periodQuery(period);
+  const windowRef = useRef(windowQs);
+  // set in an effect declared before the main load effect, so the load reads the current window (effects run in order)
+  useEffect(() => { windowRef.current = windowQs; }, [windowQs]);
+  const loadedWindow = useRef('');
   useEffect(() => {
     if (authLoading) return; // wait for auth resolution
     const storageUserId = localStorage.getItem('userId');
@@ -180,7 +189,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
     if (identity.shouldSetStorage && identity.effectiveUserId) localStorage.setItem('userId', identity.effectiveUserId);
 
     const mode = identity.mode;
-    if (initial && mode === 'demo' && identity.effectiveUserId === initial.userId) {
+    if (initial && mode === 'demo' && identity.effectiveUserId === initial.userId && windowRef.current === '') {
       track('dashboard_view'); // the server already sent this account's figures; nothing to fetch
       return;
     }
@@ -195,6 +204,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
           ? (url: string) => authFetch(url, {}, { accessToken, refreshAccessToken })
           : (url: string) => fetch(url);
         const query = buildQuery(mode, identity.effectiveUserId);
+        const loadWindow = windowRef.current;
         const baseUrl = apiBase();
         const res = await fetchFn(`${baseUrl}/audit/score${query}`);
         if (!live) return;
@@ -209,9 +219,10 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
         // The measured score and the measured order views. A failure in either never blocks the dashboard.
         const [v2, o] = await Promise.all([
           fetchFn(`${baseUrl}/audit/v2${query}`).then(async (r) => ({ status: r.status, body: await r.json().catch(() => null) })).catch(() => ({ status: 500, body: null })),
-          fetchFn(`${baseUrl}/audit/orders-summary${query}`).then(async (r) => (r.ok ? await r.json().catch(() => null) : null)).catch(() => null),
+          fetchFn(`${baseUrl}/audit/orders-summary${joinQuery(query, loadWindow)}`).then(async (r) => (r.ok ? await r.json().catch(() => null) : null)).catch(() => null),
         ]);
         if (!live) return;
+        loadedWindow.current = loadWindow;
         setAudit(a);
         setScoreV2(v2);
         setOrdersSummary(o);
@@ -233,6 +244,22 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
   const shellUser = dashboardMode === 'demo' ? resolvedUserId : (urlUserId ?? null);
   const query = dashboardMode ? buildQuery(dashboardMode, resolvedUserId) : '';
 
+  // A new period in the address: read the orders summary for it (the grade stays the whole history's: it is not recomputed per window).
+  useEffect(() => {
+    if (!dashboardMode || loading || loadedWindow.current === windowQs) return;
+    if (dashboardMode === 'demo' && !resolvedUserId) return;
+    let live = true;
+    const url = `${apiBase()}/audit/orders-summary${joinQuery(query, windowQs)}`;
+    const req = dashboardMode === 'real' ? authFetch(url, {}, { accessToken, refreshAccessToken }) : fetch(url);
+    req.then(async (r) => (r.ok ? await r.json().catch(() => null) : null)).catch(() => null).then((o) => {
+      if (!live) return;
+      loadedWindow.current = windowQs;
+      setOrdersSummary(o);
+    });
+    return () => { live = false; };
+  }, [windowQs, dashboardMode, loading, resolvedUserId, query, accessToken, refreshAccessToken]);
+  const windowWords = period.from ? periodWords(period) : null;   // null: the whole history, which the audit's own period names
+
   const openOrder = (row: OrderRow, origin: DOMRect | null) => {
     if (!row.orderId) return
     setTapeReceipt({ row, origin, focus: document.activeElement instanceof HTMLElement ? document.activeElement : null })
@@ -248,18 +275,19 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
   ] : undefined;
   const PAGE_COPY: Partial<Record<View, { title: string; description: string }>> = {
     // design v5 step 5: the period and the order count are the header's sentence (served figures; a missing count is not printed as 0)
-    home: { title: 'Home', description: homeDescription(audit ? monthLabel(audit.period.start, audit.period.end) : null, audit ? (describeHeadline(ordersSummary, isDemoData)?.orders ?? null) : null) },
+    home: { title: 'Home', description: homeDescription(audit ? (windowWords ?? monthLabel(audit.period.start, audit.period.end)) : null, audit ? (describeHeadline(ordersSummary, isDemoData)?.orders ?? null) : null) },
     orders: { title: 'Orders', description: 'Every order, what it cost, and its receipt.' },
     flagged: { title: 'Flagged orders', description: 'Orders that met one of FillScore’s fixed rules.' },
     compare: { title: 'Comparisons', description: `Median execution cost per group, with a ${RANK_LEVEL_PERCENT} interval.` },
     review: { title: 'AI review', description: 'A language model explains the measured figures. It writes no number.' },
     reports: { title: 'Reports', description: 'Signed reports you can verify without us.' },
-    costs: { title: 'Costs', description: audit ? `What the orders cost in ${monthLabel(audit.period.start, audit.period.end)}, and where the cost came from.` : 'What the orders cost, and where the cost came from.' },
+    costs: { title: 'Costs', description: audit ? `What the orders cost in ${windowWords ?? monthLabel(audit.period.start, audit.period.end)}, and where the cost came from.` : 'What the orders cost, and where the cost came from.' },
   };
 
   return (
     <AppPage dataSource={audit ? (isDemoData ? 'synthetic-demo' : 'real-user') : null} title={PAGE_COPY[view]?.title ?? null} description={PAGE_COPY[view]?.description ?? null}
       ownHeading={PAGE_COPY[view] === undefined}
+      periodPicker={view === 'home' || view === 'costs' || view === 'orders'}
       period={audit ? formatPeriodLabel(audit.period.start, audit.period.end) : null}
       venue={audit ? VENUES[audit.exchange?.toLowerCase()] ?? audit.exchange : null} primary={primary} more={more}>
       <MethodSheet isDemo={isDemoData} open={methodOpen} onOpenChange={setMethodOpen} />
@@ -297,7 +325,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
             {view === 'home' && dashboardMode !== null && (() => {
               const headline = describeHeadline(ordersSummary, isDemoData)
               const grade = gradeView(scoreV2.status, scoreV2.body)
-              const periodLabel = monthLabel(audit.period.start, audit.period.end)
+              const periodLabel = windowWords ?? monthLabel(audit.period.start, audit.period.end)
               // a missing order count is never printed as 0 (review): without a measured total the scope is the period alone
               const scope = headline ? scopeLine(periodLabel, headline.orders) : periodLabel
               const homeStrip = describeStrip(ordersSummary, headline?.feesNotMeasured ?? false)
@@ -335,7 +363,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
                 v1={{ grade: audit.fillGrade, score: audit.avgFillScore }}
                 freshness={dashboardMode === 'real' ? <SyncFreshness accessToken={accessToken} refreshAccessToken={refreshAccessToken} /> : undefined}
                 band={(v2Body as { result?: { band?: [number, number] | null } } | null)?.result?.band ?? null}
-                periodLabel={monthLabel(audit.period.start, audit.period.end)}
+                periodLabel={windowWords ?? monthLabel(audit.period.start, audit.period.end)}
                 query={query}
                 request={explainRequest}
                 onOpenOrder={openOrder}
@@ -349,7 +377,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
             )}
 
             {view === 'orders' && dashboardMode !== null && (
-              <OrdersView key={query} query={query} mode={dashboardMode} auth={auth} request={explainRequest} openOrderId={searchParams.get('order')} />
+              <OrdersView key={joinQuery(query, windowQs)} query={joinQuery(query, windowQs)} mode={dashboardMode} auth={auth} request={explainRequest} openOrderId={searchParams.get('order')} />
             )}
             {view === 'flagged' && dashboardMode !== null && (
               <RulesView key={query} query={query} readOnly={dashboardMode !== 'real'} request={explainRequest} />

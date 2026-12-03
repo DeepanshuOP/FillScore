@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { windowQuerySchema } from '../../validation/schemas';
-import { parseWindow, inWindow, previousOf, windowEcho, selectWindow, previousStatus, MIN_WINDOW_ORDERS } from '../window';
+import { parseWindow, inWindow, previousOf, windowEcho, selectWindow, previousStatus, monthsWithOrders, MIN_WINDOW_ORDERS } from '../window';
 
 // Server windowing (orders of 2026-12-03, step 1). A window is [from, to) in UTC: the start is inclusive, the end exclusive.
 // An order belongs to a window by its placement time (createdAt); its fills follow the order. A fill with no stored order
@@ -156,5 +156,28 @@ describe('previousStatus: when the previous window can be shown', () => {
     });
     it('an account with no orders at all', () => {
         expect(previousStatus([], W)).toEqual({ available: false, reason: 'no_orders_before', orders: 0, minimum: 20, firstOrderAt: null });
+    });
+});
+
+// The months an account has orders in (UTC calendar months, by placement time), for the period picker. Hand values:
+//   2023-12-31 23:59:59.999 -> December 2023 (1 ms before January)
+//   2024-01-01 00:00:00.000 and 2024-01-31 12:00 -> January 2024 (2 orders)
+//   2024-02-29 23:00 -> February 2024 (a leap year: the month ends at 2024-03-01)
+// December's end is 2024-01-01 (not 2023-13-01). An unreadable date is left out, never counted.
+describe('monthsWithOrders', () => {
+    it('groups by UTC month, oldest first, with the month start and the next month start', () => {
+        const at = (s: string) => ({ createdAt: T(s) });
+        const months = monthsWithOrders([
+            at('2024-02-29T23:00:00Z'), at('2024-01-31T12:00:00Z'), at('2023-12-31T23:59:59.999Z'), at('2024-01-01T00:00:00.000Z'),
+            { createdAt: 'not a date' },
+        ]);
+        expect(months).toEqual([
+            { month: '2023-12', from: '2023-12-01', to: '2024-01-01', orders: 1 },
+            { month: '2024-01', from: '2024-01-01', to: '2024-02-01', orders: 2 },
+            { month: '2024-02', from: '2024-02-01', to: '2024-03-01', orders: 1 },
+        ]);
+    });
+    it('no orders, no months', () => {
+        expect(monthsWithOrders([])).toEqual([]);
     });
 });

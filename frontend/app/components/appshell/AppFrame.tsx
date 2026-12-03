@@ -16,6 +16,7 @@ import { ThemeToggle } from '../shell/ThemeToggle'
 import { DEMO_ACCOUNTS, GROUP_TITLE, PHONE_BAR, SECTIONS, sectionOfPath, viewHref, type SectionGroup, type SectionId } from '../shell/nav'
 import { SECTION_ICON } from '../shell/navIcons'
 import { PeriodLabel } from './PeriodLabel'
+import { PeriodPicker } from './PeriodPicker'
 import { ProvenanceBanner } from './ProvenanceBanner'
 import { ShellHeaderProvider, useShellHeaderState, useShellSlotRef } from './shellContext'
 import { useAccount, type Account } from './useAccount'
@@ -226,7 +227,7 @@ function PageHeader() {
           {dataSource === 'real-user' ? <ProvenanceChip dataSource="real-user" className="mt-2" /> : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {header.period ? <PeriodLabel period={header.period} /> : null}
+          {header.period ? (header.periodPicker ? <PeriodPicker whole={header.period} /> : <PeriodLabel period={header.period} />) : null}
           <div ref={setSlot} className="flex flex-wrap items-center gap-2" />
         </div>
       </header>

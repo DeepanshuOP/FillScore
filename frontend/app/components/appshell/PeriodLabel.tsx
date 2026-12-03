@@ -3,13 +3,13 @@
 import { CalendarDays } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
-/** The tooltip of the disabled period control (design v5 order: the period picker is the next order). */
-export const PERIOD_TOOLTIP = 'Period choice comes next'
+/** The tooltip of the static period label, on the pages whose figures do not follow the period picker (orders of 2026-12-03). */
+export const PERIOD_TOOLTIP = 'This page always covers the whole history'
 
 /**
- * The period a page covers, shown as a static label styled like the future picker (PROPOSAL §3.2): a calendar icon and the period in
- * words, disabled, with the tooltip "Period choice comes next". It is a focusable button with aria-disabled, so a keyboard user
- * reaches the tooltip too. It changes nothing: the server answers for the whole history only (decision D6).
+ * The period a page covers, as a static label (a calendar icon and the period in words) on the pages that always cover the whole
+ * history (Flagged orders, Comparisons, AI review, Reports): Home, Costs, Orders and Fills have the picker (`PeriodPicker`). It is a
+ * focusable button with aria-disabled, so a keyboard user reaches the tooltip too, and it changes nothing.
  */
 export function PeriodLabel({ period }: { period: string }) {
   return (

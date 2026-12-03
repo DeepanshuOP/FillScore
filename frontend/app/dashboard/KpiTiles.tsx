@@ -9,7 +9,8 @@ export function KpiTiles({ headline, ordersBody, grade, band }: { headline: Head
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="kpi-tiles">
       {kpiTiles(headline, ordersBody, grade, band).map((t) => (
-        <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} testid={t.id === 'total' ? 'home-total' : `tile-${t.id}`} info={t.id === 'total' ? BPS_GLOSS : undefined} />
+        <Tile key={t.id} label={t.label} value={t.value}
+          sub={t.against ? <>{t.sub}{t.sub ? <br /> : null}<span data-testid={`against-${t.id}`}>{t.against}</span></> : t.sub} testid={t.id === 'total' ? 'home-total' : `tile-${t.id}`} info={t.id === 'total' ? BPS_GLOSS : undefined} />
       ))}
     </div>
   )
