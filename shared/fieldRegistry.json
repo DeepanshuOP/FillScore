@@ -49,7 +49,7 @@
     "note": {"type": "string", "nullable": true, "owner": "backend/src/routes/trades.ts"},
     "createdAt": {"type": "datetime", "nullable": false, "owner": "mongoose timestamps"},
     "updatedAt": {"type": "datetime", "nullable": false, "owner": "mongoose timestamps"},
-    "measurement": {"type": "object", "nullable": true, "owner": "ml-service/measure/service.py", "keys": ["version", "tradeId", "symbol", "side", "mid", "quoteQuality", "quoteAgesMs", "effHalfBps", "eq", "realized", "impact", "tickSize", "marketDataRefs", "unmeasuredReason", "measuredAt"]}
+    "measurement": {"type": "object", "nullable": true, "owner": "ml-service/measure/service.py", "keys": ["version", "tradeId", "symbol", "side", "mid", "quoteQuality", "quoteAgesMs", "effHalfBps", "eq", "realized", "impact", "tickSize", "marketDataRefs", "unmeasuredReason", "fillVsPublic", "measuredAt"]}
   },
   "Order": {
     "accountId": {"type": "string", "nullable": false, "owner": "backend/src/services/orders/binanceOrders.ts"},

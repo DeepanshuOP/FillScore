@@ -41,6 +41,19 @@ def effective_half_spread_bps(side: int, fill: float, mid: float) -> float:
 
 
 @metric(
+    id="fill.vs_public_bps", unit="bps of mid", inputs=["side", "fill price", "last buyer-initiated public trade", "last seller-initiated public trade"],
+    doc="D x (fill - mid) / mid x 10,000, where the mid is the mean of the last buyer-initiated and the last seller-initiated public "
+        "trade before the fill, each at most 5 seconds older than the fill (a trade at the fill's own millisecond is not used). Positive: "
+        "the fill was worse than the mid (paid above it on a buy, sold below it on a sell); negative: better. A fill with no trade on one "
+        "side in that time has no value and says why; it is never counted as zero. Method version fill-vs-public/1. "
+        "Example: buy at 100.10, last buyer-initiated 100.08, last seller-initiated 100.04, mid 100.06, gives 3.9976 bps.",
+)
+def fill_vs_public_bps(side: int, fill: float, last_buyer_initiated: float, last_seller_initiated: float) -> float:
+    _check(side, fill, last_buyer_initiated, last_seller_initiated)
+    return side * (fill - (last_buyer_initiated + last_seller_initiated) / 2.0) / ((last_buyer_initiated + last_seller_initiated) / 2.0) * 1e4
+
+
+@metric(
     id="fill.realized_half_spread_bps", unit="bps of mid", inputs=["side", "fill price", "mid at fill time", "mid at fill time + h"],
     doc="D x (fill - mid after h) / mid at fill x 10,000, for h = 1, 15, 60 and 300 seconds. The part of the "
         "effective half-spread that was still a cost after the market had h seconds to move. "

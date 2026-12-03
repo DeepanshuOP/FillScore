@@ -14,6 +14,7 @@ from config.versions import MEASURE_VERSION
 
 from .benchmarks import MAX_QUOTE_AGE_MS, quote_at, quoted_spread
 from .data.aggtrades import AggTradeWindow, ts_unit
+from .fill_vs_public import fill_vs_public
 from .metrics import check_decomposition, effective_half_spread_bps, eq_ratio, price_impact_bps, realized_half_spread_bps
 
 HORIZONS_S = (1, 15, 60, 300)
@@ -63,6 +64,9 @@ def measure_fill(f: FillInput, window: AggTradeWindow, tick: float) -> dict:
         "tickSize": tick,
         "marketDataRefs": [r.to_dict() for r in window.refs],
         "unmeasuredReason": None,
+        # The fill against the public trades (2026-12-03, step 4): both sides within 5 s or no value, with its method version. Unlike `mid`
+        # above it never falls back to the last trade on one side. Recorded even when the fill is otherwise unmeasured.
+        "fillVsPublic": fill_vs_public(f.side, f.price, f.ts_ms, window),
     }
     if q.mid is None:
         rec["unmeasuredReason"] = f"no fresh print within {MAX_QUOTE_AGE_MS} ms before the fill"

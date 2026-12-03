@@ -25,6 +25,7 @@ import { Order } from '../models/Order';
 import { OrderMeasurement } from '../models/OrderMeasurement';
 import { summaryFigures, summariseOrders } from '../services/orderSummary';
 import { costByDay } from '../services/costByDay';
+import { fillVsPublicCoverage, fillVsPublicOf } from '../services/fillVsPublic';
 import { parseWindow, selectWindow, windowEcho, previousOf, previousStatus, isClosed, monthsWithOrders } from '../services/window';
 import { buildOrderLedger, orderCounts } from '../services/orderLedger';
 import { buildMeasuredReport } from '../services/reportMeasured';
@@ -680,8 +681,13 @@ auditRouter.get('/trades', resolveAccount, async (req, res) => {
       ...t,
       notionalValue: t.notionalValue ?? t.notional,
       feePaid: t.feePaid ?? tradeFeeUsd(t),
-      slippageBps: t.slippageBps ?? t.arrivalSlippageBps ?? t.vwapSlippageBps ?? null   // null = not computed, never 0
+      slippageBps: t.slippageBps ?? t.arrivalSlippageBps ?? t.vwapSlippageBps ?? null,   // null = not computed, never 0
+      fillVsPublic: fillVsPublicOf(accountId, t)   // against the public trades: a stored value or a reason, never 0 (step 4)
     }));
+
+    // Over every fill the query selects (not only this page): how many have a value against the public trades.
+    const forCoverage = await Trade.find(query, { tradeId: 1, side: 1, 'measurement.fillVsPublic': 1, 'measurement.unmeasuredReason': 1, 'measurement.version': 1 }).lean();
+    const fillVsPublicCoverageOf = fillVsPublicCoverage(forCoverage.map((t: any) => fillVsPublicOf(accountId, t)));
 
     // With a window, the figures of every fill in it (not only this page), summed on the server: the Fills cards read them. `orders` is
     // the number of distinct orders those fills belong to (a fill without an order id counts as its own).
@@ -696,6 +702,7 @@ auditRouter.get('/trades', resolveAccount, async (req, res) => {
       v1Computed: await v1Flag(req, accountId),
       window: windowEcho(w),
       ...(windowFigures ? { windowFigures } : {}),
+      fillVsPublicCoverage: fillVsPublicCoverageOf,
       trades: formattedTrades,
       total,
       page: pageNum,
