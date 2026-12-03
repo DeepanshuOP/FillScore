@@ -34,7 +34,7 @@ export function useAccount(): Account {
   const mode = resolveDashboardMode({ urlUserId: urlId, storageUserId: stored, accessToken, sample: sp.get('sample') === '1' })
   const signedIn = !!accessToken
   if (mode === 'demo') {
-    const demoId = [urlId, stored].find(isAllowedDemoId) ?? 'demo-disciplined'
+    const demoId = [urlId].find(isAllowedDemoId) ?? 'demo-disciplined'     // demo mode means an allowed id in the address; `stored` is never a source
     return { demoId, signedIn, kind: 'demo', label: accountLabel(demoId), dataSource: 'synthetic-demo', email: user?.email ?? null, logout }
   }
   if (mode === 'real') return { demoId: null, signedIn, kind: 'real', label: 'Your account', dataSource: 'real-user', email: user?.email ?? null, logout }

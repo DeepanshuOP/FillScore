@@ -27,8 +27,15 @@ describe('resolveDashboardMode', () => {
     expect(resolveDashboardMode({ urlUserId: null, storageUserId: null, accessToken: 'fake-token' })).toBe('real');
   });
 
-  it('no urlUserId, NO token, storageUserId=demo-disciplined -> demo (guest fallback works)', () => {
-    expect(resolveDashboardMode({ urlUserId: null, storageUserId: 'demo-disciplined', accessToken: null })).toBe('demo');
+  // Changed on purpose (live-site fixes, step 4, 2026-12-03). It said "-> demo (guest fallback works)": a demo id remembered in the browser
+  // (written by every demo view) chose the demo for a later visit to /app/* with no id in the address and no session, so a visitor without
+  // an account saw the demo banner and a demo account nobody had chosen on that visit. Only an id in the address chooses a demo now.
+  it('no urlUserId, NO token, storageUserId=demo-disciplined -> redirect (a remembered demo is not a chosen one)', () => {
+    expect(resolveDashboardMode({ urlUserId: null, storageUserId: 'demo-disciplined', accessToken: null })).toBe('redirect');
+    expect(resolveDashboardMode({ urlUserId: null, storageUserId: 'demo-aggressive', accessToken: null })).toBe('redirect');
+  });
+  it('the address still chooses a demo, whatever the browser remembers', () => {
+    expect(resolveDashboardMode({ urlUserId: 'demo-moderate', storageUserId: 'demo-aggressive', accessToken: null })).toBe('demo');
   });
 
   it('no urlUserId, no token, no storage -> redirect', () => {

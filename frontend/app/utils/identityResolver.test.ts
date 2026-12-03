@@ -22,13 +22,15 @@ describe('resolveIdentityState', () => {
     });
   });
 
-  it('should return demo mode state and set storage for valid storage param', () => {
+  // Changed on purpose (live-site fixes, step 4, 2026-12-03): a remembered demo id used to become the effective demo ("valid storage param ->
+  // demo, set storage"). A visitor with no id in the address and no session now has no account: redirect, nothing read from storage, nothing set.
+  it('a remembered demo id alone is no account: redirect, nothing persisted', () => {
     const result = resolveIdentityState(null, 'demo-disciplined', null);
     expect(result).toEqual({
-      mode: 'demo',
-      effectiveUserId: 'demo-disciplined',
+      mode: 'redirect',
+      effectiveUserId: null,
       shouldClearStorage: false,
-      shouldSetStorage: true
+      shouldSetStorage: false
     });
   });
 
@@ -42,11 +44,13 @@ describe('resolveIdentityState', () => {
     });
   });
 
-  it('M3: url hidden + storage visible -> effective id is the storage id, never the hidden one', () => {
+  // Changed on purpose (step 4): it expected the remembered visible id to stand in for a hidden id in the address. The hidden id still never
+  // becomes effective; the remembered one no longer stands in for it either (redirect).
+  it('M3: url hidden + storage visible -> redirect; the hidden id is never effective and the stored one does not replace it', () => {
     const r = resolveIdentityState('demo-multi', 'demo-disciplined', null);
-    expect(r.mode).toBe('demo');
-    expect(r.effectiveUserId).toBe('demo-disciplined');
-    expect(r.effectiveUserId).not.toBe('demo-multi');
+    expect(r.mode).toBe('redirect');
+    expect(r.effectiveUserId).toBeNull();
+    expect(r.shouldSetStorage).toBe(false);
   });
 
   it.each(['demo-bybit', 'demo-okx', 'demo-multi'])('M3: %s in url and storage -> redirect, nothing persisted', (id) => {

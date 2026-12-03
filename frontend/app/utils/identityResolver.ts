@@ -26,7 +26,8 @@ export function resolveIdentityState(
   
   if (mode === 'demo') {
     // Only allowed ids may become effective (and be persisted); skip hidden/unknown ones.
-    const effectiveUserId = [urlUserId, storageUserId].find(isAllowedDemoId) ?? 'demo-disciplined';
+    // demo mode now means an allowed demo id in the address; the remembered id is never a source
+    const effectiveUserId = [urlUserId].find(isAllowedDemoId) ?? 'demo-disciplined';
     return {
       mode: 'demo',
       effectiveUserId,
