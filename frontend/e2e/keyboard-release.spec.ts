@@ -19,14 +19,17 @@ test('saved views: open with Enter, type a name, store with Enter, close with Es
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('saved-views')).toHaveCount(0)
   await expect(trigger).toBeFocused()
-  // a stored view can be reached by Tab from the open popover
+  // reopened, the name field is reached and Tab moves from it to the store button (enabled once a name is typed)
   await page.keyboard.press('Space')
+  const name = page.getByLabel('Name for the current filters and period')
+  await name.focus()
+  await page.keyboard.type('Second')
   await page.keyboard.press('Tab')
-  await expect(page.locator('[data-view="Keyboard view"]:focus-within')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeFocused()
   await page.keyboard.press('Escape')
 })
 
-test('onboarding checklist and sample switch: reachable and operable by keyboard alone', async ({ page }) => {
+test('onboarding checklist controls are focusable (not tabindex -1); the sample switch and its way back work with Enter', async ({ page }) => {
   await signUpFresh(page)
   await page.goto('/app')
   await expect(page.getByRole('heading', { name: 'Set up FillScore' })).toBeVisible()
@@ -46,6 +49,6 @@ test('onboarding checklist and sample switch: reachable and operable by keyboard
   // and the way back by Enter too
   await page.getByTestId('sample-back').focus()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/\/app/)
+  await expect(page).not.toHaveURL(/sample=1/)
   await expect(page.getByTestId('provenance-banner')).toHaveCount(0)
 })

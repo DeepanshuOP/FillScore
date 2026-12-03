@@ -21,7 +21,12 @@ functions (`frontend/e2e-shots/mock.ts`); the demo has 245 orders, 607 fills.
 | `saved-views-390` | Saved views popover on Orders |
 | `sample-check-390` | Check an exchange export, sample file |
 
-Not shown here: the full set of 30 (`.work/release7/`, local only). **WebKit was not run:** Playwright's WebKit build 2388 is not installed on this
+Provenance of the files: `release7.ts` writes `<state>-<width>-chromium.jpg` (16 states, 32 images); these were copied from its output with the
+`-chromium` suffix removed, and `how-it-works-graded-1440` is the 1440 frame at about 900 px of wheel scroll from `e2e-shots/hiw7.ts` (the stamp
+reads the grade the offline server served: A, 93.4, January 2024, scoring v2.3.0). QA fixtures that are not measured: the share card's period
+("Jan 1 - Jan 31, 2024") and venue ("BINANCE") are fixed strings in `mock.ts`; the Usage and Status figures are hand-set.
+
+Not shown here: the full set of 32 (`.work/release7/`, local only). **WebKit was not run:** Playwright's WebKit build 2388 is not installed on this
 host (the cached builds are 2359 and 2370, and an earlier order found the system libraries missing; installing them needs sudo).
 
 Defects found by looking, and fixed: Usage read "1 units an Ask question" (singular fixed, test red first); the saved-views popover touched the right

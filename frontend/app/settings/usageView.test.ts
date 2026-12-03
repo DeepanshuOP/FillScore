@@ -68,6 +68,9 @@ describe('usedLines', () => {
     expect(usedLines(200, { used: { account: null, day: null, accountToday: { unitsUsed: 3 }, askUnits: 1 }, units: { deep: 9, quick: 1 } })[1])
       .toBe('One unit is a short review, 1 unit an Ask question and 9 units a full review.')
   })
+  it('prints no unit sentence when a short review is not 1 unit (it would state a wrong number)', () => {
+    expect(usedLines(200, { used: { account: null, day: null, accountToday: { unitsUsed: 3 }, askUnits: 1 }, units: { deep: 9, quick: 2 } })).toEqual(['This account used 3 units today.'])
+  })
   it('prints a served zero as zero (the service counts every use) and nothing for an answer without counts', () => {
     expect(usedLines(200, { used: { account: null, day: null, accountToday: { unitsUsed: 0 }, askUnits: 2 }, units: { deep: 9, quick: 1 } })[0]).toBe('This account used 0 units today.')
     expect(usedLines(200, { account: block(5, 0, 5), day: null })).toEqual([])

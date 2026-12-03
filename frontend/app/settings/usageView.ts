@@ -51,7 +51,8 @@ export function usedLines(status: number | null, body: unknown): string[] {
   if (acc) lines.push(`In the last hour this account used ${acc.unitsUsed} of ${acc.unitsLimit} units.`)
   if (day) lines.push(`All accounts used ${day.unitsUsed} of ${day.unitsLimit} units today.`)
   const k = b?.units
-  if (k && isNat(k.deep) && isNat(k.quick) && isNat(u.askUnits)) {
+  // the sentence says "One unit is a short review": printed only when the service says a short review is 1 unit (reviewer, Phase A)
+  if (k && isNat(k.deep) && k.quick === 1 && isNat(u.askUnits)) {
     lines.push(`One unit is a short review, ${count(u.askUnits, 'unit')} an Ask question and ${count(k.deep, 'unit')} a full review.`)
   }
   return lines
