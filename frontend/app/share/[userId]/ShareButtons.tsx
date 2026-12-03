@@ -62,7 +62,7 @@ export default function ShareButtons({ shareUrl, shareTitle, shareText }: ShareB
         {copied ? 'Link copied' : 'Copy link'}
       </button>
       {links.map(([label, href]) => (
-        <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={cls}>{label}</a>
+        <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={`${cls} min-w-11 justify-center`}>{label}</a>
       ))}
       {canNativeShare && (
         <button type="button" onClick={handleNativeShare} className={buttonClass('secondary', 'sm')}>

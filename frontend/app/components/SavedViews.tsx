@@ -90,7 +90,7 @@ export function SavedViews({ page, current }: { page: ViewPage; current: Record<
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className={buttonClass('secondary', 'sm')} data-testid="saved-views-trigger"><Bookmark aria-hidden="true" /> Views</PopoverTrigger>
-      <PopoverContent align="start" data-app className="w-80 max-w-[calc(100vw-24px)] p-3" data-testid="saved-views">
+      <PopoverContent align="start" collisionPadding={12} data-app className="w-80 max-w-[calc(100vw-24px)] p-3" data-testid="saved-views">
         <p className="mb-2 text-[13px] text-ui-graphite">{server ? 'Kept on your account.' : 'Kept in this browser only.'}</p>
         {views === null ? <p className="text-[14px] text-ui-graphite" role="status">Loading the views.</p>
           : views.length === 0 ? <p className="text-[14px] text-ui-graphite" data-testid="saved-views-empty">No view has been stored on this page.</p> : (

@@ -79,9 +79,8 @@ for (const id of Object.keys(V1)) {
         status: o.status, restingMs: o.restingMs ?? null, createdAt: new Date(o.createdAt), updatedAt: new Date(o.updatedAt) },
       fills: fills.filter((f) => f.orderId === o.orderId).map((f) => ({ tradeId: f.tradeId, executionPrice: f.executionPrice, quantity: f.quantity,
         executedAt: new Date(f.executedAt), feeUsd: f.feeUsd ?? null, isMaker: f.isMaker ?? null })),
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       measurement: { version: m.version, arrivalMid: m.arrivalMid, endMid: m.endMid, endBasis: m.endBasis, unmeasuredReason: m.unmeasuredReason,
-        shortfall: m.shortfall ?? null, expectedCost: m.expectedCost ?? null, marketDataRefs: m.marketDataRefs ?? [] } as any,
+        shortfall: m.shortfall ?? null, expectedCost: m.expectedCost ?? null, marketDataRefs: m.marketDataRefs ?? [] } as never,
     })
   }
   const explain = {

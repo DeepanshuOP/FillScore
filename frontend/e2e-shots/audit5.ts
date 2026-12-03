@@ -60,10 +60,15 @@ export const PAGES: AuditPage[] = [
   { name: 'app-settings-data', path: '/app/settings?section=data', signedIn: true, ready: settle },
   { name: 'app-settings-about', path: '/app/settings?section=about', signedIn: true, ready: settle },
   { name: 'app-connect', path: '/app/connect', signedIn: true, ready: settle },
+  // orders of 2026-12-03 (fifth): the pages added since this list was written
+  { name: 'changelog', path: '/changelog', ready: settle },
+  { name: 'status', path: '/status', signedIn: true, ready: testid('status-account') },
+  { name: 'share', path: '/share/demo-moderate', ready: settle },
+  { name: 'app-sample-switch', path: `/app/costs${D}&sample=1`, signedIn: true, ready: testid('provenance-banner', 1200) },
 ]
 
 type Vp = { name: string; phone: boolean; engine: 'chromium' | 'webkit'; ctx: BrowserContextOptions }
-const pick = (d: BrowserContextOptions & { defaultBrowserType?: string }) => { const { defaultBrowserType: _b, ...rest } = d; return { ...rest, deviceScaleFactor: 1 } }
+const pick = (d: BrowserContextOptions & { defaultBrowserType?: string }) => { const rest = { ...d }; delete rest.defaultBrowserType; return { ...rest, deviceScaleFactor: 1 } }
 export const VIEWPORTS: Vp[] = [
   { name: 'desktop-1440', phone: false, engine: 'chromium', ctx: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 } },
   { name: 'desktop-1280', phone: false, engine: 'chromium', ctx: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 } },

@@ -11,9 +11,11 @@ import { resolve } from 'node:path'
 import { costByDay } from '../../backend/src/services/costByDay'
 import { monthsWithOrders } from '../../backend/src/services/window'
 import { fillVsPublicCoverage, fillVsPublicOf } from '../../backend/src/services/fillVsPublic'
+import { buildShareCard } from '../../backend/src/services/shareCard'
+import { DEMO_V2_GRADES } from '../../backend/src/data/demoV2Grades'
 
 const BUILD = resolve(__dirname, '../../ml-service/demo_v2/out')
-const built = (id: string, file: string): any[] => JSON.parse(readFileSync(resolve(BUILD, id, file), 'utf8'))
+const built = (id: string, file: string): unknown[] => JSON.parse(readFileSync(resolve(BUILD, id, file), 'utf8'))
 
 type Fx = { ordersBody: unknown; v2Body: unknown; v1: { grade: string; score: number }; current: unknown; trades: unknown; ledger: unknown; replays: Record<string, unknown>
   explain: { exceptions: unknown; rankings: unknown; venues: unknown } }
@@ -84,13 +86,36 @@ export async function mock(page: Page, signedIn: boolean, over: (p: string, url:
       const r = f.replays[`${url.searchParams.get('symbol')}:${decodeURIComponent(m[1])}`]
       return route.fulfill(r ? json(r) : json({ error: 'not found' }, 404))
     }
+    // Release QA (orders of 2026-12-03, fifth): the routes the newest screens read. Shapes are the routes' own (backend/src/routes).
+    const sm = p.match(/^\/audit\/share\/([^/]+)$/)
+    if (sm) {
+      const sid = decodeURIComponent(sm[1]), sf = fx[sid]
+      if (!sf) return route.fulfill(json({ error: 'This score card is no longer available.' }, 404))
+      const orders = built(sid, 'orders.json'), fills = (sf.trades as { total: number }).total
+      const g = (DEMO_V2_GRADES as unknown as Record<string, { result: { grade?: string; composite?: number }; scoringVersion: string }>)[sid]
+      return route.fulfill(json({ ...buildShareCard({ audit: { fillGrade: sf.v1.grade, avgFillScore: sf.v1.score },
+        v2: g ? { grade: g.result.grade ?? null, composite: g.result.composite ?? null, scoringVersion: g.scoringVersion } : null, orders: orders.length, fills,
+        makerRatio: (built(sid, 'trades.json') as Array<{ isMaker?: boolean }>).filter((t) => t.isMaker).length / fills }),
+        period: 'Jan 1 - Jan 31, 2024', exchange: 'BINANCE', dataSource: 'synthetic-demo' }))
+    }
+    if (p === '/views') return route.fulfill(json({ views: [] }))
+    if (p === '/account/onboarding') return route.fulfill(json({ next: 'connectKey', steps: [
+      { key: 'connectKey', done: false, optional: false, exchanges: [] }, { key: 'firstSync', done: false, optional: false, state: 'none', finishedAt: null },
+      { key: 'firstMeasuredOrder', done: false, optional: false, measuredOrders: 0 }, { key: 'firstSignedReport', done: false, optional: false }, { key: 'exportCheck', done: false, optional: true }] }))
+    if (p === '/account/usage') return route.fulfill(json({ asOf: '2026-12-03T12:00:00.000Z', month: '2026-12', syncs: { today: 2, month: 5 }, signedReports: { today: 0, month: 1 }, apiKeyCalls: { today: 14, month: 90 }, exportChecks: { today: 0, month: 0 } }))
+    if (p === '/account/status') return route.fulfill(json({ connections: [{ exchange: 'binance', status: 'ok', lastSyncAt: '2026-12-03T09:00:00.000Z', lastSyncPartial: false }], lastMeasurementAt: '2026-12-03T09:04:00.000Z' }))
+    if (p === '/preflight/exchanges') return route.fulfill(json({ checkedAt: '2026-12-03T12:04:10.000Z', cached: false, exchanges: [
+      { exchange: 'binance', status: 'reachable', httpStatus: 200, latencyMs: 90, checkedAt: '2026-12-03T12:04:10.000Z', detail: 'HTTP 200', source: 'live', pauseRemainingS: 0, accountApi: { host: 'api.binance.com', paused: false, httpStatus: null, pauseRemainingS: 0, retryAfterS: null } },
+      { exchange: 'bybit', status: 'reachable', httpStatus: 200, latencyMs: 80, checkedAt: '2026-12-03T12:04:11.000Z', detail: 'HTTP 200' },
+      { exchange: 'okx', status: 'unreachable', httpStatus: null, latencyMs: 5000, checkedAt: '2026-12-03T12:04:12.000Z', detail: 'request failed or timed out' }] }))
     return route.fulfill(json({ error: 'not mocked' }, 404))
   })
   await page.route('**/health', (r) => r.fulfill(json({ status: 'ok' })))
   await page.route('**/ml/agents/council/stream', (r) => r.fulfill({ status: 200, contentType: 'text/event-stream',
     // the server's `scope` event: the symbol's fills from the recorded run's packet, the account's fills from the ledger counts
     body: `event: scope\ndata: ${JSON.stringify({ scope: { symbol: 'BTCUSDT', symbolFills: COUNCIL.tradeContext.trade_count, accountFills: (fx['demo-moderate'].ledger as { counts: { fills: number } }).counts.fills } })}\n\nevent: cited_values\ndata: ${JSON.stringify({ citedValues: CITED })}\n\nevent: complete\ndata: ${JSON.stringify({ ...COUNCIL, cached: true })}\n\n` }))
-  await page.route('**/ml/agents/council/budget**', (r) => r.fulfill(json({ remaining: 20, limit: 20 })))
+  await page.route('**/ml/agents/council/budget**', (r) => r.fulfill(json({ account: { unitsLeft: 27, deepLeft: 3, quickLeft: 27 }, day: { unitsLeft: 60, deepLeft: 6, quickLeft: 60 }, units: { deep: 9, quick: 1 },
+    used: { account: { unitsUsed: 11, unitsLimit: 27 }, day: { unitsUsed: 12, unitsLimit: 72 }, accountToday: { unitsUsed: 12 }, askUnits: 1 } })))
 }
 
 /** DOM checks: horizontal overflow, elements past the viewport, overlapping text boxes, axe serious/critical. */

@@ -64,6 +64,10 @@ describe('usedLines', () => {
       'One unit is a short review, 2 units an Ask question and 9 units a full review.',
     ])
   })
+  it('uses the singular for an Ask question that costs 1 unit (found in the release QA: it read "1 units")', () => {
+    expect(usedLines(200, { used: { account: null, day: null, accountToday: { unitsUsed: 3 }, askUnits: 1 }, units: { deep: 9, quick: 1 } })[1])
+      .toBe('One unit is a short review, 1 unit an Ask question and 9 units a full review.')
+  })
   it('prints a served zero as zero (the service counts every use) and nothing for an answer without counts', () => {
     expect(usedLines(200, { used: { account: null, day: null, accountToday: { unitsUsed: 0 }, askUnits: 2 }, units: { deep: 9, quick: 1 } })[0]).toBe('This account used 0 units today.')
     expect(usedLines(200, { account: block(5, 0, 5), day: null })).toEqual([])

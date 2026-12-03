@@ -65,7 +65,7 @@ async function main() {
   const b = await chromium.launch()
   const rows: unknown[] = []
   for (const ref of REFS.filter((r) => !only || only.includes(r.name))) {
-    for (const [vp, ctxOpts, phone] of [['1440', { viewport: { width: 1440, height: 900 } }, false], ['phone', (() => { const { defaultBrowserType: _d, ...d } = devices['Pixel 8']; return d })(), true]] as const) {
+    for (const [vp, ctxOpts, phone] of [['1440', { viewport: { width: 1440, height: 900 } }, false], ['phone', (() => { const d: Partial<(typeof devices)[string]> = { ...devices['Pixel 8'] }; delete d.defaultBrowserType; return d })(), true]] as const) {
       const ctx = await b.newContext({ ...ctxOpts, deviceScaleFactor: 1, locale: 'en-US' })
       const page = await ctx.newPage()
       const row: Record<string, unknown> = { name: ref.name, group: ref.group, url: ref.url, viewport: vp }

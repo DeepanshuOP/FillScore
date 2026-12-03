@@ -52,7 +52,7 @@ export function usedLines(status: number | null, body: unknown): string[] {
   if (day) lines.push(`All accounts used ${day.unitsUsed} of ${day.unitsLimit} units today.`)
   const k = b?.units
   if (k && isNat(k.deep) && isNat(k.quick) && isNat(u.askUnits)) {
-    lines.push(`One unit is a short review, ${u.askUnits} units an Ask question and ${k.deep} units a full review.`)
+    lines.push(`One unit is a short review, ${count(u.askUnits, 'unit')} an Ask question and ${count(k.deep, 'unit')} a full review.`)
   }
   return lines
 }
