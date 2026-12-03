@@ -448,7 +448,10 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
 export function DashboardSection({ view, initial }: { view: View; initial?: DemoInitial | null }) {
   return (
     <Suspense fallback={<div className="min-h-dvh bg-ui-surface" />}>
-      <DashboardContent view={view} initial={initial} />
+      {/* keyed by the account on screen (server features 2, step 2): a client-side move between the own account and a sample account is a
+          new page, never the old state under a new address. Without the key a signed-in account that opened the sample kept its own
+          (empty) state under the sample banner, and its figures and the sample's could meet on one screen. */}
+      <DashboardContent key={initial?.userId ?? 'own'} view={view} initial={initial} />
     </Suspense>
   );
 }

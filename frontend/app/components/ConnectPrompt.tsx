@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Plug } from 'lucide-react';
 import { EmptyState } from '../ui/EmptyState';
 import { buttonClass } from '../ui/buttonClass';
+import { sampleHref } from '../utils/navLinks';
 
 /** The one primary action of every "nothing measured yet" state of a signed-in account (PROPOSAL §4 rows 7 and 12). */
 export function ConnectAction() {
@@ -22,7 +23,7 @@ export default function ConnectPrompt() {
             <ConnectAction />
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-[14px]">
               <Link href="/app/check" className="inline-flex min-h-11 items-center text-ui-ink underline underline-offset-4">Trades in an exchange app you cannot connect? Check an exchange export</Link>
-              <Link href="/app?userId=demo-disciplined&sample=1" className="inline-flex min-h-11 items-center text-ui-ink underline underline-offset-4">View the sample audit</Link>
+              <Link href={sampleHref()} className="inline-flex min-h-11 items-center text-ui-ink underline underline-offset-4">View the sample audit</Link>
             </div>
           </div>
         }

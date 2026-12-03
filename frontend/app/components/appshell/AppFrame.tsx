@@ -221,7 +221,7 @@ function PageHeader() {
   const heading = header.title ?? (section ? SECTIONS.find((s) => s.id === section)!.label : 'FillScore')
   return (
     <>
-      <ProvenanceBanner dataSource={dataSource} sourceText={header.sourceText} />
+      <ProvenanceBanner dataSource={dataSource} sourceText={header.sourceText} sample={account.sample ? { backHref: viewHref(section ?? 'home', null, true) } : null} />
       <header className="fa-head" data-testid="app-page-header">
         <div className="min-w-0">
           {header.ownHeading ? <h1 className="sr-only">{heading}</h1> : <h1 className="page-title text-ui-ink" data-testid="page-title">{heading}</h1>}

@@ -8,6 +8,7 @@ import { apiBase } from '../lib/apiBase'
 import { Card } from '../ui/blocks'
 import { buttonClass } from '../ui/buttonClass'
 import { cn } from '../../lib/utils'
+import { sampleHref } from '../utils/navLinks'
 import { describeChecklist, type Checklist } from './onboardingView'
 
 const STATUS_WORDS = { done: 'Done', next: 'Next step', todo: 'Not done', optional: 'Optional' } as const
@@ -39,6 +40,10 @@ export function ChecklistCard({ view, footer }: { view: Checklist; footer?: Reac
         </ol>
       )}
       {footer}
+      <p className="border-t border-ui-rule pt-3 text-[14px] text-ui-graphite">
+        Every page can be opened on sample data first: a synthetic trader, real prices.{' '}
+        <Link href={sampleHref()} data-testid="show-sample" className="inline-flex items-center text-ui-ink underline underline-offset-4 pointer-coarse:min-h-11">Show sample data</Link>
+      </p>
     </Card>
   )
 }

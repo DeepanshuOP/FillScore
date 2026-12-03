@@ -1,5 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { navHref, venueComparisonNote, lookbackLabel } from './navLinks';
+import { navHref, venueComparisonNote, lookbackLabel, SAMPLE_DEMO_ID, sampleHref } from './navLinks';
+
+// server features 2, step 2: "Show sample data" opens the same pages on demo-moderate, with the explicit sample opt-in
+describe('sampleHref', () => {
+  it('opens Home on demo-moderate with sample=1', () => {
+    expect(SAMPLE_DEMO_ID).toBe('demo-moderate');
+    expect(sampleHref()).toBe('/app?userId=demo-moderate&sample=1');
+  });
+  it('keeps the page it is asked for', () => {
+    expect(sampleHref('/app/costs')).toBe('/app/costs?userId=demo-moderate&sample=1');
+  });
+});
 
 describe('navHref', () => {
   it('signed in, own data: no userId param', () => {

@@ -9,6 +9,14 @@ export function navHref(path: string, userId: string | undefined, signedIn: bool
   return signedIn ? `${path}?userId=${userId}&sample=1` : `${path}?userId=${userId}`;
 }
 
+/** The demo account that "Show sample data" opens (server features 2, step 2). */
+export const SAMPLE_DEMO_ID = 'demo-moderate';
+
+/** The sample data of a signed-in account: the same page on a demo account, with the explicit `sample=1` opt-in. */
+export function sampleHref(path = '/app'): string {
+  return navHref(path, SAMPLE_DEMO_ID, true);
+}
+
 /** Venue-comparison note under the single-exchange summary. */
 export function venueComparisonNote(signedIn: boolean, isSample: boolean): string {
   if (signedIn && !isSample) return 'Connect another exchange to compare venues.';

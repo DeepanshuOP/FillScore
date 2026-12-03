@@ -13,6 +13,8 @@ export interface Account {
   /** The demo account on screen, or null (the signed-in account's own data, or no account at all). */
   demoId: string | null
   signedIn: boolean
+  /** True for a signed-in account that opened the sample data (a demo account in the address with `sample=1`): its own data is not shown. */
+  sample: boolean
   /** 'demo' | 'real' | 'none': none = signed out with no demo account (only the broker-file check opens like that). */
   kind: 'demo' | 'real' | 'none'
   label: string
@@ -35,8 +37,8 @@ export function useAccount(): Account {
   const signedIn = !!accessToken
   if (mode === 'demo') {
     const demoId = [urlId].find(isAllowedDemoId) ?? 'demo-disciplined'     // demo mode means an allowed id in the address; `stored` is never a source
-    return { demoId, signedIn, kind: 'demo', label: accountLabel(demoId), dataSource: 'synthetic-demo', email: user?.email ?? null, logout }
+    return { demoId, signedIn, sample: signedIn, kind: 'demo', label: accountLabel(demoId), dataSource: 'synthetic-demo', email: user?.email ?? null, logout }
   }
-  if (mode === 'real') return { demoId: null, signedIn, kind: 'real', label: 'Your account', dataSource: 'real-user', email: user?.email ?? null, logout }
-  return { demoId: null, signedIn, kind: 'none', label: 'No account', dataSource: null, email: null, logout }
+  if (mode === 'real') return { demoId: null, signedIn, sample: false, kind: 'real', label: 'Your account', dataSource: 'real-user', email: user?.email ?? null, logout }
+  return { demoId: null, signedIn, sample: false, kind: 'none', label: 'No account', dataSource: null, email: null, logout }
 }

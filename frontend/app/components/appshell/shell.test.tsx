@@ -25,6 +25,21 @@ describe('ProvenanceBanner', () => {
     expect(renderToStaticMarkup(<ProvenanceBanner dataSource={null} sourceText="Your file, measured against Binance public trades" />)).toContain('Your file, measured against Binance public trades')
     expect(renderToStaticMarkup(<ProvenanceBanner dataSource={null} sourceText={null} />)).toBe('')
   })
+  // server features 2, step 2: a signed-in account that opened the sample data reads the sample sentence on every page, with the way back
+  it('the sample data of a signed-in account reads the sample sentence and links back to the own data', () => {
+    const html = renderToStaticMarkup(<ProvenanceBanner dataSource="synthetic-demo" sourceText={null} sample={{ backHref: '/app/costs' }} />)
+    expect(html).toContain('Sample data: synthetic trader, real prices. Your own data is not shown.')
+    expect(html).toContain('data-sample="true"')
+    expect(html).toContain('href="/app/costs"')
+    expect(html).toContain('Back to your data')
+    expect(html).not.toContain('Demo account')
+  })
+  it('a demo of a visitor without an account keeps the demo sentence and has no way back', () => {
+    const html = renderToStaticMarkup(<ProvenanceBanner dataSource="synthetic-demo" sourceText={null} />)
+    expect(html).toContain('Demo account')
+    expect(html).not.toContain('Back to your data')
+    expect(html).not.toContain('data-sample')
+  })
   it('is 14 px text on the banner token', () => {
     const html = renderToStaticMarkup(<ProvenanceBanner dataSource="synthetic-demo" sourceText={null} />)
     expect(html).toContain('text-[14px]')
