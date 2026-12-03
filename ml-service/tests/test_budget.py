@@ -137,6 +137,33 @@ def test_limits_come_from_the_environment_at_call_time(monkeypatch):
     assert budget.try_acquire("b").allowed
 
 
+def test_status_serves_the_units_used_and_the_limits_so_the_page_computes_nothing():
+    """Hand values (server features 2, step 4). Limits: 3 deep runs an hour per account = 27 units; 8 deep runs a day = 72 units.
+    Account a takes quick 1 + quick 1 + deep 9 = 11 units; account b takes quick 1.
+      a: window used 11, left 27 - 11 = 16, used today 11;  day: used 11 + 1 = 12, left 72 - 12 = 60, limit 72;  b: used today 1.
+    A UTC day later nothing is used today, and the day's block reads 0 used, 72 left."""
+    budget, clock = make(per_account_limit=3, per_account_window_s=3600, daily_limit=8)
+    for units in (1, 1, 9):
+        assert budget.try_acquire("a", units).allowed
+    assert budget.try_acquire("b", 1).allowed
+    s = budget.status("a")
+    assert s["used"]["account"] == {"unitsUsed": 11, "unitsLimit": 27} and s["account"]["unitsLeft"] == 16
+    assert s["used"]["day"] == {"unitsUsed": 12, "unitsLimit": 72} and s["day"]["unitsLeft"] == 60
+    assert s["used"]["accountToday"] == {"unitsUsed": 11}
+    assert budget.status("b")["used"]["accountToday"] == {"unitsUsed": 1}
+    assert s["units"] == {"deep": 9, "quick": 1} and s["used"]["askUnits"] == 2
+    clock.now += 86400
+    s2 = budget.status("a")
+    assert s2["used"]["accountToday"] == {"unitsUsed": 0} and s2["used"]["day"] == {"unitsUsed": 0, "unitsLimit": 72} and s2["day"]["unitsLeft"] == 72 and s2["used"]["account"]["unitsUsed"] == 0
+
+
+def test_a_refused_request_is_not_counted_as_used():
+    budget, _ = make(per_account_limit=1, per_account_window_s=3600, daily_limit=100)
+    assert budget.try_acquire("a", 9).allowed
+    assert not budget.try_acquire("a", 1).allowed          # the hour's 9 units are taken
+    assert budget.status("a")["used"]["accountToday"] == {"unitsUsed": 9}
+
+
 def test_defaults_match_the_free_tier_arithmetic(monkeypatch):
     monkeypatch.delenv("COUNCIL_DAILY_RUN_CAP", raising=False)
     monkeypatch.delenv("COUNCIL_ACCOUNT_RUNS_PER_HOUR", raising=False)

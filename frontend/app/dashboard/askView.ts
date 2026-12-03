@@ -19,7 +19,9 @@ export interface AskApi {
 }
 /** `byModel` is true when the sentence is the model's (it passed every check), false when code wrote it from the measured values.
  *  `byClaims` is true for an answer the model chose claims for and code wrote (ADR-0018): no model heading over it. */
-export interface AskView { error: string | null; answer: string | null; meta: string | null; values: string[]; note: string | null; byModel: boolean; byClaims: boolean }
+export interface AskView { error: string | null; answer: string | null; meta: string | null; values: string[]; note: string | null; byModel: boolean; byClaims: boolean;
+  /** True when the question was refused for the allowance: the page links to Settings > Usage, where the counts are. */
+  usageLink?: boolean }
 
 /** The one line over a claims answer: who chose what, who wrote the sentence. */
 export const CLAIMS_LINE = 'The model chose which measured values to state; code wrote the sentence and placed the figures.'
@@ -32,7 +34,7 @@ export function describeAsk(status: number, body: unknown): AskView {
   if (status === 401) return { error: 'Sign in to ask a question about your own executions.', ...none };
   if (status === 429 || status === 503) {
     const code = (body as { detail?: { code?: string } } | null)?.detail?.code;
-    return { error: councilErrorMessage(code), ...none };
+    return { error: councilErrorMessage(code), ...none, usageLink: code === 'DAILY_BUDGET_EXHAUSTED' || code === 'RATE_LIMIT_EXHAUSTED' };
   }
   if (status !== 200 || !body) return { error: 'The question could not be answered. Please try again.', ...none };
   const b = body as AskApi;

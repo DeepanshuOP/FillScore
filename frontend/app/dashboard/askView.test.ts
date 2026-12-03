@@ -56,6 +56,14 @@ describe('describeAsk', () => {
     expect(describeAsk(500, { detail: 'stack trace here' }).error).toBe('The question could not be answered. Please try again.');
     expect(describeAsk(401, null).error).toBe('Sign in to ask a question about your own executions.');
   });
+  // server features 2, step 4: a question refused for the allowance links to Settings > Usage, where the counts are; other errors do not
+  it('a refusal for the allowance carries the Usage link; other answers do not', () => {
+    expect(describeAsk(429, { detail: { code: 'DAILY_BUDGET_EXHAUSTED' } }).usageLink).toBe(true);
+    expect(describeAsk(429, { detail: { code: 'RATE_LIMIT_EXHAUSTED' } }).usageLink).toBe(true);
+    expect(describeAsk(500, { detail: 'x' }).usageLink).toBeFalsy();
+    expect(describeAsk(401, null).usageLink).toBeFalsy();
+    expect(describeAsk(503, { detail: { code: 'MODEL_UNAVAILABLE' } }).usageLink).toBeFalsy();
+  });
   it('the static copy has no advice, cause or call to action', () => {
     const bad = /\b(should|recommend\w*|consider|better to|ought|must|opportunit\w*|could (have|save)|saved|savings?|because|due to|caused by|worth)\b/i;
     for (const s of Object.values(ASK_COPY)) expect(s, s).not.toMatch(bad);

@@ -10,6 +10,7 @@ import { recordedAnswers, type RecordedAnswer, type RecordedDoc } from './askRec
 import { Fold } from '../ui/Fold'
 import { Card } from '../ui/blocks'
 import { viewHref } from '../components/shell/nav'
+import { USAGE_HREF } from '../settings/usageView'
 
 /**
  * "Ask FillScore", the app's Home (IA v4, step 3). Three states:
@@ -168,7 +169,12 @@ function LiveAsk({ mlBaseUrl, accessToken, scope }: { mlBaseUrl: string; accessT
       </div>
       <Chips items={LIVE_CHIPS} picked={null} disabled={busy} label="Suggested questions" onPick={(i) => { setQuestion(LIVE_CHIPS[i]); void send(LIVE_CHIPS[i]) }} />
       <p className="sr-only" role="status">{view?.answer ? `${view.answer}${view.note ? ` ${view.note}` : ''}` : ''}</p>
-      {view?.error ? <div data-testid="ask-error" className="max-w-[640px]"><Banner kind="refused" title={view.error} /></div> : null}
+      {view?.error ? (
+        <div data-testid="ask-error" className="flex max-w-[640px] flex-col gap-1">
+          <Banner kind="refused" title={view.error} />
+          {view.usageLink ? <Link href={USAGE_HREF} data-testid="ask-usage-link" className="inline-flex items-center text-[14px] text-ui-ink underline underline-offset-4 pointer-coarse:min-h-11">See what was used</Link> : null}
+        </div>
+      ) : null}
       <div className="max-w-[640px]" data-testid="ask-answer">
         {view?.answer && asked ? <Slip key={n} scope={scope} slip={{ question: asked, view, credit: null, recorded: false, label: null }} /> : null}
       </div>

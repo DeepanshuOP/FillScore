@@ -63,12 +63,14 @@ class RunBudget:
         self._account_hits: dict[str, deque[tuple[float, int]]] = {}   # (time, units)
         self._day_key = 0
         self._day_count = 0                                            # units
+        self._account_day: dict[str, int] = {}                         # units each account took on the current UTC day
 
     def reset(self) -> None:
         with self._lock:
             self._account_hits.clear()
             self._day_key = 0
             self._day_count = 0
+            self._account_day.clear()
 
     def _limits(self) -> tuple[int, int]:
         per_account = (
@@ -89,6 +91,7 @@ class RunBudget:
         if day_key != self._day_key:
             self._day_key = day_key
             self._day_count = 0
+            self._account_day.clear()
         hits = self._account_hits.setdefault(account_id, deque())
         while hits and hits[0][0] <= now - self._window_s:
             hits.popleft()
@@ -119,6 +122,7 @@ class RunBudget:
 
             hits.append((now, units))
             self._day_count += units
+            self._account_day[account_id] = self._account_day.get(account_id, 0) + units
             return BudgetDecision(True)
 
     def status(self, account_id: str) -> dict:
@@ -128,20 +132,29 @@ class RunBudget:
         now = self._clock()
         with self._lock:
             hits = self._roll(account_id, now)
-            acc_left = None if per_account <= 0 else max(0, per_account * DEEP_UNITS - sum(u for _, u in hits))
-            day_left = None if daily <= 0 else max(0, daily * DEEP_UNITS - self._day_count)
+            acc_used = sum(u for _, u in hits)
+            day_used = self._day_count
+            today = self._account_day.get(account_id, 0)
+            acc_left = None if per_account <= 0 else max(0, per_account * DEEP_UNITS - acc_used)
+            day_left = None if daily <= 0 else max(0, daily * DEEP_UNITS - day_used)
             retry = 0
             if acc_left == 0 and hits:
                 retry = max(1, int(hits[0][0] + self._window_s - now) + 1)
 
+        # the used counts and the limits are served so the page prints them and computes nothing (server features 2, step 4)
         def block(left, extra=None):
             if left is None:
                 return None
             return {"unitsLeft": left, "deepLeft": left // DEEP_UNITS, "quickLeft": left // QUICK_UNITS, **(extra or {})}
 
+        from agents.ask import ASK_UNITS
         lefts = [x for x in (acc_left, day_left) if x is not None]
         room = min(lefts) if lefts else None
-        return {"account": block(acc_left, {"retryAfterS": retry}), "day": block(day_left),
+        # `used` is a separate key so the shape of `account` and `day` stays as it was
+        used = {"account": None if per_account <= 0 else {"unitsUsed": acc_used, "unitsLimit": per_account * DEEP_UNITS},
+                "day": None if daily <= 0 else {"unitsUsed": day_used, "unitsLimit": daily * DEEP_UNITS},
+                "accountToday": {"unitsUsed": today}, "askUnits": ASK_UNITS}
+        return {"account": block(acc_left, {"retryAfterS": retry}), "day": block(day_left), "used": used,
                 "deepAvailable": room is None or room >= DEEP_UNITS, "quickAvailable": room is None or room >= QUICK_UNITS,
                 "units": {"deep": DEEP_UNITS, "quick": QUICK_UNITS}}
 

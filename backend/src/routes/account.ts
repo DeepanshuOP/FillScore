@@ -22,6 +22,7 @@ import { mlServiceSecret, requestMlDataDeletion } from '../services/measureTrigg
 import { isReauthenticated, RECENT_LOGIN_S as RECENT_LOGIN_SECONDS } from '../services/reauth';
 import { clearRefreshCookie } from './auth';
 import { onboardingState } from '../services/onboardingState';
+import { usageSummary } from '../services/usage';
 
 /**
  * F-13 account rights: a copy of the user's data, and account deletion.
@@ -55,6 +56,22 @@ accountRouter.get('/onboarding', stateLimiter, requireAuth, async (req: Request,
         return res.status(200).json(await onboardingState(req.userId!));
     } catch (error) {
         console.error('GET /account/onboarding error:', (error as Error)?.name);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+/** The server's counts of the account's own use: syncs, signed reports, API key calls and checked exports, today and this month (UTC). */
+accountRouter.get('/usage', stateLimiter, requireAuth, async (req: Request, res: Response) => {
+    try {
+        const now = new Date();
+        const u = await usageSummary(req.userId!, now);
+        const pick = (c: { today: number; month: number }) => ({ today: c.today, month: c.month });
+        return res.status(200).json({
+            asOf: now.toISOString(), month: now.toISOString().slice(0, 7),
+            syncs: pick(u.sync), signedReports: pick(u.signedReport), apiKeyCalls: pick(u.apiKeyCall), exportChecks: pick(u.exportCheck),
+        });
+    } catch (error) {
+        console.error('GET /account/usage error:', (error as Error)?.name);
         return res.status(500).json({ error: 'Internal server error' });
     }
 });

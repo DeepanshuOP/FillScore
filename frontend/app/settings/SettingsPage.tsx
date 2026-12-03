@@ -15,7 +15,8 @@ import { buttonClass } from '../ui/buttonClass';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Field } from '../ui/Field';
 import { Card } from '../ui/blocks';
-import { allowanceLines } from './usageView';
+import { allowanceLines, usedLines, usageRows } from './usageView';
+import { authFetch } from '../lib/authFetch';
 
 const ML_URL = process.env.NEXT_PUBLIC_ML_URL ?? 'http://localhost:8000';
 
@@ -67,6 +68,7 @@ export default function SettingsPage({ versions }: { versions?: { scoring: strin
   const [newKey, setNewKey] = useState<string | null>(null);   // shown once, in this tab only; never stored by the page
 
   const [allowance, setAllowance] = useState<{ status: number; body: unknown } | null>(null);
+  const [counts, setCounts] = useState<{ status: number; body: unknown } | null>(null);   // the server's counts of syncs, signed reports, API key calls, checked exports
 
   useEffect(() => {
     if (!isLoading && !user) router.push('/login');
@@ -90,7 +92,11 @@ export default function SettingsPage({ versions }: { versions?: { scoring: strin
     fetch(`${ML_URL}/ml/agents/council/budget`, { headers: { Authorization: `Bearer ${accessToken}` } })
       .then(async (r) => { const body = await r.json().catch(() => null); if (current) setAllowance({ status: r.status, body }); })
       .catch(() => { if (current) setAllowance({ status: 503, body: null }); });
+    authFetch(`${apiBase()}/account/usage`, {}, { accessToken, refreshAccessToken })
+      .then(async (r) => { const body = await r.json().catch(() => null); if (current) setCounts({ status: r.status, body }); })
+      .catch(() => { if (current) setCounts({ status: 503, body: null }); });
     return () => { current = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the counts are read when the section opens or the token changes, as the allowance is
   }, [user, accessToken, section]);
 
   const run = async (fn: () => Promise<void>) => {
@@ -147,6 +153,8 @@ export default function SettingsPage({ versions }: { versions?: { scoring: strin
   if (isLoading || !user) return null;
 
   const lines = section === 'usage' ? allowanceLines(allowance?.status ?? null, allowance?.body ?? null) : [];
+  const used = section === 'usage' ? usedLines(allowance?.status ?? null, allowance?.body ?? null) : [];
+  const usage = section === 'usage' ? usageRows(counts?.status ?? null, counts?.body ?? null) : null;
 
   return (
     <SettingsShell title="Settings" nav={nav} active={section}>
@@ -245,14 +253,37 @@ export default function SettingsPage({ versions }: { versions?: { scoring: strin
         )}
 
         {section === 'usage' && (
-          <Card id="settings-usage" title="Usage" sentence="What is left of the AI review allowance. Figures are read from the service."
-            info="A short review uses 1 unit of the allowance and a full review uses 9. The allowance is counted per account and per day, so a limit that is off is not listed.">
+          <>
+          <Card id="settings-usage" title="Ask and AI review" sentence="The allowance used and left. Figures are read from the service."
+            info="A short review uses 1 unit of the allowance, an Ask question 2 and a full review 9. The allowance is counted per account and per day, so a limit that is off is not listed.">
             {allowance === null ? <p className="text-[14px] text-ui-graphite">Loading the allowance.</p> : (
               <ul className="flex flex-col gap-1.5 text-[14px] text-ui-ink" data-testid="usage-lines">
-                {lines.map((l) => <li key={l}>{l}</li>)}
+                {[...used, ...lines].map((l) => <li key={l}>{l}</li>)}
               </ul>
             )}
           </Card>
+          <Card id="settings-usage-counts" title="Syncs, reports and calls" sentence={usage?.monthLabel ? `Counted by the server, today and in ${usage.monthLabel} (UTC).` : 'Counted by the server, today and this month (UTC).'}>
+            {counts === null ? <p className="text-[14px] text-ui-graphite">Loading the counts.</p> : usage?.unreadable ? (
+              <p className="text-[14px] text-ui-graphite" data-testid="usage-counts-unreadable">{usage.unreadable}</p>
+            ) : (
+              <>
+                <table className="w-full max-w-md text-[14px]" data-testid="usage-counts">
+                  <thead><tr className="text-left text-ui-graphite"><th scope="col" className="py-1 pr-4 font-normal">Count</th><th scope="col" className="py-1 pr-4 text-right font-normal">Today</th><th scope="col" className="py-1 text-right font-normal">This month</th></tr></thead>
+                  <tbody>
+                    {usage?.rows.map((r) => (
+                      <tr key={r.key} className="border-t border-ui-rule" data-row={r.key}>
+                        <th scope="row" className="py-1.5 pr-4 text-left font-normal text-ui-ink">{r.label}</th>
+                        <td className="py-1.5 pr-4 text-right tabular-nums text-ui-ink">{r.today}</td>
+                        <td className="py-1.5 text-right tabular-nums text-ui-ink">{r.month}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="text-[12px] text-ui-graphite">As of {usage?.asOf}. {usage?.note}</p>
+              </>
+            )}
+          </Card>
+          </>
         )}
 
         {section === 'data' && (
