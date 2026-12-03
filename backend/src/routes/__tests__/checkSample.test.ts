@@ -115,11 +115,31 @@ describe('the route', () => {
         expect(r.headers['retry-after']).toBe('30');
         expect(r.body).toEqual({ code: 'market_data_busy', message: 'The public market-data source asked for a pause.' });
     });
-    it('an unreachable ml-service is a 502 with a plain message and nothing else', async () => {
+    // Changed on purpose (live-site fixes, step 1, 2026-12-03): the code was 'sample_failed' for a service that did not answer (a cold start,
+    // a refused connection, a timeout) and for one that answered with an error alike, so the page could not tell them apart. An unanswered
+    // call is now 'sample_unreachable'; the check that nothing of the cause leaks (no error text, only code and message) is unchanged.
+    it('an unreachable ml-service is a 502 sample_unreachable with a plain message and nothing else', async () => {
         const fetchImpl = (async () => { throw new Error('ECONNREFUSED secret-detail'); }) as typeof fetch;
         const { app } = build({ fetchImpl });
         const r = await post(app, '203.0.113.7');
         expect(r.status).toBe(502);
-        expect(r.body).toEqual({ code: 'sample_failed', message: 'The sample file could not be checked.' });
+        expect(r.body).toEqual({ code: 'sample_unreachable', message: 'The check service did not answer.' });
+        expect(JSON.stringify(r.body)).not.toContain('secret-detail');
+    });
+    it('an ml-service that answers with an error is a 502 sample_failed, told apart from one that did not answer', async () => {
+        const fetchImpl = (async () => new Response(JSON.stringify({ detail: { code: 'internal', message: 'The sample file could not be checked.' } }),
+            { status: 500, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+        const { app } = build({ fetchImpl });
+        const r = await post(app, '203.0.113.7');
+        expect(r.status).toBe(502);
+        expect(r.body.code).toBe('internal');
+    });
+    it('a 429 from the ml-service is passed on with its own code and message, not rewritten', async () => {
+        const fetchImpl = (async () => new Response(JSON.stringify({ detail: { code: 'csv_check_busy', message: 'The service is busy with other checks. Try again in a minute.' } }),
+            { status: 429, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+        const { app } = build({ fetchImpl });
+        const r = await post(app, '203.0.113.7');
+        expect(r.status).toBe(429);
+        expect(r.body.code).toBe('csv_check_busy');
     });
 });

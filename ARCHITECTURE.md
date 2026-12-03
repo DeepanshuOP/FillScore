@@ -186,7 +186,7 @@ Generated from the app (`npm run docs:routes`).
 | GET | `/ml/agents/council/telemetry` | Token and latency summary |
 | POST | `/internal/measure` | Measurement v2 of the account's pending fills and orders (service token `typ: measure` from the backend only; ADR-0011) |
 | POST | `/internal/score-v2` | Score the account under the current Scoring v2 version and store it in `scores_v2` (same service token) |
-| POST | `/internal/csv-sample` | Check the committed sample broker file (`csv_import/sample/kraken_sample.csv`) with the same check and market-data gate as `/ml/csv/check`; service token for the account label `sample-file` only; the backend's `POST /api/check/sample` calls it after its limits |
+| POST | `/internal/csv-sample` | Check the committed sample broker file (`csv_import/sample/kraken_sample.csv`) with the same check as `/ml/csv/check` but reading recorded public trades (`csv_import/sample/public_trades.json`): no exchange call, so the market-data gate and a pause do not apply; service token for the account label `sample-file` only; the backend's `POST /api/check/sample` calls it after its limits |
 | POST | `/internal/verify-v2` | Recompute the stored v2 score's integrity hash from its stored inputs and the version file (same service token) |
 | POST | `/ml/csv/check` | Check a broker file (`kraken` or `mapped`): each fill against the public price at its second. Signed-in accounts only (demo ids refused); 200,000 characters, 200 fills, 6 checks an hour and 20 a day per account, one at a time per account, 2 at once in the service; nothing stored; a 418 or 429 from the market-data source pauses all checks |
 

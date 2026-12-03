@@ -11,8 +11,8 @@ import { callMlInternal, mlServiceSecret } from '../services/measureTrigger';
  * Limits, through express-rate-limit like the other routes: 3 requests an hour per client IP, then 200 a day overall. The IP limit runs
  * first, so a refused IP does not use up the overall count. The client IP is `req.ip`, which depends on the app's trust-proxy setting
  * (`TRUST_PROXY_HOPS=2` on Render behind Vercel, `resolveTrustProxyHops`): with the right hop count a client cannot start a new count by
- * writing its own X-Forwarded-For. The ml-service's own gate (2 checks at once, a pause after a 418 or 429 from the market-data source)
- * and its single fixed Binance host apply to the market-data calls this makes; this process makes no exchange call of its own.
+ * writing its own X-Forwarded-For. The sample reads recorded public trades (`ml-service/csv_import/sample/public_trades.json`), so
+ * neither this process nor the ml-service makes an exchange call for it, and the ml-service's market-data gate and pauses do not apply.
  */
 export const SAMPLE_PER_IP_PER_HOUR = 3;
 export const SAMPLE_PER_DAY = 200;
@@ -63,8 +63,8 @@ export function createCheckSampleRouter(opts: CheckSampleOptions = {}): Router {
             return res.status(r.status === 429 || r.status === 503 ? r.status : 502).json({
                 code: d?.code ?? 'sample_failed', message: d?.message ?? 'The sample file could not be checked.',
             });
-        } catch {   // nothing about the cause is returned or logged
-            return res.status(502).json({ code: 'sample_failed', message: 'The sample file could not be checked.' });
+        } catch {   // no answer at all (a cold start, a refused connection, the 90 s timeout); nothing about the cause is returned or logged
+            return res.status(502).json({ code: 'sample_unreachable', message: 'The check service did not answer.' });
         }
     });
     return router;

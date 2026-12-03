@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { describeCsvCheck, describeSampleCheck, plainReason, SAMPLE_LABEL, buildCsvRequest, fileIsTooLarge, CSV_COPY, type CsvCheckApi } from './csvCheckView';
+import { describeCsvCheck, describeSampleCheck, parseRetryAfter, plainReason, SAMPLE_LABEL, buildCsvRequest, fileIsTooLarge, CSV_COPY, type CsvCheckApi } from './csvCheckView';
 import { findAdviceTerms } from '../../../backend/src/constants/adviceTerms';
 
 /**
@@ -190,5 +190,57 @@ describe('describeSampleCheck', () => {
     expect(describeSampleCheck(503, { code: 'sample_unavailable' }).error).toBe('The sample file cannot be checked right now.');
     expect(describeSampleCheck(502, { code: 'sample_failed' }).error).toBe('The sample file could not be checked. Please try again.');
     expect(describeSampleCheck(0, null).error).toBe('The sample file could not be checked. Please try again.');
+  });
+});
+
+// Live-site fixes, step 1 (2026-12-03): the sample answered "The service is busy with other checks" for every 429 that was not one of its two
+// limits, and for nothing else's words. Each real cause now has its own sentence; "busy" is said only when the service's own gate is full.
+describe('each cause of a refused check in its own words', () => {
+  const sample = (status: number, body: unknown, retry?: number) => describeSampleCheck(status, body, retry).error;
+
+  it('"busy" is said only for the service\'s own full gate (csv_check_busy)', () => {
+    expect(sample(429, { code: 'csv_check_busy' })).toBe('The service is busy with other checks. Try again in a minute.');
+  });
+  it('the backend\'s general limit (RATE_LIMIT) says an address reached its limit, with the served wait', () => {
+    // 540 s = 9 min exactly: ceil(540 / 60) = 9
+    expect(sample(429, { error: 'Too many requests', code: 'RATE_LIMIT' }, 540))
+      .toBe('The server limits how many requests one network address can send in 15 minutes, and this address reached it. Try again in about 9 min.');
+    expect(sample(429, { error: 'Too many requests', code: 'RATE_LIMIT' }))
+      .toBe('The server limits how many requests one network address can send in 15 minutes, and this address reached it. Try again in a few minutes.');
+  });
+  it('a 429 with no known cause says so, and is never called busy', () => {
+    const want = 'The server answered "too many requests" (429) without saying why. Try again in a few minutes.';
+    expect(sample(429, null)).toBe(want);
+    expect(sample(429, { code: 'something_new' })).toBe(want);
+    expect(sample(429, '<html>Too Many Requests</html>')).toBe(want);
+  });
+  it('an exchange pause says the exchange paused our requests and when it ends (rounded up to whole minutes; seconds under a minute)', () => {
+    // 240 s = 4 min; 61 s -> ceil(61/60) = 2 min; 45 s stays seconds
+    expect(sample(503, { code: 'market_data_busy' }, 240)).toBe('The exchange paused our requests for public prices. The pause ends in about 4 min.');
+    expect(sample(503, { code: 'market_data_busy' }, 61)).toBe('The exchange paused our requests for public prices. The pause ends in about 2 min.');
+    expect(sample(503, { code: 'market_data_busy' }, 45)).toBe('The exchange paused our requests for public prices. The pause ends in 45 s.');
+    expect(sample(503, { code: 'market_data_busy' })).toBe('The public market-data source asked for a pause. Try again in a few minutes.');   // no served end: the old sentence
+  });
+  it('a service that did not answer (a start-up or a timeout) is not "busy" and not a generic failure', () => {
+    expect(sample(502, { code: 'sample_unreachable' })).toBe('The check service did not answer. It may be starting up; try again in a minute.');
+    expect(sample(502, { code: 'sample_failed' })).toBe('The sample file could not be checked. Please try again.');   // it answered with an error: unchanged
+  });
+  it('no sentence but the full gate\'s contains "busy"', () => {
+    const others = [sample(429, { code: 'RATE_LIMIT' }, 60), sample(429, null), sample(503, { code: 'market_data_busy' }, 240), sample(502, { code: 'sample_unreachable' }),
+      sample(429, { code: 'SAMPLE_IP_LIMIT' }), sample(429, { code: 'SAMPLE_DAY_LIMIT' }), sample(503, { code: 'sample_unavailable' })];
+    for (const m of others) expect(m).not.toMatch(/busy/i);
+  });
+  it('a user\'s own file reads the same pause and the same general limit', () => {
+    expect(describeCsvCheck(503, { detail: { code: 'market_data_busy' } }, 240).error).toBe('The exchange paused our requests for public prices. The pause ends in about 4 min.');
+    expect(describeCsvCheck(429, { error: 'Too many requests', code: 'RATE_LIMIT' }, 120).error)
+      .toBe('The server limits how many requests one network address can send in 15 minutes, and this address reached it. Try again in about 2 min.');
+  });
+  it('parseRetryAfter reads whole seconds only (a date, zero, a negative or nothing is no served end)', () => {
+    expect(parseRetryAfter('240')).toBe(240);
+    expect(parseRetryAfter(null)).toBeUndefined();
+    expect(parseRetryAfter('')).toBeUndefined();
+    expect(parseRetryAfter('0')).toBeUndefined();
+    expect(parseRetryAfter('-5')).toBeUndefined();
+    expect(parseRetryAfter('Wed, 21 Oct 2026 07:28:00 GMT')).toBeUndefined();
   });
 });

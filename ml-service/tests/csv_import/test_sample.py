@@ -91,8 +91,107 @@ def test_a_user_token_is_not_a_service_token():
     assert client.post("/internal/csv-sample", json={"accountId": "sample-file"}, headers={"Authorization": f"Bearer {t}"}).status_code == 401
 
 
-def test_a_pause_from_the_market_data_source_is_honoured_before_any_fetch():
+def test_a_pause_from_the_market_data_source_does_not_touch_the_sample():
+    # Changed on purpose (live-site fixes, step 1, 2026-12-03). It used to assert 503 market_data_busy: the sample fetched public trades from the
+    # exchange, so a pause on our requests stopped it. The sample now reads a recorded fixture and makes no exchange call, so a pause (which
+    # protects the exchange from our requests) has nothing to protect here and must not refuse it; a user's own file still honours the pause.
     from csv_import import gate
     gate.set_cooldown(30)
     r = client.post("/internal/csv-sample", json={"accountId": "sample-file"}, headers=_service_headers())
-    assert r.status_code == 503 and r.json()["detail"]["code"] == "market_data_busy" and "Retry-After" in r.headers
+    assert r.status_code == 200 and r.json()["summary"]["measured"] == 24
+
+
+# ---- the recorded public trades (live-site fixes, step 1, 2026-12-03) -----------------------------------------------------------------
+
+def _no_exchange(monkeypatch):
+    """Every way this process could reach the exchange raises: a test that passes under it made no exchange call."""
+    import requests
+    import measure.data.rest as rest
+
+    def boom(*a, **k):
+        raise AssertionError("an exchange call was made")
+    monkeypatch.setattr(requests, "get", boom)
+    monkeypatch.setattr(requests.Session, "request", boom)
+    monkeypatch.setattr(rest, "http_get_json", boom)
+
+
+def test_the_sample_check_makes_no_exchange_call(monkeypatch):
+    _no_exchange(monkeypatch)
+    r = sample.run_sample()                                   # no source given: the recorded public trades
+    assert r["summary"]["fills"] == 24 and r["summary"]["measured"] == 24 and r["summary"]["unmeasured"] == 0
+    assert r["sample"]["label"] == "Sample file: synthetic fills, real prices"
+
+
+def test_the_internal_route_reads_no_exchange_even_while_the_gate_is_full_or_paused(monkeypatch):
+    from csv_import import gate
+    _no_exchange(monkeypatch)
+    import measure.service as svc
+    monkeypatch.setattr(svc, "rest_source", lambda *a: (_ for _ in ()).throw(AssertionError("rest_source used")))
+    assert gate.try_enter() and gate.try_enter()               # both slots taken: the gate is full
+    gate.set_cooldown(30)
+    r = client.post("/internal/csv-sample", json={"accountId": "sample-file"}, headers=_service_headers())
+    assert r.status_code == 200 and r.json()["summary"]["measured"] == 24
+
+
+def _fixture():
+    import json
+    return json.loads(sample.FIXTURE_PATH.read_text(encoding="utf-8"))
+
+
+def test_the_fixture_holds_exactly_the_windows_the_check_plans():
+    # 24 fills x a 5 000 ms look-back (MAX_QUOTE_AGE_MS), merged by plan_windows: the fixture's keys are the planned keys, nothing more.
+    from csv_import.kraken import reference_symbol
+    from measure.benchmarks import MAX_QUOTE_AGE_MS
+    from measure.service import Need, plan_windows
+    needs = [Need(reference_symbol(f.base, f.quote)[0], f.ts_ms - MAX_QUOTE_AGE_MS, f.ts_ms, i) for i, f in enumerate(parse_trades(sample.sample_csv()).fills)]
+    planned = [(b.symbol, b.start_ms, b.end_ms) for b in plan_windows(needs)]
+    assert [(w["symbol"], w["start_ms"], w["end_ms"]) for w in _fixture()["windows"]] == planned
+    assert len(planned) == 24 and all(e - s == 5000 for _, s, e in planned)    # no two sample fills are within 5 s of each other
+
+
+def test_each_window_row_set_matches_its_recorded_hash_and_has_consecutive_ids():
+    from measure.data import rest
+    for w in _fixture()["windows"]:
+        canon = [{"a": a, "p": p, "q": q, "T": t, "m": m} for a, p, q, t, m in w["rows"]]
+        assert rest.rows_sha256(canon) == w["sha256"]
+        assert all(cur["a"] == prev["a"] + 1 for prev, cur in zip(canon, canon[1:]))
+        assert all(w["start_ms"] <= r["T"] <= w["end_ms"] for r in canon)        # the endpoint's inclusive time bounds
+        assert all(isinstance(r["p"], str) and isinstance(r["q"], str) for r in canon)   # as returned, not re-formatted
+
+
+def test_the_fixture_source_gives_what_the_rest_source_gives_for_the_same_rows():
+    # The REST source is rest.fetch_window over the endpoint's pages. Replaying the recorded page of each window through that same function
+    # must give the window the fixture source gives: same ids, prices, quantities, times, sides, hash and request weight.
+    from measure.data import rest
+    import numpy as np
+    src = sample.fixture_source()
+    for w in _fixture()["windows"]:
+        page = [{"a": a, "p": p, "q": q, "T": t, "m": m} for a, p, q, t, m in w["rows"]]
+        want = rest.fetch_window(w["symbol"], w["start_ms"], w["end_ms"], get_json=lambda params, page=page: page)
+        got = src(w["symbol"], w["start_ms"], w["end_ms"])
+        assert len(got) == len(want) and len(got) > 0
+        for name in ("agg_id", "price", "qty", "ts_ms", "is_buyer_maker"):
+            assert np.array_equal(getattr(got, name), getattr(want, name))
+        assert [r.to_dict() for r in got.refs] == [r.to_dict() for r in want.refs] and got.request_weight == want.request_weight
+
+
+def test_the_fixture_source_never_answers_a_window_it_does_not_hold():
+    src = sample.fixture_source()
+    with pytest.raises(KeyError):
+        src("BTCUSDT", 1, 5001)             # an unknown window is an error, never an empty window read as "no trades"
+
+
+@pytest.mark.integration
+def test_the_fixture_equals_the_rest_answer_it_was_cut_from():
+    """Needs the network: run by hand once (`pytest -m integration tests/csv_import/test_sample.py`); the result is recorded in docs/research/LOG.md.
+    Every window is fetched again from the public endpoint and its rows must equal the stored rows (finished history does not change)."""
+    from measure.data import rest
+    for w in _fixture()["windows"]:
+        pages = []
+
+        def get(params):
+            pages.append(rest.http_get_json(params))
+            return pages[-1]
+        rest.fetch_window(w["symbol"], w["start_ms"], w["end_ms"], get_json=get)
+        rows = list(pages[0]) + [r for p in pages[1:] for r in p if r["T"] <= w["end_ms"]]
+        assert [[r["a"], r["p"], r["q"], r["T"], bool(r["m"])] for r in rows] == w["rows"]

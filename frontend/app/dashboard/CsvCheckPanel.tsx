@@ -12,7 +12,7 @@ import { Disclosure } from '../ui/Disclosure';
 import { DataTable, type Column } from '../ui/DataTable';
 import { ValueState } from '../ui/ValueState';
 import { apiBase } from '../lib/apiBase';
-import { CSV_COPY, SAMPLE_HINT, buildCsvRequest, describeCsvCheck, describeSampleCheck, fileIsTooLarge, type CsvCheckView, type CsvRow, type MappingInputs } from './csvCheckView';
+import { CSV_COPY, SAMPLE_HINT, buildCsvRequest, describeCsvCheck, describeSampleCheck, fileIsTooLarge, parseRetryAfter, type CsvCheckView, type CsvRow, type MappingInputs } from './csvCheckView';
 
 interface Props { mlBaseUrl: string; accessToken: string | null | undefined; refreshAccessToken: () => Promise<string | null> }
 
@@ -69,7 +69,7 @@ export default function CsvCheckPanel({ mlBaseUrl, accessToken, refreshAccessTok
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(buildCsvRequest(format, text, mapping)),
       }, { accessToken: accessToken ?? null, refreshAccessToken });
-      setView(describeCsvCheck(res.status, await res.json().catch(() => null)));
+      setView(describeCsvCheck(res.status, await res.json().catch(() => null), parseRetryAfter(res.headers.get('Retry-After'))));
     } catch {
       setView(describeCsvCheck(0, null));
     } finally {
@@ -84,7 +84,7 @@ export default function CsvCheckPanel({ mlBaseUrl, accessToken, refreshAccessTok
     setView(null);
     try {
       const res = await fetch(`${apiBase()}/check/sample`, { method: 'POST' });
-      setView(describeSampleCheck(res.status, await res.json().catch(() => null)));
+      setView(describeSampleCheck(res.status, await res.json().catch(() => null), parseRetryAfter(res.headers.get('Retry-After'))));
     } catch {
       setView(describeSampleCheck(0, null));
     } finally {

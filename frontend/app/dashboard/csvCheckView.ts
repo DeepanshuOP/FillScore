@@ -43,16 +43,41 @@ const when = (ms: number): string => `${new Date(ms).toISOString().slice(0, 19).
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const empty = { headline: null, lines: [], tiles: [], rows: [], unmeasured: [], skipped: [], provenance: null, assumptions: [], sampleLabel: null };
 
-export function describeCsvCheck(status: number, body: unknown): CsvCheckView {
+/** The `Retry-After` header as whole seconds, or undefined (absent, zero, negative, or an HTTP date: no served end is claimed). */
+export function parseRetryAfter(value: string | null | undefined): number | undefined {
+  if (!value || !/^\d+$/.test(value.trim())) return undefined;
+  const s = Number(value.trim());
+  return s > 0 ? s : undefined;
+}
+
+/** A served wait in words: under a minute in seconds, else rounded up to whole minutes (the served seconds are only rounded, never invented). */
+const waitWords = (s: number): string => (s < 60 ? `in ${s} s` : `in about ${Math.ceil(s / 60)} min`);
+
+/** The exchange's pause on our requests (a 418 or 429 from the public market-data source), with its end when the service served one. */
+function pauseMessage(retryAfterS?: number): string {
+  return retryAfterS === undefined
+    ? 'The public market-data source asked for a pause. Try again in a few minutes.'
+    : `The exchange paused our requests for public prices. The pause ends ${waitWords(retryAfterS)}.`;
+}
+
+/** The backend's general per-address limit (code RATE_LIMIT, 600 requests in 15 minutes): its own cause, not the service being busy. */
+function addressLimitMessage(retryAfterS?: number): string {
+  return 'The server limits how many requests one network address can send in 15 minutes, and this address reached it. '
+    + (retryAfterS === undefined ? 'Try again in a few minutes.' : `Try again ${waitWords(retryAfterS)}.`);
+}
+const topCode = (body: unknown): string | undefined => (body && typeof body === 'object' ? (body as { code?: string }).code : undefined);
+
+export function describeCsvCheck(status: number, body: unknown, retryAfterS?: number): CsvCheckView {
   const err = (error: string): CsvCheckView => ({ error, ...empty });
   if (status === 401) return err('Sign in to check a file.');
   if (status === 403) return err('Sample accounts cannot check a file. Sign in with your own account.');
   if (status === 429) {
+    if (topCode(body) === 'RATE_LIMIT') return err(addressLimitMessage(retryAfterS));
     const code = (body as { detail?: { code?: string } } | null)?.detail?.code;
     if (code === 'csv_check_busy') return err('A check is already running, or the service is busy with other checks. Wait a minute, then try again.');
     return err('At most 6 checks an hour and 20 a day. Try again later.');
   }
-  if (status === 503) return err('The public market-data source asked for a pause. Try again in a few minutes.');
+  if (status === 503) return err(pauseMessage(retryAfterS));
   if (status === 413) return err('The file is too large. Split it by date and check each part.');
   if (status === 400) {
     const d = (body as { detail?: { code?: string; message?: string } } | null)?.detail;
@@ -118,14 +143,18 @@ export const SAMPLE_LABEL = 'Sample file: synthetic fills, real prices';
  * The answer of POST /api/check/sample: the check's result plus a `sample` marker, or `{ code, message }`. A result without the marker is
  * not shown as a sample (and not at all: the page only calls this route for the sample). Limits and pauses read in fixed sentences.
  */
-export function describeSampleCheck(status: number, body: unknown): CsvCheckView {
+export function describeSampleCheck(status: number, body: unknown, retryAfterS?: number): CsvCheckView {
   const err = (error: string): CsvCheckView => ({ error, ...empty });
-  const code = (body as { code?: string } | null)?.code;
+  const code = topCode(body);
   if (status === 429 && code === 'SAMPLE_IP_LIMIT') return err('The sample file can be checked 3 times an hour. Try again later.');
   if (status === 429 && code === 'SAMPLE_DAY_LIMIT') return err('The sample file has been checked as often as it can be today. Try again tomorrow.');
-  if (status === 429) return err('The service is busy with other checks. Try again in a minute.');
-  if (status === 503 && code === 'market_data_busy') return err('The public market-data source asked for a pause. Try again in a few minutes.');
+  // "busy" is said only when the service's own gate says so; every other 429 has its own sentence (live-site fixes, step 1, 2026-12-03)
+  if (status === 429 && code === 'csv_check_busy') return err('The service is busy with other checks. Try again in a minute.');
+  if (status === 429 && code === 'RATE_LIMIT') return err(addressLimitMessage(retryAfterS));
+  if (status === 429) return err('The server answered "too many requests" (429) without saying why. Try again in a few minutes.');
+  if (status === 503 && code === 'market_data_busy') return err(pauseMessage(retryAfterS));
   if (status === 503) return err('The sample file cannot be checked right now.');
+  if (status === 502 && code === 'sample_unreachable') return err('The check service did not answer. It may be starting up; try again in a minute.');
   if (status !== 200 || !body || !(body as { sample?: unknown }).sample) return err('The sample file could not be checked. Please try again.');
   const v = describeCsvCheck(200, body);
   // the sample's fees are made up with the file (0.1% of cost): "stated in the file" would read as an exchange's statement
