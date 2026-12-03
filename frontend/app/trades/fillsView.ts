@@ -74,7 +74,7 @@ export function notComputedLine(hidden: HiddenMeasures, v1Computed: boolean | un
  */
 export function fillsColumns(hidden: HiddenMeasures, publishedRate = true): string[] {
   return [
-    'Time (UTC)', 'Symbol', 'Side', 'Price', 'Size', 'Notional', publishedRate ? 'Fee (published rate)' : 'Fee',
+    'Time (UTC)', 'Symbol', 'Side', 'Price', 'Size', 'Notional', publishedRate ? 'Fee (published rate)' : 'Fee', AGAINST_PUBLIC_LABEL,
     ...(hidden.slippage ? [] : ['Slippage']), 'Maker or taker', ...(hidden.score ? [] : ['Score']), ...(hidden.grade ? [] : ['Grade']),
   ]
 }
@@ -89,7 +89,55 @@ export function shareLabel(r: number | null | undefined): string {
   return `${Math.round(p)}%`
 }
 
-export interface FillTile { id: 'fills' | 'maker' | 'notional' | 'fees'; label: string; value: string; sub: string }
+export const AGAINST_PUBLIC_LABEL = 'Against public trades'
+/** The header's tooltip: the rule, as the server's measurement applies it (ml-service/measure/fill_vs_public.py, method fill-vs-public/1). */
+export const AGAINST_PUBLIC_RULE =
+  'The fill price against the middle of the public trades just before it: the mean of the last buyer-initiated and the last seller-initiated trade, each no older than 5 seconds (a trade at the same millisecond is not used). A fill with no trade on one side in that time has no value.'
+
+/** What the server serves per fill (`fillVsPublic`): bps signed, positive = the fill was worse than the mid. */
+export interface FillVsPublicServed { bps: number | null; side: 'buy' | 'sell'; reason: string | null; methodVersion: string | null }
+export interface AgainstPublic { kind: 'value' | 'insufficient'; text: string; title: string | null }
+
+/**
+ * The cell's words from the served value: a buy "paid 4.0 bps above the mid", a sell "received 1.2 bps above the mid", past tense, no colour and
+ * no judgement. The direction is where the fill price sat against the mid (a buy with a positive value paid above it; a sell with a positive
+ * value received below it). The exact served value is in the title. A value that rounds to 0.0 reads "at the mid". No value: "insufficient
+ * data" with the served reason, never 0.
+ */
+export function againstPublicCell(v: FillVsPublicServed | null | undefined): AgainstPublic {
+  if (!v || typeof v !== 'object') return { kind: 'insufficient', text: 'insufficient data: no value was served', title: null }
+  if (v.bps === null || v.bps === undefined) return { kind: 'insufficient', text: `insufficient data: ${v.reason || 'no reason was served'}`, title: null }
+  if (!isNum(v.bps)) return { kind: 'insufficient', text: 'insufficient data: the served value is not a number', title: null }
+  const buy = v.side !== 'sell'
+  const verb = buy ? 'paid' : 'received'
+  const abs = Math.abs(v.bps)
+  const above = buy === (v.bps > 0)
+  const title = v.bps === 0 ? 'Exactly at the mid' : `Exactly ${abs.toFixed(4)} bps ${above ? 'above' : 'below'} the mid`
+  const shown = abs.toFixed(1)
+  return { kind: 'value', text: shown === '0.0' ? `${verb} at the mid` : `${verb} ${shown} bps ${above ? 'above' : 'below'} the mid`, title }
+}
+
+export interface FillsCoverage { fills: number; covered: number }
+const validCoverage = (c: FillsCoverage | null | undefined): c is FillsCoverage =>
+  !!c && Number.isInteger(c.fills) && Number.isInteger(c.covered) && c.fills >= 0 && c.covered >= 0 && c.covered <= c.fills
+const n0 = (n: number) => n.toLocaleString('en-US')
+
+/** "503 of 607 fills had public trades on both sides within 5 s", from the served counts; null when nothing valid was served or there are no fills. */
+export function coverageSentence(c: FillsCoverage | null | undefined): string | null {
+  if (!validCoverage(c) || c.fills === 0) return null
+  return `${n0(c.covered)} of ${n0(c.fills)} ${c.fills === 1 ? 'fill had' : 'fills had'} public trades on both sides within 5 s`
+}
+
+/** The coverage card: the served counts as they are (no share is computed here). */
+export function fillsCoverageTile(c: FillsCoverage | null | undefined): FillTile {
+  const label = 'Public-trade coverage'
+  if (c === null || c === undefined) return { id: 'coverage', label, value: 'insufficient data', sub: 'the server sent no coverage' }
+  if (!validCoverage(c)) return { id: 'coverage', label, value: 'insufficient data', sub: 'the served count is inconsistent' }
+  if (c.fills === 0) return { id: 'coverage', label, value: 'insufficient data', sub: 'no fills in this period' }
+  return { id: 'coverage', label, value: `${n0(c.covered)} of ${n0(c.fills)}`, sub: `${c.fills === 1 ? 'fill had' : 'fills had'} public trades on both sides within 5 s` }
+}
+
+export interface FillTile { id: 'fills' | 'maker' | 'notional' | 'fees' | 'coverage'; label: string; value: string; sub: string }
 interface ScoreBody { current?: { fills: number; orders: number; notionalUsd: number | null; makerRatio: number | null }; totalTrades?: number; totalNotional?: number; breakdown?: { makerRatio?: number } }
 
 /**
@@ -121,7 +169,7 @@ export function fillsTiles(audit: ScoreBody | null, ordersBody: unknown, demo: b
 export function fillsPendingTiles(demo: boolean): Array<Pick<FillTile, 'id' | 'label'>> {
   return [
     { id: 'fills', label: 'Fills' }, { id: 'maker', label: 'Maker share' }, { id: 'notional', label: 'Notional' },
-    { id: 'fees', label: demo ? 'Fees (published rate)' : 'Fees' },
+    { id: 'fees', label: demo ? 'Fees (published rate)' : 'Fees' }, { id: 'coverage', label: 'Public-trade coverage' },
   ]
 }
 

@@ -129,6 +129,23 @@ export async function storeDemoRunForCurrentData(
   })
 }
 
+/**
+ * Local e2e database only (withDb refuses any other URI). Adds one fill of demo-aggressive that the committed artifact
+ * (ml-service/demo_v2/out/demo-aggressive/fill_vs_public.json) holds a value for: BUY 313.9 BNBUSDT at 2024-01-01T02:14:44.253Z, +1.5931 bps
+ * (last buyer-initiated 313.9, last seller-initiated 313.8, mid 313.85; 0.05 / 313.85 x 10,000). Call after reshapeDemoAsRebuilt.
+ */
+export async function addArtifactFill(uri = process.env.MONGODB_URI): Promise<void> {
+  await withDb(uri, async (db) => {
+    const accountId = 'demo-aggressive'
+    await db.collection('trades').deleteMany({ accountId, tradeId: 'v2:syn-aggressive-BNBUSDT-209684:2' })
+    await db.collection('trades').insertOne({
+      accountId, userId: accountId, exchange: 'binance', symbol: 'BNBUSDT', side: 'BUY', orderType: 'MARKET', isMaker: false,
+      dataSource: 'synthetic-demo', quantity: 1.35, executionPrice: 313.9, notional: 423.765, fee: 0.42, feeAsset: 'USDT', feeUsd: 0.42,
+      tradeId: 'v2:syn-aggressive-BNBUSDT-209684:2', orderId: 'ord-aggressive-BNBUSDT-209684', executedAt: new Date('2024-01-01T02:14:44.253Z'),
+    })
+  })
+}
+
 /** Local e2e database only: copies one existing trade of the account under a new id (changes the packets), or removes the copy. */
 export async function setExtraTrade(accountId: string, present: boolean, uri = process.env.MONGODB_URI): Promise<void> {
   await withDb(uri, async (db) => {

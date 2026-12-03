@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FILLS_TITLE, PENDING_HIDDEN, feeCell, fillsColumns, fillsCountLine, fillsDescription, fillsPendingTiles, fillsTiles, hiddenMeasures, notComputedLine, pageRangeLine, priceCell, priceDecimalsBySymbol, roleWord, shareLabel, sideWord, sizeCell, type FillMeasures } from './fillsView'
+import { AGAINST_PUBLIC_RULE, FILLS_TITLE, PENDING_HIDDEN, againstPublicCell, coverageSentence, feeCell, fillsCoverageTile, fillsColumns, fillsCountLine, fillsDescription, fillsPendingTiles, fillsTiles, hiddenMeasures, notComputedLine, pageRangeLine, priceCell, priceDecimalsBySymbol, roleWord, shareLabel, sideWord, sizeCell, type FillMeasures } from './fillsView'
 
 // A2 (orders of 2026-11-23): the Fills page. A column whose every loaded row is not computed is hidden and one line says
 // which measures are not computed and why. A column with any computed value keeps its per-cell states.
@@ -55,12 +55,77 @@ describe('fillsColumns', () => {
   // title), the size is a column, the order's liquidity role reads "Maker or taker". The intent, time in UTC and the not-computed measure
   // columns left out for accounts without them, is kept.
   it('full table: time in UTC, symbol in full, the measure columns in their places', () => {
+    // 2026-12-03, step 5, changed deliberately: "Against public trades" follows the fee (PROPOSAL §4 row 2); it is never one of the left-out measures
     expect(fillsColumns({ slippage: false, score: false, grade: false })).toEqual(
-      ['Time (UTC)', 'Symbol', 'Side', 'Price', 'Size', 'Notional', 'Fee (published rate)', 'Slippage', 'Maker or taker', 'Score', 'Grade'])
+      ['Time (UTC)', 'Symbol', 'Side', 'Price', 'Size', 'Notional', 'Fee (published rate)', 'Against public trades', 'Slippage', 'Maker or taker', 'Score', 'Grade'])
   })
   it('demo data: the three measure columns are gone', () => {
     expect(fillsColumns({ slippage: true, score: true, grade: true }))
-      .toEqual(['Time (UTC)', 'Symbol', 'Side', 'Price', 'Size', 'Notional', 'Fee (published rate)', 'Maker or taker'])
+      .toEqual(['Time (UTC)', 'Symbol', 'Side', 'Price', 'Size', 'Notional', 'Fee (published rate)', 'Against public trades', 'Maker or taker'])
+  })
+})
+
+// Orders of 2026-12-03, step 5: "Against public trades". The server serves {bps, side, reason, methodVersion} (bps signed: positive = the
+// fill was worse than the mid). The cell only words it: a buy that paid above the mid, a sell that received below it, in plain past tense;
+// no colour, no good or bad. Hand values: buy +3.9976 bps -> "paid 4.0 bps above the mid"; buy -1.2 -> "paid 1.2 bps below the mid";
+// sell -1.2 -> "received 1.2 bps above the mid" (the sell got more than the mid); sell +3.9976 -> "received 4.0 bps below the mid".
+describe('againstPublicCell', () => {
+  const served = (bps: number | null, side: 'buy' | 'sell', reason: string | null = null) => ({ bps, side, reason, methodVersion: 'fill-vs-public/1' })
+  it('a buy paid above or below the mid', () => {
+    expect(againstPublicCell(served(3.9976, 'buy'))).toEqual({ kind: 'value', text: 'paid 4.0 bps above the mid', title: 'Exactly 3.9976 bps above the mid' })
+    expect(againstPublicCell(served(-1.2, 'buy')).text).toBe('paid 1.2 bps below the mid')
+  })
+  it('a sell received below or above the mid', () => {
+    expect(againstPublicCell(served(-1.2, 'sell')).text).toBe('received 1.2 bps above the mid')
+    expect(againstPublicCell(served(3.9976, 'sell')).text).toBe('received 4.0 bps below the mid')
+  })
+  it('at the mid (a value of 0, or one that rounds to 0.0) says so and is still a value, not "insufficient data"', () => {
+    expect(againstPublicCell(served(0, 'buy'))).toMatchObject({ kind: 'value', text: 'paid at the mid' })
+    expect(againstPublicCell(served(0, 'sell'))).toMatchObject({ kind: 'value', text: 'received at the mid' })
+    expect(againstPublicCell(served(-0.04, 'buy'))).toMatchObject({ kind: 'value', text: 'paid at the mid', title: 'Exactly 0.0400 bps below the mid' })
+  })
+  it('no value: "insufficient data" with the served reason, never 0', () => {
+    expect(againstPublicCell(served(null, 'sell', 'no public trade on one side within 5 s')))
+      .toEqual({ kind: 'insufficient', text: 'insufficient data: no public trade on one side within 5 s', title: null })
+    expect(againstPublicCell(served(null, 'buy', null)).text).toBe('insufficient data: no reason was served')
+  })
+  it('a value the server did not send or sent as a non-number is insufficient data', () => {
+    for (const v of [undefined, null, served(NaN, 'buy'), { bps: '3' as unknown as number, side: 'buy' as const, reason: null, methodVersion: null }]) {
+      expect(againstPublicCell(v as never)).toMatchObject({ kind: 'insufficient' })
+      expect(againstPublicCell(v as never).text).toMatch(/^insufficient data: /)
+    }
+  })
+  it('no arrow and no judging word in any text it makes', () => {
+    const all = [served(3.9976, 'buy'), served(-1.2, 'buy'), served(-1.2, 'sell'), served(3.9976, 'sell'), served(0, 'buy'), served(null, 'buy', 'r')].flatMap((s) => { const c = againstPublicCell(s); return [c.text, c.title ?? ''] })
+    expect(all.join(' ')).not.toMatch(/[↑↓▲▼]|better|worse|good|bad|saved|improv|cheap|cost you|lost/i)
+  })
+  it('the tooltip states the rule: both sides, 5 seconds, the same millisecond excluded, no value when a side is missing', () => {
+    expect(AGAINST_PUBLIC_RULE).toContain('last buyer-initiated and the last seller-initiated')
+    expect(AGAINST_PUBLIC_RULE).toContain('5 seconds')
+    expect(AGAINST_PUBLIC_RULE).toContain('same millisecond')
+    expect(AGAINST_PUBLIC_RULE).toContain('no value')
+  })
+})
+
+// The coverage card is the served count (`fillVsPublicCoverage`): 503 of 607 for demo-moderate (LOG §AN). The browser computes no share.
+describe('coverage card', () => {
+  it('reads the served count: "503 of 607" and the rest of the sentence', () => {
+    expect(fillsCoverageTile({ fills: 607, covered: 503 })).toEqual({ id: 'coverage', label: 'Public-trade coverage', value: '503 of 607', sub: 'fills had public trades on both sides within 5 s' })
+    expect(coverageSentence({ fills: 607, covered: 503 })).toBe('503 of 607 fills had public trades on both sides within 5 s')
+  })
+  it('one fill reads "fill"; thousands take a separator', () => {
+    expect(coverageSentence({ fills: 1, covered: 1 })).toBe('1 of 1 fill had public trades on both sides within 5 s')
+    expect(fillsCoverageTile({ fills: 12345, covered: 10001 }).value).toBe('10,001 of 12,345')
+  })
+  it('none covered is a finding ("0 of 40"), no fills or no served count is insufficient data', () => {
+    expect(fillsCoverageTile({ fills: 40, covered: 0 }).value).toBe('0 of 40')
+    expect(fillsCoverageTile({ fills: 0, covered: 0 })).toMatchObject({ value: 'insufficient data', sub: 'no fills in this period' })
+    expect(fillsCoverageTile(undefined)).toMatchObject({ value: 'insufficient data', sub: 'the server sent no coverage' })
+    expect(fillsCoverageTile({ fills: 5, covered: 9 } as never)).toMatchObject({ value: 'insufficient data' })   // inconsistent: never printed as a count
+    expect(coverageSentence(undefined)).toBeNull()
+  })
+  it('the pending card has its label and no figure', () => {
+    expect(fillsPendingTiles(true).map((t) => t.label)).toContain('Public-trade coverage')
   })
 })
 
@@ -147,11 +212,11 @@ describe('before the data has arrived', () => {
   })
   it('the measure columns stay out of the header until the rows are in (what the loaded data hides is not yet known)', () => {
     expect(PENDING_HIDDEN).toEqual({ slippage: true, score: true, grade: true })
-    expect(fillsColumns(PENDING_HIDDEN, true)).toEqual(['Time (UTC)', 'Symbol', 'Side', 'Price', 'Size', 'Notional', 'Fee (published rate)', 'Maker or taker'])
+    expect(fillsColumns(PENDING_HIDDEN, true)).toEqual(['Time (UTC)', 'Symbol', 'Side', 'Price', 'Size', 'Notional', 'Fee (published rate)', 'Against public trades', 'Maker or taker'])
   })
-  it('the four tiles are there with their labels and no figure or finding', () => {
-    expect(fillsPendingTiles(true).map((t) => t.label)).toEqual(['Fills', 'Maker share', 'Notional', 'Fees (published rate)'])
-    expect(fillsPendingTiles(false).map((t) => t.label)).toEqual(['Fills', 'Maker share', 'Notional', 'Fees'])
+  it('the five tiles are there with their labels and no figure or finding', () => {
+    expect(fillsPendingTiles(true).map((t) => t.label)).toEqual(['Fills', 'Maker share', 'Notional', 'Fees (published rate)', 'Public-trade coverage'])
+    expect(fillsPendingTiles(false).map((t) => t.label)).toEqual(['Fills', 'Maker share', 'Notional', 'Fees', 'Public-trade coverage'])
   })
   it('the page range reads from the first fill to the last of the page, and says nothing for an empty list', () => {
     // hand case: page 2 of 721 at 50 a page -> 51 to 100; the last page (15) -> 701 to 721

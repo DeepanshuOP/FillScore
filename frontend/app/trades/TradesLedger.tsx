@@ -10,7 +10,7 @@ import { formatUsd, formatSignedBps } from '../ui/format'
 import { useSearchParams } from 'next/navigation'
 import { AppPage } from '../components/appshell/shellContext'
 import { Button } from '../ui/Button'
-import { Card, Tile } from '../ui/blocks'
+import { Card, InfoTip, Tile } from '../ui/blocks'
 import { Fig } from '../ui/Fig'
 import { Segmented } from '../ui/Segmented'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -30,7 +30,7 @@ import { apiBase } from '../lib/apiBase';
 import { showCsvExport } from '../utils/csvExport';
 import { NOT_COMPUTED } from '../utils/notComputed';
 import { formatUtc } from '../dashboard/ordersTable';
-import { FILLS_TITLE, PENDING_HIDDEN, feeCell, fillsColumns, fillsDescription, fillsPendingTiles, fillsTiles, hiddenMeasures, notComputedLine, pageRangeLine, priceCell, priceDecimalsBySymbol, roleWord, sideWord, sizeCell } from './fillsView';
+import { AGAINST_PUBLIC_LABEL, AGAINST_PUBLIC_RULE, FILLS_TITLE, PENDING_HIDDEN, againstPublicCell, fillsCoverageTile, type FillVsPublicServed, type FillsCoverage, feeCell, fillsColumns, fillsDescription, fillsPendingTiles, fillsTiles, hiddenMeasures, notComputedLine, pageRangeLine, priceCell, priceDecimalsBySymbol, roleWord, sideWord, sizeCell } from './fillsView';
 
 interface Trade {
   _id: string
@@ -57,6 +57,8 @@ interface Trade {
   slippageBps: number | null
   spreadBps: number | null
   arrivalPriceProxy: number | null
+  /** The fill against the public trades, as served (bps signed, or a reason): the cell only words it. */
+  fillVsPublic?: FillVsPublicServed
 }
 
 interface TradesResponse {
@@ -68,6 +70,8 @@ interface TradesResponse {
   pages: number
   /** Present with a period: the figures of every fill in it, summed by the server. */
   windowFigures?: { fills: number; orders: number; notionalUsd: number | null; makerRatio: number | null }
+  /** Over every fill the query selects: how many have a value against the public trades (counted by the server). */
+  fillVsPublicCoverage?: FillsCoverage
 }
 
 const VENUE_NAME: Record<string, string> = { binance: 'Binance', bybit: 'Bybit', okx: 'OKX' }
@@ -82,6 +86,17 @@ function RoleBadge({ isMaker }: { isMaker: boolean }) {
       isMaker ? 'bg-ui-overlay text-ui-ink ring-ui-edge' : 'text-ui-graphite ring-ui-rule')}>
       {roleWord(isMaker)}
     </span>
+  )
+}
+
+/** The "Against public trades" cell: the served value in words, or "insufficient data: <reason>" in the secondary ink. No colour for the value. */
+function AgainstPublicCell({ fill }: { fill: FillVsPublicServed | undefined }) {
+  const c = againstPublicCell(fill)
+  return (
+    <td data-testid="fills-against-public" data-kind={c.kind} title={c.title ?? undefined}
+      className={cn('min-w-[12rem] max-w-[17rem] px-3 py-1.5 text-[13px] leading-snug', c.kind === 'value' ? 'text-ui-ink' : 'text-ui-graphite')}>
+      {c.text}
+    </td>
   )
 }
 
@@ -110,6 +125,7 @@ function TradesContent() {
   const period = periodFromParams((k) => searchParams.get(k))
   const windowQs = periodQuery(period)
   const [windowFigures, setWindowFigures] = useState<NonNullable<Parameters<typeof fillsTiles>[0]>['current'] | null>(null)
+  const [coverage, setCoverage] = useState<FillsCoverage | null>(null)
   const [exporting, setExporting] = useState(false)
   // Human-readable exchange label derived from the loaded trades; several exchanges read "All exchanges".
   const [displayExchange, setDisplayExchange] = useState<string>('All exchanges')
@@ -251,6 +267,7 @@ function TradesContent() {
       setTotal(data.total)
       setPages(data.pages)
       setWindowFigures(data.windowFigures ?? null)
+      setCoverage(data.fillVsPublicCoverage ?? null)
       // Derive the exchange label from the loaded trades.
       if (data.trades.length > 0) {
         const exchangeSet = new Set<string>(data.trades.map((t: Trade) => t.exchange))
@@ -381,6 +398,12 @@ function TradesContent() {
       </button>
     </th>
   )
+  // the "Against public trades" header carries the rule in an info tooltip (a button, so keyboard and touch reach it)
+  const infoHead = (label: string, info: string) => (
+    <th scope="col" className="sticky top-0 z-10 bg-ui-overlay px-3 py-2.5 text-left text-[13px] font-medium whitespace-nowrap text-ui-graphite shadow-[inset_0_-1px_0_var(--ui-rule)]">
+      <span className="inline-flex items-center gap-1">{label}<span className="-my-2"><InfoTip label={label} text={info} /></span></span>
+    </th>
+  )
   const plainHead = (label: string, numeric = false) => (
     <th scope="col" className={cn('sticky top-0 z-10 bg-ui-overlay px-3 py-2.5 text-[13px] font-medium whitespace-nowrap text-ui-graphite shadow-[inset_0_-1px_0_var(--ui-rule)]', numeric ? 'text-right' : 'text-left')}>{label}</th>
   )
@@ -400,14 +423,20 @@ function TradesContent() {
       dataSource={dashboardMode === 'demo' ? 'synthetic-demo' : dashboardMode === 'real' ? 'real-user' : null}
       venue={exchangeRaw ? (VENUE_NAME[exchangeRaw.toLowerCase()] ?? displayExchange) : null} actions={actions}>
       <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="fills-tiles" aria-busy={!figuresLoaded}>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-5" data-testid="fills-tiles" aria-busy={!figuresLoaded || !firstLoadDone}>
           {figuresLoaded
             ? fillsTiles(windowQs && windowFigures ? { ...scoreBody, current: windowFigures } : scoreBody, ordersBody, dashboardMode === 'demo').map((t) => <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} testid={`fills-tile-${t.id}`} info={t.id === 'maker' ? GLOSS.makerShare : undefined} />)
-            : fillsPendingTiles(dashboardMode === 'demo').map((t) => (
+            : fillsPendingTiles(dashboardMode === 'demo').filter((t) => t.id !== 'coverage').map((t) => (
               <Tile key={t.id} label={t.label} testid={`fills-tile-${t.id}`}
                 value={<span aria-hidden="true" className="block h-8 w-24 rounded-md bg-ui-overlay" />}
                 sub={<><span aria-hidden="true" className="block h-4 w-32 rounded-md bg-ui-overlay" /><span className="sr-only">Loading</span></>} />
             ))}
+          {/* the served coverage of the fills the table lists: it arrives with the first page of fills */}
+          {firstLoadDone
+            ? (() => { const c = fillsCoverageTile(coverage); return <Tile key={c.id} label={c.label} value={c.value} sub={c.sub} testid="fills-tile-coverage" info={AGAINST_PUBLIC_RULE} /> })()
+            : <Tile key="coverage" label="Public-trade coverage" testid="fills-tile-coverage"
+              value={<span aria-hidden="true" className="block h-8 w-24 rounded-md bg-ui-overlay" />}
+              sub={<><span aria-hidden="true" className="block h-4 w-32 rounded-md bg-ui-overlay" /><span className="sr-only">Loading</span></>} />}
         </div>
         {notComputed ? <p data-testid="fills-not-computed" className="max-w-[72ch] text-[14px] text-ui-graphite">{notComputed}</p> : null}
 
@@ -435,6 +464,7 @@ function TradesContent() {
                     <RoleBadge isMaker={trade.isMaker} />
                   </span>
                   <span className="text-[14px] tabular-nums text-ui-graphite">{sizeCell(trade.quantity) ?? 'not recorded'} at {priceCell(trade.executionPrice, decimals[trade.symbol] ?? 2) ?? 'not recorded'}<span aria-hidden="true" className="px-1.5">{'·'}</span>fee <FeeText feeUsd={trade.feeUsd} /></span>
+                  <span className="text-[14px] text-ui-graphite" data-testid="fills-card-against-public">Against public trades: {againstPublicCell(trade.fillVsPublic).text}</span>
                 </button>
               </li>
             ))}
@@ -442,7 +472,7 @@ function TradesContent() {
 
           {/* relative: the table's visually hidden caption stays inside the scroller instead of widening the page */}
           <div className="relative max-h-[70vh] overflow-auto rounded-lg border border-ui-rule max-sm:hidden">
-            <table className="w-full min-w-[960px] border-collapse text-[14px] text-ui-ink">
+            <table className="w-full min-w-[1120px] border-collapse text-[14px] text-ui-ink">
               <thead>
                 <tr>
                   {sortHead('executedAt', 'Time (UTC)')}
@@ -452,6 +482,7 @@ function TradesContent() {
                   {sortHead('quantity', 'Size', true)}
                   {sortHead('notionalValue', 'Notional', true)}
                   {sortHead('feePaid', dashboardMode === 'demo' ? 'Fee (published rate)' : 'Fee', true)}
+                  {infoHead(AGAINST_PUBLIC_LABEL, AGAINST_PUBLIC_RULE)}
                   {hidden.slippage ? null : sortHead('slippageBps', 'Slippage', true)}
                   {plainHead('Maker or taker')}
                   {hidden.score ? null : sortHead('fillScore', 'Score', true)}
@@ -487,6 +518,7 @@ function TradesContent() {
                       <td className="px-3 py-1.5 text-right tabular-nums">{sizeCell(trade.quantity) ?? none('Size')}</td>
                       <td className="px-3 py-1.5 text-right tabular-nums">{formatUsd(trade.notionalValue)}</td>
                       <td className="px-3 py-1.5 text-right tabular-nums"><FeeText feeUsd={trade.feeUsd} /></td>
+                      <AgainstPublicCell fill={trade.fillVsPublic} />
                       {hidden.slippage ? null : (
                         <td className="px-3 py-1.5 text-right tabular-nums" title={trade.slippageBps === null ? NOT_COMPUTED : undefined}>
                           {trade.slippageBps == null ? none('Slippage') : formatSignedBps(trade.slippageBps)}
@@ -572,6 +604,7 @@ function TradesContent() {
                     ['Arrival price', arrival ? `$${arrival}` : none('Arrival price')],
                     ['Notional', formatUsd(sel.notionalValue)],
                     ['Fee paid', sel.feePaid != null ? `$${sel.feePaid.toFixed(4)}` : none('Fee paid')],
+                    [AGAINST_PUBLIC_LABEL, againstPublicCell(sel.fillVsPublic).text],
                     ['Spread', sel.spreadBps != null ? formatSignedBps(sel.spreadBps) : none('Spread')],
                     ['Slippage', sel.slippageBps == null ? none('Slippage') : formatSignedBps(sel.slippageBps)],
                     ['Maker or taker', <RoleBadge key="t" isMaker={sel.isMaker} />],
