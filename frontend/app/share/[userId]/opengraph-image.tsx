@@ -1,8 +1,8 @@
-import { serverApiBase } from '../../lib/serverApiBase';
 import { ImageResponse } from 'next/og';
 import { siteHost } from '../../lib/siteHost';
 import { getGradeColor } from '../../utils/gradeColor';
-import { fetchMeasured } from './measured';
+import { fetchShareCard } from './served';
+import { shareCardView } from './shareCard';
 
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
@@ -25,7 +25,7 @@ function Generic({ note }: { note?: string }) {
   return (
     <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', backgroundColor: PAPER, color: INK, fontFamily: FONT }}>
       <div style={{ display: 'flex', fontSize: 80, fontWeight: 900, letterSpacing: -3 }}>FillScore</div>
-      <div style={{ display: 'flex', fontSize: 30, marginTop: 20, color: GRAPHITE }}>Every fill, held to the tape.</div>
+      <div style={{ display: 'flex', fontSize: 30, marginTop: 20, color: GRAPHITE }}>Every fill, compared with public trades.</div>
       {note ? <div style={{ display: 'flex', fontSize: 24, marginTop: 20, color: GRAPHITE, fontFamily: MONO }}>{note}</div> : null}
     </div>
   );
@@ -35,19 +35,16 @@ export default async function Image({ params }: Props) {
   const { userId } = await params;
 
   try {
-    const res = await fetch(`${serverApiBase()}/audit/share/${encodeURIComponent(userId)}`, { next: { revalidate: 3600 } });
-
-    if (!res.ok) {
+    const data = await fetchShareCard(userId, 3600);
+    // no card, or a card with no grade at all: the generic image, never a made-up grade
+    const view = data ? shareCardView(data) : null;
+    if (!data || !view || !view.lead) {
       return new ImageResponse(<Generic note={siteHost() || undefined} />, { ...size });
     }
 
-    const data = await res.json();
-    // The share endpoint returns the v1 grade; a measured (v2) grade leads when the response carries one.
-    const v1 = { grade: String(data.grade), score: data.score };
-    const measured = data.measured && typeof data.measured.grade === 'string' && typeof data.measured.score === 'number' ? data.measured as { grade: string; score: number } : await fetchMeasured(userId);
-    const lead = measured ?? v1;
+    // every line below is a string of the one card view (the title's grade line is the card's and the image's)
+    const lead = view.lead;
     const stamp = getGradeColor(lead.grade);
-    const demo = userId.startsWith('demo-');
 
     return new ImageResponse(
       (
@@ -55,21 +52,18 @@ export default async function Image({ params }: Props) {
           <div style={{ display: 'flex', flexDirection: 'column', width: 1000, height: 510, backgroundColor: RECEIPT, color: INK, padding: '44px 56px', boxShadow: '0 30px 50px -28px rgba(18,18,16,0.45)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', width: '100%' }}>
               <div style={{ display: 'flex', fontSize: 52, fontWeight: 900, letterSpacing: -2 }}>FillScore</div>
-              <div style={{ display: 'flex', fontSize: 22, color: GRAPHITE, fontFamily: MONO }}>{String(data.period).toUpperCase()}</div>
+              <div style={{ display: 'flex', fontSize: 22, color: GRAPHITE, fontFamily: MONO }}>{data.period}</div>
             </div>
             <div style={{ display: 'flex', fontSize: 20, color: GRAPHITE, fontFamily: MONO, marginTop: 6 }}>
-              {demo ? 'SCORE CARD. SYNTHETIC TRADER, REAL PRICES' : 'SCORE CARD. MEASURED AGAINST PUBLIC MARKET PRINTS'}
+              {`Score card. ${view.provenance}`}
             </div>
             <div style={{ display: 'flex', borderTop: `2px dashed ${INK}`, marginTop: 22 }} />
             <div style={{ display: 'flex', flex: 1, alignItems: 'center', width: '100%' }}>
               <div style={{ display: 'flex', flexDirection: 'column', width: '58%' }}>
-                <div style={{ display: 'flex', alignItems: 'baseline' }}>
-                  <div style={{ display: 'flex', fontSize: 140, fontWeight: 900, letterSpacing: -6, lineHeight: 1 }}>{lead.score}</div>
-                  <div style={{ display: 'flex', fontSize: 36, color: GRAPHITE, marginLeft: 16 }}>out of 100</div>
-                </div>
-                <div style={{ display: 'flex', fontSize: 28, marginTop: 12 }}>{measured ? 'Measured score (v2)' : 'Rule-based score (v1)'}</div>
-                {measured ? (
-                  <div style={{ display: 'flex', fontSize: 22, color: GRAPHITE, marginTop: 12, fontFamily: MONO }}>RULE-BASED (V1): GRADE {v1.grade}, {v1.score} OUT OF 100</div>
+                <div style={{ display: 'flex', fontSize: 84, fontWeight: 900, letterSpacing: -3, lineHeight: 1 }}>{lead.line}</div>
+                <div style={{ display: 'flex', fontSize: 28, marginTop: 12 }}>{lead.label}</div>
+                {view.locked ? (
+                  <div style={{ display: 'flex', fontSize: 22, color: GRAPHITE, marginTop: 12 }}>{`Rule-based grade (scoring v1, locked): ${view.locked}`}</div>
                 ) : null}
               </div>
               <div style={{ display: 'flex', width: '42%', justifyContent: 'center' }}>
@@ -80,7 +74,7 @@ export default async function Image({ params }: Props) {
               </div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', borderTop: `2px solid ${RULE}`, paddingTop: 18, fontSize: 22, color: GRAPHITE, fontFamily: MONO }}>
-              <div style={{ display: 'flex' }}>{data.topStats.tradesAnalysed} TRADES ANALYSED</div>
+              <div style={{ display: 'flex' }}>{view.countsLine}</div>
               <div style={{ display: 'flex' }}>{siteHost()}</div>
             </div>
           </div>

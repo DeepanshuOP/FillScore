@@ -40,6 +40,11 @@ export function formatScore(v: number): string {
   return v.toFixed(1)
 }
 
+/** A grade as one line, the PROPOSAL §2 format: letter, score with one decimal, "of 100" ("A, 93.4 of 100"). */
+export function formatGradeLine(grade: string, score: number): string {
+  return `${grade}, ${formatScore(score)} of 100`
+}
+
 /** bps with a real minus sign (U+2212) for a negative value; the rules of formatBps otherwise. */
 export function formatSignedBps(v: number | null | undefined): string {
   // display only: a tiny negative prints without a sign, "0.00 bps" (decision (b), 2026-11-26; it was "−0.00 bps" in design v3 fixes A3);

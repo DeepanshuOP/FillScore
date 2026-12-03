@@ -16,7 +16,7 @@ export const REBUILT_FILES = [
   'app/dashboard/ordersTable.ts', 'app/dashboard/rankingsView.ts', 'app/dashboard/AskHome.tsx', 'app/dashboard/CsvCheckPanel.tsx', 'app/dashboard/SyncFreshness.tsx',
   'app/dashboard/headline.ts', 'app/dashboard/explainView.ts', 'app/dashboard/askView.ts', 'app/dashboard/csvCheckView.ts',
   'app/components/AgentCouncil.tsx', 'app/components/EvidencePanel.tsx', 'app/components/ConnectPrompt.tsx',
-  'app/components/SiteFooter.tsx', 'app/components/NotComputed.tsx', 'app/share/[userId]/measured.ts', 'app/components/AuthLayout.tsx', 'app/components/OAuthLinks.tsx',
+  'app/components/SiteFooter.tsx', 'app/components/NotComputed.tsx', 'app/share/[userId]/served.ts', 'app/share/[userId]/shareCard.ts', 'app/components/AuthLayout.tsx', 'app/components/OAuthLinks.tsx',
   'app/settings/SettingsPage.tsx', 'app/login/page.tsx', 'app/signup/page.tsx', 'app/forgot-password/page.tsx', 'app/reset-password/page.tsx', 'app/verify-email/page.tsx',
   'app/lib/evidencePack.ts',
   // design v5 (2026-11-24): the new shell, blocks, charts and pages

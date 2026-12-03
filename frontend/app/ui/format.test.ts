@@ -7,7 +7,7 @@
  * a value that is not a finite number reads "not computed", never zero.
  */
 import { describe, expect, it } from 'vitest'
-import { exactTitle, formatScore, formatSignedBps, formatUsd } from './format'
+import { exactTitle, formatGradeLine, formatScore, formatSignedBps, formatUsd } from './format'
 
 describe('formatUsd', () => {
   it('two decimals at one dollar and above', () => {
@@ -42,6 +42,13 @@ describe('formatUsd', () => {
     expect(formatUsd(undefined)).toBe('not computed')
     expect(formatUsd(Number.NaN)).toBe('not computed')
     expect(formatUsd(Infinity)).toBe('not computed')
+  })
+})
+
+describe('formatGradeLine', () => {
+  it('is letter, one-decimal score and "of 100" (93.40556873724222 -> "A, 93.4 of 100"; 84.80888516669383 -> "B, 84.8 of 100")', () => {
+    expect(formatGradeLine('A', 93.40556873724222)).toBe('A, 93.4 of 100')
+    expect(formatGradeLine('B', 84.80888516669383)).toBe('B, 84.8 of 100')
   })
 })
 

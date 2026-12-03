@@ -31,6 +31,7 @@ import { buildOrderLedger, orderCounts } from '../services/orderLedger';
 import { buildMeasuredReport } from '../services/reportMeasured';
 import { summariseTrades } from '../services/tradeSummary';
 import { DEMO_V2_GRADES } from '../data/demoV2Grades';
+import { buildShareCard } from '../services/shareCard';
 import { callMlInternal, mlServiceSecret } from '../services/measureTrigger';
 import {
     parseOrReject,
@@ -573,22 +574,20 @@ auditRouter.get('/share/:userId', shareLimiter, async (req: Request, res: Respon
         let exStr = (latestAudit.exchange || 'ALL').toUpperCase();
         if (exStr === 'MULTI') exStr = 'MULTI';
 
-        // Extract safe, non-sensitive summary data only
-        const shareData = {
-            grade: latestAudit.fillGrade || 'N/A',
-            score: latestAudit.avgFillScore != null ? Math.round(latestAudit.avgFillScore) : 0,
-            period: periodStr,
-            exchange: exStr,
-            topStats: {
-                tradesAnalysed: latestAudit.totalTrades || 0,
-                makerRatio: latestAudit.breakdown?.makerRatio != null ? `${Math.round(latestAudit.breakdown.makerRatio * 100)}%` : '0%',
-                avgSlippageBps: latestAudit.breakdown?.avgSlippageBps ? Number(latestAudit.breakdown.avgSlippageBps.toFixed(1)) : 0,
-                bestSymbol: latestAudit.breakdown?.bestSymbol || 'N/A'
-            },
-            archetype: null
-        };
-
-        return res.status(200).json(shareData);
+        // One served source for the card, its title, its image and its share text (live-site fixes, step 2): the measured (v2) grade as the
+        // /v2 route serves it for a demo (only once its rebuilt orders exist), the locked v1 value as stored, and the counts from the
+        // order and trade collections (the stored audit's own trade count described earlier trades). Unrounded: the browser formats.
+        const [orders, fillDocs] = await Promise.all([
+            Order.countDocuments({ accountId: userId }),
+            Trade.find({ accountId: userId }, { isMaker: 1 }).lean(),
+        ]);
+        const g = (DEMO_V2_GRADES as Record<string, any>)[userId];
+        const v2 = g && orders > 0 ? { grade: g.result.grade ?? null, composite: g.result.composite ?? null, scoringVersion: g.scoringVersion } : null;
+        const card = buildShareCard({
+            audit: latestAudit, v2, orders, fills: fillDocs.length,
+            makerRatio: fillDocs.length > 0 ? fillDocs.filter(t => t.isMaker).length / fillDocs.length : null,
+        });
+        return res.status(200).json({ ...card, period: periodStr, exchange: exStr, dataSource: 'synthetic-demo' });
 
     } catch (error: any) {
         console.error('Error fetching share card:', error);

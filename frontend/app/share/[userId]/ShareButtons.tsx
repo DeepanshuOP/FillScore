@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 import { Check, Link as LinkIcon, Share2 } from 'lucide-react';
 import { buttonClass } from '../../ui/buttonClass';
 
+/** `shareTitle` and `shareText` are the card view's strings (shareCard.ts): this component formats no grade or score itself. */
 type ShareButtonsProps = {
   shareUrl: string;
-  grade: string;
-  score: number;
+  shareTitle: string;
+  shareText: string;
 };
 
-export default function ShareButtons({ shareUrl, grade, score }: ShareButtonsProps) {
+export default function ShareButtons({ shareUrl, shareTitle, shareText }: ShareButtonsProps) {
   const [copied, setCopied] = useState(false);
   const [canNativeShare, setCanNativeShare] = useState(false);
   const [currentUrl, setCurrentUrl] = useState(shareUrl);
@@ -24,7 +25,6 @@ export default function ShareButtons({ shareUrl, grade, score }: ShareButtonsPro
     }
   }, []);
 
-  const shareText = `I scored ${score}/100 (Grade ${grade}) on crypto execution quality. How well do you execute?`;
   const encodedText = encodeURIComponent(shareText);
   const encodedUrl = encodeURIComponent(currentUrl);
 
@@ -37,7 +37,7 @@ export default function ShareButtons({ shareUrl, grade, score }: ShareButtonsPro
   const handleNativeShare = async () => {
     try {
       await navigator.share({
-        title: `FillScore: Grade ${grade} (${score}/100)`,
+        title: shareTitle,
         text: shareText,
         url: currentUrl,
       });
