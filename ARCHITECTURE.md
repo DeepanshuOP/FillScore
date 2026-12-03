@@ -112,6 +112,9 @@ Generated from the app (`npm run docs:routes`).
 | GET | `/api/keys/` |
 | POST | `/api/keys/` |
 | DELETE | `/api/keys/:id` |
+| GET | `/api/views/` |
+| POST | `/api/views/` |
+| DELETE | `/api/views/:id` |
 | POST | `/api/billing/checkout` |
 | POST | `/api/billing/webhook` |
 | GET | `/api/attribution/` |

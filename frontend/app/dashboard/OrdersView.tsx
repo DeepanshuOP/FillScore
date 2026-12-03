@@ -5,7 +5,11 @@ import { createColumnHelper, flexRender, getCoreRowModel, getSortedRowModel, use
 import { ArrowDown, ArrowUp, ChevronsUpDown, Columns3, Search } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useSearchParams } from 'next/navigation';
 import { Card } from '../ui/blocks';
+import { SavedViews } from '../components/SavedViews';
+import { viewParamsOf } from '../lib/savedViews';
+import { periodFromParams } from '../lib/period';
 import { Segmented } from '../ui/Segmented';
 import { Banner } from '../ui/Banner';
 import { EmptyState } from '../ui/EmptyState';
@@ -96,8 +100,15 @@ function OrderCard({ r, onPick }: { r: OrderRow; onPick: (r: OrderRow, el: HTMLE
 /** Orders: the fills of the account grouped into orders, sortable and filterable. A row opens the order replay. */
 export default function OrdersView({ query, mode, request, openOrderId }: Props) {
   const [load, setLoad] = useState<{ query: string; rows: OrderRow[]; counts: OrderCounts } | 'error' | null>(null);
-  const [text, setText] = useState('');
-  const [side, setSide] = useState<'all' | 'BUY' | 'SELL'>('all');
+  // The filters start from the address (`q`, `side`), so a stored view applies by its address, and a change of the period (which remounts this
+  // view) keeps them. A change typed in the box is local until a view is stored.
+  const sp = useSearchParams();
+  const urlQ = sp.get('q') ?? '';
+  const urlSide: 'all' | 'BUY' | 'SELL' = sp.get('side') === 'BUY' || sp.get('side') === 'SELL' ? (sp.get('side') as 'BUY' | 'SELL') : 'all';
+  const [text, setText] = useState(urlQ);
+  const [side, setSide] = useState<'all' | 'BUY' | 'SELL'>(urlSide);
+  useEffect(() => { setText(urlQ); setSide(urlSide); }, [urlQ, urlSide]);
+  const savedParams = viewParamsOf('orders', { q: text, side }, periodFromParams((k) => sp.get(k)));
   const [sorting, setSorting] = useState<SortingState>([{ id: 'when', desc: true }]);
   const [visibility, setVisibility] = useState<VisibilityState>(() => defaultOrderColumns(typeof window === 'undefined' ? 1440 : window.innerWidth));
   const [shown, setShown] = useState(PAGE);
@@ -173,8 +184,10 @@ export default function OrdersView({ query, mode, request, openOrderId }: Props)
                       className="h-9 w-full rounded-lg bg-ui-raised pr-3 pl-8 text-[14px] text-ui-ink ring-1 ring-inset ring-ui-edge placeholder:text-ui-graphite pointer-coarse:h-11" />
                   </label>
                   <Segmented label="Side" value={side} onChange={(v) => { setSide(v); setShown(PAGE); }} options={[['all', 'All'], ['BUY', 'Buy'], ['SELL', 'Sell']]} />
+                  <span className="ml-auto flex items-center gap-2">
+                  <SavedViews page="orders" current={savedParams} />
                   <DropdownMenu>
-                    <DropdownMenuTrigger className={buttonClass('secondary', 'sm', 'ml-auto max-sm:hidden')}><Columns3 aria-hidden="true" /> Columns</DropdownMenuTrigger>
+                    <DropdownMenuTrigger className={buttonClass('secondary', 'sm', 'max-sm:hidden')}><Columns3 aria-hidden="true" /> Columns</DropdownMenuTrigger>
                     <DropdownMenuContent align="end" data-app>
                       {table.getAllLeafColumns().map((c) => (
                         <DropdownMenuCheckboxItem key={c.id} checked={c.getIsVisible()} onCheckedChange={(v) => c.toggleVisibility(!!v)} onSelect={(e) => e.preventDefault()}>
@@ -183,6 +196,7 @@ export default function OrdersView({ query, mode, request, openOrderId }: Props)
                       ))}
                     </DropdownMenuContent>
                   </DropdownMenu>
+                  </span>
                 </div>
 
                 <p className="text-[14px] text-ui-graphite" data-testid="bps-gloss">{BPS_GLOSS}</p>

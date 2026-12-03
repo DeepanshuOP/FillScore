@@ -17,6 +17,7 @@ import { preflightRouter } from './routes/preflight';
 import { healthRouter } from './routes/health';
 import { accountRouter } from './routes/account';
 import { apiKeysRouter } from './routes/apiKeys';
+import { viewsRouter } from './routes/views';
 import { billingRouter, billingWebhook } from './routes/billing';
 import { resolveTrustProxyHops } from './utils/trustProxy';
 import { checkSampleRouter } from './routes/checkSample';
@@ -58,6 +59,7 @@ export function createApp(): Application {
     app.use('/api/onboarding', onboardingRouter);
     app.use('/api/account', accountRouter);
     app.use('/api/keys', apiKeysRouter);                           // item 15: personal API keys for the MCP server
+    app.use('/api/views', viewsRouter);                            // server features 2: saved views of Orders and Fills, owner-scoped
     app.use('/api/billing', billingRouter);                        // M9: checkout (404 while BILLING_ENABLED is not "true")
     app.use('/api/check', checkSampleRouter);                      // A5: the committed sample broker file through the CSV check (3 an hour per IP, 200 a day)
     app.use('/api/preflight', availabilityLimiter, preflightRouter);

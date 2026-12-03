@@ -27,6 +27,8 @@ import { authFetch } from '../lib/authFetch'
 import { resolveIdentityState } from '../utils/identityResolver'
 import { buildQuery } from '../utils/queryBuilder'
 import { apiBase } from '../lib/apiBase';
+import { SavedViews } from '../components/SavedViews';
+import { viewParamsOf } from '../lib/savedViews';
 import { showCsvExport } from '../utils/csvExport';
 import { NOT_COMPUTED } from '../utils/notComputed';
 import { formatUtc } from '../dashboard/ordersTable';
@@ -188,9 +190,14 @@ function TradesContent() {
   }
 
   // Filters
-  const [symbolFilter, setSymbolFilter] = useState('ALL')
-  const [sideFilter, setSideFilter] = useState('ALL')
-  const [gradeFilter, setGradeFilter] = useState('ALL')
+  // The filters start from the address (`symbol`, `side`, `grade`) so a stored view applies by its address.
+  const urlSymbol = searchParams.get('symbol') ?? 'ALL'
+  const urlSide = searchParams.get('side') === 'BUY' || searchParams.get('side') === 'SELL' ? (searchParams.get('side') as string) : 'ALL'
+  const urlGrade = /^[A-F]$/.test(searchParams.get('grade') ?? '') ? (searchParams.get('grade') as string) : 'ALL'
+  const [symbolFilter, setSymbolFilter] = useState(urlSymbol)
+  const [sideFilter, setSideFilter] = useState(urlSide)
+  const [gradeFilter, setGradeFilter] = useState(urlGrade)
+  useEffect(() => { setSymbolFilter(urlSymbol); setSideFilter(urlSide); setGradeFilter(urlGrade); setPage(1) }, [urlSymbol, urlSide, urlGrade])
   const [sortBy, setSortBy] = useState('executedAt')
   const [sortDir, setSortDir] = useState<'asc'|'desc'>('desc')
 
@@ -447,6 +454,7 @@ function TradesContent() {
             <Segmented label="Side" value={sideFilter} onChange={(v) => { setSideFilter(v); setPage(1) }} options={[['ALL', 'All'], ['BUY', 'Buy'], ['SELL', 'Sell']]} />
             {hidden.grade ? null : filterChip('Grade', gradeFilter, ['ALL', 'A', 'B', 'C', 'D', 'F'], (v) => { setGradeFilter(v); setPage(1) })}
             {filtered ? <Button variant="quiet" size="sm" onClick={clearFilters}>Clear filters</Button> : null}
+            <span className="ml-auto"><SavedViews page="fills" current={viewParamsOf('fills', { symbol: symbolFilter, side: sideFilter, grade: gradeFilter }, period)} /></span>
           </div>
 
           {/* phone: each fill is a card (symbol and side, notional on the right, time, size at price, fee, role) */}
