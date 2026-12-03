@@ -25,6 +25,14 @@ export function unfilledLineNote(usd: number | null | undefined): string | null 
 /** Deepanshu's decision 2026-11-23: a fee line says on the line that the rate is the published one (the unfilled line says modelled). */
 export const FEE_LINE = 'Fees (published rate)'
 
+/**
+ * The cost lines a receipt prints. An order with no fills did not trade: its execution, spread, impact and fee lines are zero by
+ * construction, and a table of them reads as a finding. It keeps only the unfilled (modelled) line; the total is printed apart.
+ */
+export function receiptCostLines<T extends { key?: string }>(lines: T[], hasFills: boolean): T[] {
+  return hasFills ? lines : lines.filter((l) => l.key === 'unfilled')
+}
+
 /** The printed label of one cost line on the order receipt. */
 export function costLineLabel(d: { key?: string; label: string }): string {
   if (d.key === 'fees' || (d.key === undefined && d.label === 'Fees')) return FEE_LINE

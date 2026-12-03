@@ -7,7 +7,7 @@ import { track } from '../lib/track';
 import { useToast } from '../ui/Toast';
 import { exactTitle, formatSignedBps, formatUsd } from '../ui/format';
 import { Fig } from '../ui/Fig';
-import { BARS_NOTE, CHART_NOTE, costTermsState, FILLS_HEADING, GLOSS, glossNotes, NO_FILLS, PRINTS_LEGEND, costLineLabel, expectedLine, unfilledLineNote } from './receiptCopy';
+import { BARS_NOTE, CHART_NOTE, costTermsState, FILLS_HEADING, GLOSS, glossNotes, NO_FILLS, PRINTS_LEGEND, costLineLabel, expectedLine, receiptCostLines, unfilledLineNote } from './receiptCopy';
 import { InfoTip } from '../ui/blocks';
 import { bars, barsWidth, canonicalJson, sha256Hex } from '../ui/hash';
 import { describeReplay, type ReplayApi } from './explainView';
@@ -106,7 +106,8 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
   const o = body?.order;
   const type = (row && row.type !== 'Not recorded' ? row.type : (o?.type ?? o?.orderType ?? '')).toUpperCase();
   const side = (row?.side ?? o?.side ?? '').toUpperCase();
-  const lines = body ? body.decomposition.filter((d) => d.key !== 'total' && d.label !== 'Total') : [];
+  // an order with no fills did not trade: only its unfilled (modelled) line is printed, not a table of zero lines (live-site fixes, step 6)
+  const lines = body ? receiptCostLines(body.decomposition.filter((d) => d.key !== 'total' && d.label !== 'Total'), body.fills.length > 0) : [];
   const total = body?.decomposition.find((d) => d.key === 'total' || d.label === 'Total');
   const ec = body?.expectedCost;
   const unfilledNote = unfilledLineNote(lines.find((d) => d.key === 'unfilled')?.usd);

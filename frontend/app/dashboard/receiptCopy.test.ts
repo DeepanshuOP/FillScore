@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BARS_NOTE, CHART_NOTE, FEE_LINE, NO_COST_TERMS, NO_FILLS, PRINTS_LEGEND, costLineLabel, costTermsState, expectedLine, unfilledLineNote } from './receiptCopy'
+import { BARS_NOTE, CHART_NOTE, FEE_LINE, NO_COST_TERMS, NO_FILLS, PRINTS_LEGEND, costLineLabel, costTermsState, expectedLine, receiptCostLines, unfilledLineNote } from './receiptCopy'
 
 // Design v5, PROPOSAL §4 row 9: a receipt with no cost terms says which of two things it is. An order with no stored measurement is
 // measured after the next sync; an order that was measured and could not be costed says the stored reason, already a plain sentence.
@@ -61,5 +61,26 @@ describe('receipt sentences', () => {
     expect(CHART_NOTE).toBe('Fills only; the public trades are in the source file.')
     expect(PRINTS_LEGEND).toMatch(/^The triangles are buyer-initiated public trades/)
     expect(PRINTS_LEGEND).not.toMatch(/\b(because|due to|caused|should|could save|route)\b/i)   // past-tense findings only
+  })
+})
+
+// Live-site fixes, step 6 (2026-12-03): a cancelled order has no fills, so its execution, spread, impact and fee lines are all zero (nothing
+// traded). The receipt says "No fills: the order did not trade" and keeps only the unfilled (modelled) line and the total.
+describe('receiptCostLines', () => {
+  const L = (key: string, usd: number | null) => ({ key, label: key, bps: usd, usd, source: { field: `shortfall.${key}` } })
+  const all = [L('execution', 0), L('spread', 0), L('impactTiming', 0), L('unfilled', 1.25), L('fees', 0)]
+
+  it('with fills: every line, unchanged', () => {
+    expect(receiptCostLines(all, true)).toEqual(all)
+  })
+  it('with no fills: only the unfilled (modelled) line', () => {
+    expect(receiptCostLines(all, false).map((l) => l.key)).toEqual(['unfilled'])
+  })
+  it('with no fills and no unfilled line: no lines (the page then says why there are none)', () => {
+    expect(receiptCostLines([L('execution', 0), L('fees', 0)], false)).toEqual([])
+  })
+  it('a measured zero unfilled line is kept: zero is a finding when it was measured; a missing value stays null', () => {
+    expect(receiptCostLines([L('unfilled', 0), L('fees', 0)], false)).toEqual([L('unfilled', 0)])
+    expect(receiptCostLines([L('unfilled', null)], false)[0].usd).toBeNull()
   })
 })

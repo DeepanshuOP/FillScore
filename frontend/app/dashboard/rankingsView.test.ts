@@ -52,3 +52,24 @@ describe('describeRankPlot', () => {
     expect(describeRankPlot({ ...body, groups: [] }).empty).toBe('Insufficient data: no measured orders.')
   })
 })
+
+// Live-site fixes, step 6 (2026-12-03): when every ranked group's median and interval print as 0.0 bps, a chart of identical zeros says
+// nothing; one sentence says it instead (the table stays). "Prints as 0.0" is one-decimal rounding: |v| < 0.05 (0.049 -> 0.0, 0.05 -> 0.1).
+describe('allZero: every median and interval rounds to 0.0 bps', () => {
+  const g = (key: string, median: number, low: number, high: number) => ({ key, n: 30, median, low, high, status: 'ranked', rank: 1, tiedWith: [] as string[] })
+  const view = (...groups: ReturnType<typeof g>[]) => describeRankPlot({ by: 'symbol', level: 0.9, minOrders: 20, groups })
+
+  it('true when all three figures of every ranked group round to 0.0 (a tiny negative included)', () => {
+    expect(view(g('A', 0, 0, 0), g('B', 0.04, -0.04, 0.049)).allZero).toBe(true)
+  })
+  it('false as soon as any median or interval end prints as more than 0.0', () => {
+    expect(view(g('A', 0, 0, 0), g('B', 0.05, 0, 0)).allZero).toBe(false)           // 0.05 prints 0.1
+    expect(view(g('A', 0, 0, 0.06)).allZero).toBe(false)                           // the interval's end
+    expect(view(g('A', 0, -0.06, 0)).allZero).toBe(false)
+    expect(view(g('A', 2.5, 1.5, 3.5)).allZero).toBe(false)
+  })
+  it('false with no ranked group (too few is its own sentence) and with no groups', () => {
+    expect(describeRankPlot({ ...body, groups: [body.groups[3]] }).allZero).toBe(false)
+    expect(describeRankPlot({ ...body, groups: [] }).allZero).toBe(false)
+  })
+})

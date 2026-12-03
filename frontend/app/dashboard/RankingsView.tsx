@@ -12,6 +12,9 @@ import { describeRankPlot } from './rankingsView';
 import { RANK_LEVEL, RANK_MIN_ORDERS } from '../utils/rankConstants';
 import { describeRankings, type RankingsApi, type VenueApi } from './explainView';
 
+/** Shown instead of a chart when every group's median and interval print as 0.0 bps (the table below keeps the values). */
+const ALL_ZERO_LINE = 'Execution cost rounds to 0.0 bps in every group; total cost includes fees.';
+
 type Json = { status: number; body: unknown };
 interface Props { query: string; request: (path: string, init?: { method?: string; body?: unknown }) => Promise<Json> }
 
@@ -76,7 +79,9 @@ export default function RankingsView({ query, request }: Props) {
               : view.empty ? <EmptyState title="No measured orders yet">Comparisons appear after the orders are synced and measured against public trades.</EmptyState>
                 : (
                   <>
-                    {view.ranked.length ? <CompareBars rows={view.ranked} level={view.level} /> : (
+                    {view.allZero ? (
+                      <p className="text-[14px] text-ui-ink" data-testid="compare-all-zero">{ALL_ZERO_LINE}</p>
+                    ) : view.ranked.length ? <CompareBars rows={view.ranked} level={view.level} /> : (
                       <p className="text-[14px] text-ui-ink" data-testid="compare-none">No group has {view.minOrders} measured orders yet, so none can be compared.</p>
                     )}
                     {view.ranked.some((r) => r.tie) ? (
