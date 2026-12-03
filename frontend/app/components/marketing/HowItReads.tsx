@@ -17,20 +17,22 @@ const PRINTS = heroEntries().filter((e) => e.kind === 'print').slice(0, 7)
  * ScrollTrigger, one `ease: "none"` tween, loaded on demand); each title rises out of a line mask as it arrives
  * (SplitText). Without script, with reduced motion or on a phone, the three stand stacked and still.
  */
-export function HowItReads() {
+export function HowItReads({ initialGrade }: { initialGrade?: GradeView | null } = {}) {
   const root = useRef<HTMLElement>(null)
   const track = useRef<HTMLDivElement>(null)
-  const [grade, setGrade] = useState<GradeView | null>(null)
+  // the served demo grade, fetched by the page on the server so the first paint carries the real stamp (live-site fixes, step 5)
+  const [grade, setGrade] = useState<GradeView | null>(initialGrade ?? null)
   const [at, setAt] = useState(1)
 
   useEffect(() => {
+    if (initialGrade) return          // already served with the page; nothing to fetch
     let live = true
     fetch(`${apiBase()}/audit/v2?userId=demo-moderate`)
       .then(async (r) => ({ status: r.status, body: await r.json().catch(() => null) }))
       .then((v) => { if (live) setGrade(gradeView(v.status, v.body)) })
       .catch(() => {})
     return () => { live = false }
-  }, [])
+  }, [initialGrade])
 
   useEffect(() => {
     const el = root.current, row = track.current
@@ -104,10 +106,12 @@ export function HowItReads() {
           <h3 data-panel-title className="display-md text-ui-ink">The grade.</h3>
           <p className="max-w-[30ch] text-[18px] leading-snug text-ui-ink">One letter, stamped once.</p>
           <div className="flex min-h-[220px] items-center pl-4">
+            {/* no served letter: the slot stays empty (a dashed placeholder stamp with words in it was shown here before) */}
             {grade?.kind === 'graded'
               ? <GradeStamp grade={grade.letter} score={grade.score} period="January 2024" version={grade.scoringVersion} />
-              : <span className="fs-word-stamp" data-tone="dashed">GRADED<small>the demo&rsquo;s letter prints here</small></span>}
-          </div>        </article>
+              : null}
+          </div>
+        </article>
       </div>
     </section>
   )

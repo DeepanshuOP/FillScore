@@ -5,6 +5,19 @@ import { MarketingNav } from '../components/marketing/MarketingNav'
 import { LandingMotion } from '../components/marketing/LandingMotion'
 import { HowItReads } from '../components/marketing/HowItReads'
 import SiteFooter from '../components/SiteFooter'
+import { serverApiBase } from '../lib/serverApiBase'
+import { gradeView, type GradeView } from '../dashboard/headline'
+
+/** The measured grade of the demo the stamp shows (demo-moderate), read on the server so the first paint carries it. Not cached under the
+ *  e2e flag (its demo values change each run); a failed read is `null` and the page prints no stamp, never a made-up letter. */
+async function demoGrade(): Promise<GradeView | null> {
+  try {
+    const r = await fetch(`${serverApiBase()}/audit/v2?userId=demo-moderate`, process.env.FILLSCORE_E2E ? { cache: 'no-store' } : { next: { revalidate: 600 } })
+    return gradeView(r.status, await r.json().catch(() => null))
+  } catch {
+    return null
+  }
+}
 
 export const metadata: Metadata = { title: 'How it works — FillScore', description: 'How FillScore reads one order: the public prints, what the order cost, and the grade.' }
 
@@ -13,7 +26,8 @@ export const metadata: Metadata = { title: 'How it works — FillScore', descrip
  * stays short. The landing keeps a link to it. The pinned sideways story is the landing's motion; without script, with reduced
  * motion or on a phone the three objects stand stacked and still.
  */
-export default function HowItWorksPage() {
+export default async function HowItWorksPage() {
+  const initialGrade = await demoGrade()
   return (
     <LandingMotion>
       {/* Arms the pinned story before paint (landing.css). Without script this never runs and the finished frame shows. */}
@@ -34,7 +48,7 @@ export default function HowItWorksPage() {
             ))}
           </ol>
         </section>
-        <HowItReads />
+        <HowItReads initialGrade={initialGrade} />
         <section aria-labelledby="hiw-next" className="border-t border-ui-ink px-[var(--ui-gutter)] py-20">
           <h2 id="hiw-next" className="display-md max-w-[22ch] text-ui-ink">See it on a finished audit.</h2>
           <div className="mt-8 flex flex-wrap gap-3">
