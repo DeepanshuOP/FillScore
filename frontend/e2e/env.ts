@@ -27,5 +27,9 @@ export function e2eBackendEnv(mongoUri: string) {
     // 15 minutes. At the production ceiling of 300 the server's own demo fetch got 429 in CI and the page shipped `"initial":null`.
     // Production leaves this unset (ceiling 300).
     AUDIT_READ_LIMIT_MAX: '3000',
+    // The same IP signs up and logs in more than 15 times in a full run (the production ceiling per 15 minutes). Production leaves this unset.
+    AUTH_LIMIT_MAX: '500',
+    // Every request of the run comes from that IP and a full run passes the production ceiling of 600 per 15 minutes. Production leaves this unset.
+    GLOBAL_LIMIT_MAX: '20000',
   }
 }

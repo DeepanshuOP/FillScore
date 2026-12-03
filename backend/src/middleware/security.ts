@@ -32,11 +32,25 @@ export const auditRunLimiter = rateLimit({
     message: { error: 'Too many audit runs, please try again later.', code: 'RATE_LIMIT' }
 });
 
-export const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 15,
-    message: { error: 'Too many auth requests, please try again later.', code: 'RATE_LIMIT' }
-});
+export const AUTH_MAX_DEFAULT = 15;
+
+// The ceiling is 15 unless AUTH_LIMIT_MAX holds a positive whole number of at most six digits. Only the e2e backend sets it (one IP signs up
+// and logs in more than 15 times in a full run); production leaves it unset. Anything else falls back to 15, so a bad value never removes the limit.
+export function resolveAuthMax(vars: Record<string, string | undefined>): number {
+    const raw = vars.AUTH_LIMIT_MAX?.trim();
+    if (raw !== undefined && /^[1-9][0-9]{0,5}$/.test(raw)) return parseInt(raw, 10);
+    return AUTH_MAX_DEFAULT;
+}
+
+export function createAuthLimiter(vars: Record<string, string | undefined> = process.env) {
+    return rateLimit({
+        windowMs: 15 * 60 * 1000, // 15 minutes
+        max: resolveAuthMax(vars),
+        message: { error: 'Too many auth requests, please try again later.', code: 'RATE_LIMIT' }
+    });
+}
+
+export const authLimiter = createAuthLimiter();
 
 export const availabilityLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
@@ -63,10 +77,23 @@ export function setupSecurity(app: Application) {
 
     app.use(express.json({ limit: '10kb' }));
 
-    const globalLimiter = rateLimit({
+    app.use(createGlobalLimiter());
+}
+
+export const GLOBAL_MAX_DEFAULT = 600;
+
+// The ceiling is 600 unless GLOBAL_LIMIT_MAX holds a positive whole number of at most six digits. Only the e2e backend sets it (one IP sends
+// every request of a full run); production leaves it unset. Anything else falls back to 600, so a bad value never removes the limit.
+export function resolveGlobalMax(vars: Record<string, string | undefined>): number {
+    const raw = vars.GLOBAL_LIMIT_MAX?.trim();
+    if (raw !== undefined && /^[1-9][0-9]{0,5}$/.test(raw)) return parseInt(raw, 10);
+    return GLOBAL_MAX_DEFAULT;
+}
+
+export function createGlobalLimiter(vars: Record<string, string | undefined> = process.env) {
+    return rateLimit({
         windowMs: 15 * 60 * 1000, // 15 minutes
-        max: 600,
+        max: resolveGlobalMax(vars),
         message: { error: 'Too many requests', code: 'RATE_LIMIT' }
     });
-    app.use(globalLimiter);
 }

@@ -12,7 +12,7 @@ test('Orders (demo): save the current filters and period, apply the view from an
   await page.getByRole('group', { name: 'Side' }).getByRole('button', { name: 'Buy', exact: true }).click()
 
   await page.getByTestId('saved-views-trigger').click()
-  await expect(page.getByTestId('saved-views')).toContainText('Saved in this browser only.')
+  await expect(page.getByTestId('saved-views')).toContainText('Kept in this browser only.')
   await expect(page.getByTestId('saved-views-empty')).toBeVisible()
   await page.getByLabel('Name for the current filters and period').fill('ETH buys in January')
   await page.getByRole('button', { name: 'Save', exact: true }).click()

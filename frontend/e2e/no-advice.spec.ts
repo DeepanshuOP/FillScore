@@ -5,12 +5,16 @@ import { signUpFresh } from './session'
 const DEMO = 'demo-disciplined'
 
 // What each page really renders once its data has loaded (read from the page sources).
+// Server features 2, step 2: a signed-in visitor on `?sample=1` sees the sample banner; a signed-out visitor on a demo id sees the demo banner.
+const BANNER = { demo: 'synthetic trader, real Binance prices', sample: 'Sample data: synthetic trader, real prices' } as const
+let bannerMode: keyof typeof BANNER = 'demo'
+
 const READY: Record<string, (page: Page) => Promise<void>> = {
   // IA v4 (sixth order): routes and selectors only. /dashboard is /app/overview, /trades and /analytics are the two tabs of /app/fills, and
   // the demo marker is the provenance chip in the page header.
   // design v5: /app/overview is /app/costs; the demo marker is the provenance banner; the Patterns tab is gone (its old address opens Fills)
   '/app/costs': async (page) => {
-    await expect(page.getByTestId('provenance-banner')).toContainText('synthetic trader, real Binance prices')
+    await expect(page.getByTestId('provenance-banner')).toContainText(BANNER[bannerMode])
     await expect(page.getByRole('button', { name: /download pdf/i })).toBeVisible()
     await expect(page.getByTestId('costs-view')).toBeVisible()   // the e2e database has no measured orders, so the cost parts show their empty state
   },
@@ -35,12 +39,14 @@ function assertClean(text: string, where: string) {
 test.describe('no advice copy on the sample views', () => {
   for (const p of Object.keys(READY)) {
     test(`signed out ${p}`, async ({ page }) => {
+      bannerMode = 'demo'
       assertClean(await bodyText(page, p, `userId=${DEMO}`), `signed-out ${p}`)
     })
   }
   for (const p of Object.keys(READY)) {
     test(`signed in, ?sample=1 ${p}`, async ({ page }) => {
       await signUpFresh(page)
+      bannerMode = 'sample'
       assertClean(await bodyText(page, p, `userId=${DEMO}&sample=1`), `signed-in sample ${p}`)
     })
   }

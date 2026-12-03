@@ -69,7 +69,7 @@ export function describeChecklist(status: number | null, body: unknown): Checkli
       else { detail = 'No order has been measured yet. Orders are measured against public trades after a sync.'; action = { label: 'Sync again', href: CONNECT } }
     } else if (s.key === 'firstSignedReport') {
       if (s.done) detail = 'A signed report has been made.'
-      else { detail = 'No signed report has been made yet. A signed report can be checked without FillScore.'; action = { label: 'Open Reports', href: '/app/reports' } }
+      else { detail = 'No signed report has been counted yet (counting began when the counter was added). A signed report can be checked without FillScore.'; action = { label: 'Open Reports', href: '/app/reports' } }
     } else {
       if (s.done) detail = 'An export has been checked.'
       else { detail = 'For trades in an exchange app you cannot connect. Optional.'; action = { label: 'Check an exchange export', href: '/app/check' } }

@@ -18,6 +18,8 @@ import { OrderMeasurement } from '../models/OrderMeasurement';
 import { FeeSnapshot } from '../models/FeeSnapshot';
 import { ScoreV2 } from '../models/ScoreV2';
 import { ExceptionReview } from '../models/ExceptionReview';
+import { SavedView } from '../models/SavedView';
+import { UsageCounter } from '../models/UsageCounter';
 import { mlServiceSecret, requestMlDataDeletion } from '../services/measureTrigger';
 import { isReauthenticated, RECENT_LOGIN_S as RECENT_LOGIN_SECONDS } from '../services/reauth';
 import { clearRefreshCookie } from './auth';
@@ -119,6 +121,8 @@ accountRouter.get('/export', accountLimiter, requireAuth, async (req: Request, r
             ScoreV2.find({ accountId: id }, { __v: 0 }).sort({ computedAt: 1 }).lean(),
             ExceptionReview.find({ accountId: id }, { __v: 0 }).lean(),
         ]);
+        const savedViews = (await SavedView.find({ accountId: id }, { page: 1, name: 1, params: 1, createdAt: 1 }).sort({ createdAt: 1, _id: 1 }).lean());   // ties on the time keep the order they were stored in
+        const usageCounts = (await UsageCounter.find({ accountId: id }, { kind: 1, day: 1, count: 1, _id: 0 }).sort({ day: 1, kind: 1 }).lean());
 
         const body = {
             exportedAt: new Date().toISOString(),
@@ -138,6 +142,8 @@ accountRouter.get('/export', accountLimiter, requireAuth, async (req: Request, r
             feeSnapshots,
             scoresV2,
             exceptionReviews,
+            savedViews,
+            usageCounts,
             notes: trades.filter(t => t.note).map(t => ({ tradeId: t.tradeId, note: t.note })),
         };
 
@@ -180,6 +186,8 @@ accountRouter.delete('/', accountLimiter, requireAuth, async (req: Request, res:
             ExceptionReview.deleteMany({ accountId: id }),
         ]);
         await SyncJob.deleteMany({ accountId: id });
+        await SavedView.deleteMany({ accountId: id });      // server features 2: the account's saved views and usage counts go with it
+        await UsageCounter.deleteMany({ accountId: id });
         await User.deleteOne({ _id: oid });
 
         const [trades, audits, history, connections, refreshTokens, resetTokens, verifyTokens, oauthCodes, apiKeys, orders, orderMeasurements, feeSnapshots, scoresV2, exceptionReviews] = results.map(r => r.deletedCount);

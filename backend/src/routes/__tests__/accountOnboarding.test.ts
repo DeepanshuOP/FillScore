@@ -87,6 +87,13 @@ describe('GET /api/account/onboarding', () => {
         expect(r.body.next).toBe('firstMeasuredOrder');
     });
 
+    it('a good sync followed by a failed one serves the time of the good one, never the failed job\'s finish', async () => {
+        await ExchangeConnection.create({ accountId: userId, exchange: 'binance', encryptedApiKey: encryptApiKey('k'), encryptedApiSecret: encryptApiKey('s'), lastSyncAt: new Date('2026-12-02T08:00:00Z') });
+        await job('failed');                                                   // finished 2026-12-03T09:05 with a failure
+        const r = await get();
+        expect(step(r.body, 'firstSync')).toMatchObject({ done: true, state: 'failed', finishedAt: '2026-12-02T08:00:00.000Z' });
+    });
+
     it('counts only measured orders: an order with an unmeasured reason is not one', async () => {
         await connect(); await job('done');
         await measurement('1', true); await measurement('2', false);

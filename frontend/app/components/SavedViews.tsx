@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Bookmark, X } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useAuth } from '../context/AuthContext'
+import { useAccount } from './appshell/useAccount'
 import { authFetch } from '../lib/authFetch'
 import { apiBase } from '../lib/apiBase'
 import {
@@ -14,7 +15,7 @@ import { buttonClass } from '../ui/buttonClass'
 
 const MESSAGES: Record<string, string> = {
   name_taken: 'A view with this name already exists on this page.',
-  view_limit: `At most ${VIEW_MAX_PER_PAGE} views can be saved on a page. Delete one first.`,
+  view_limit: `At most ${VIEW_MAX_PER_PAGE} views can be stored on a page. Delete one first.`,
   invalid_request: `Give the view a name of 1 to ${VIEW_NAME_MAX} characters.`,
 }
 
@@ -28,8 +29,11 @@ export function SavedViews({ page, current }: { page: ViewPage; current: Record<
   const pathname = usePathname()
   const sp = useSearchParams()
   const { accessToken, refreshAccessToken } = useAuth()
-  const demoId = sp.get('userId')?.startsWith('demo-') ? sp.get('userId') : null   // a demo account in the address keeps its views here
-  const server = !!accessToken && !demoId
+  // the same rule as the pages (useAccount, resolveDashboardMode): a demo account on screen keeps its views in this browser; a signed-in account
+  // on its own data keeps them on the server, even when a stale demo id is in the address (review of server features 2, finding 4)
+  const account = useAccount()
+  const demoId = account.demoId
+  const server = account.kind === 'real' && !!accessToken
   const [views, setViews] = useState<SavedViewItem[] | null>(null)
   const [name, setName] = useState('')
   const [message, setMessage] = useState<string | null>(null)
@@ -60,7 +64,7 @@ export function SavedViews({ page, current }: { page: ViewPage; current: Record<
     if (server) {
       const r = await authFetch(`${apiBase()}/views`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ page, name: n, params: current }) }, auth())
       const body = await r.json().catch(() => null)
-      if (!r.ok) { setMessage(MESSAGES[body?.error as string] ?? 'The view was not saved.'); return }
+      if (!r.ok) { setMessage(body?.error === 'invalid_request' ? 'The view was not stored: a filter in it was not accepted.' : MESSAGES[body?.error as string] ?? 'The view was not stored.'); return }
       setViews((v) => [...(v ?? []), body as SavedViewItem])
     } else if (demoId) {
       const all = readLocalViews(demoId, page)
@@ -85,11 +89,11 @@ export function SavedViews({ page, current }: { page: ViewPage; current: Record<
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger className={buttonClass('secondary', 'sm')} data-testid="saved-views-trigger"><Bookmark aria-hidden="true" /> Saved views</PopoverTrigger>
+      <PopoverTrigger className={buttonClass('secondary', 'sm')} data-testid="saved-views-trigger"><Bookmark aria-hidden="true" /> Views</PopoverTrigger>
       <PopoverContent align="start" data-app className="w-80 max-w-[calc(100vw-24px)] p-3" data-testid="saved-views">
-        <p className="mb-2 text-[13px] text-ui-graphite">{server ? 'Saved on your account.' : 'Saved in this browser only.'}</p>
+        <p className="mb-2 text-[13px] text-ui-graphite">{server ? 'Kept on your account.' : 'Kept in this browser only.'}</p>
         {views === null ? <p className="text-[14px] text-ui-graphite" role="status">Loading the views.</p>
-          : views.length === 0 ? <p className="text-[14px] text-ui-graphite" data-testid="saved-views-empty">No view has been saved on this page.</p> : (
+          : views.length === 0 ? <p className="text-[14px] text-ui-graphite" data-testid="saved-views-empty">No view has been stored on this page.</p> : (
             <ul className="mb-3 flex flex-col divide-y divide-ui-rule" data-testid="saved-views-list">
               {views.map((v) => (
                 <li key={v.id} className="flex items-start gap-2 py-2" data-view={v.name}>
