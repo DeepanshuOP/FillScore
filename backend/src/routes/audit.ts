@@ -24,6 +24,7 @@ import { ScoreV2 } from '../models/ScoreV2';
 import { Order } from '../models/Order';
 import { OrderMeasurement } from '../models/OrderMeasurement';
 import { summaryFigures, summariseOrders } from '../services/orderSummary';
+import { costByDay } from '../services/costByDay';
 import { parseWindow, selectWindow, windowEcho, previousOf, previousStatus, isClosed, monthsWithOrders } from '../services/window';
 import { buildOrderLedger, orderCounts } from '../services/orderLedger';
 import { buildMeasuredReport } from '../services/reportMeasured';
@@ -329,6 +330,39 @@ auditRouter.get('/orders-summary', resolveAccount, async (req: Request, res: Res
         return res.status(200).json(body);
     } catch (error: any) {
         console.error('Error fetching orders summary:', error?.name);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+/**
+ * Cost per UTC day (orders of 2026-12-03, step 3): per day the orders, total cost, fees, unfilled (modelled) and execution, summed on
+ * the server (costByDay.ts). Same from/to/compare as the orders summary: a closed window lists every day in it with its index, and
+ * `previous` lists the window before it day by day (or says why it cannot).
+ */
+auditRouter.get('/cost-by-day', resolveAccount, async (req: Request, res: Response) => {
+    try {
+        const accountId = req.accountId!;
+        const q = parseOrReject(windowQuerySchema, req.query, res);
+        if (!q) return;
+        const w = parseWindow(q);
+        const [orders, measurements] = await Promise.all([
+            Order.find({ accountId }, { exchange: 1, symbol: 1, orderId: 1, type: 1, status: 1, origQty: 1, executedQty: 1, createdAt: 1 }).lean(),
+            OrderMeasurement.find({ accountId }, { exchange: 1, symbol: 1, orderId: 1, 'shortfall.totalBps': 1, 'shortfall.feesBps': 1, 'shortfall.intendedNotional': 1, unmeasuredReason: 1 }).lean(),
+        ]);
+        if (orders.length === 0) return res.status(200).json({ available: false, reason: 'no_orders' });
+        const echo = windowEcho(w);
+        const cur = selectWindow(orders as any[], [], measurements as any[], w);
+        if (echo && cur.orders.length === 0) return res.status(200).json({ available: false, reason: 'no_orders_in_window', window: echo });
+        const body: Record<string, unknown> = { available: true, window: echo, days: costByDay(cur.orders as any, cur.measurements as any, isClosed(w) ? w : null) };
+        if (q.compare === 'previous' && isClosed(w)) {
+            const prevW = previousOf(w);
+            const status = previousStatus(orders as any[], w);
+            const p = selectWindow(orders as any[], [], measurements as any[], prevW);
+            body.previous = { window: windowEcho(prevW), ...status, ...(status.available ? { days: costByDay(p.orders as any, p.measurements as any, prevW) } : {}) };
+        }
+        return res.status(200).json(body);
+    } catch (error: any) {
+        console.error('Error fetching cost by day:', error?.name);
         return res.status(500).json({ error: 'Internal Server Error' });
     }
 });

@@ -8,7 +8,7 @@ import { CostsView } from './CostsView'
 // "Connect an exchange" (the onboarding checklist is the next order). A demo account has nothing to connect, so its empty states have no action.
 const base = {
   headline: null, ordersBody: null, grade: null, band: null, costVs: undefined, v1: { grade: null, score: null }, facts: [] as Array<[string, string]>,
-  periodLabel: 'Jan 2024', query: '', request: async () => ({ status: 200, body: null }), onOpenOrder: () => {},
+  periodLabel: 'Jan 2024', query: '', windowQs: '', request: async () => ({ status: 200, body: null }), onOpenOrder: () => {},
 }
 const costs = (isDemo: boolean) => renderToStaticMarkup(<CostsView {...base} isDemo={isDemo} />)
 const connectLinks = (html: string) => (html.match(/href="\/app\/connect"[^>]*>Connect an exchange</g) ?? []).length

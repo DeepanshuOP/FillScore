@@ -236,6 +236,64 @@ describe('server windowing', () => {
         });
     });
 
+    // cost-by-day: the same fixture. Day figures (usd = bps x notional / 1e4): 01-05 holds the 20 P orders: total 20 x 0.03 = 0.60,
+    // fees 20 x 0.01 = 0.20, execution 0.40; 01-09 holds A (0.03, 0.01, 0.02); 01-10 holds B (0.10, 0.04, 0.06); 01-15 holds C
+    // (0.10, 0.01, 0.09); 01-19 holds D (-0.04, 0, -0.04); 01-20 holds E (0.20, 0, 0.20); 01-25 holds F (0.01, 0, 0.01).
+    describe('cost-by-day', () => {
+        const dayOf = (days: any[], d: string) => days.find((x: any) => x.day === d);
+        it('no window: only the days that hold orders, 7 of them, no index', async () => {
+            const res = await get('cost-by-day');
+            expect(res.status).toBe(200);
+            expect(res.body.window).toBeNull();
+            expect(res.body.days.map((d: any) => d.day)).toEqual(['2024-01-05', '2024-01-09', '2024-01-10', '2024-01-15', '2024-01-19', '2024-01-20', '2024-01-25']);
+            const d5 = dayOf(res.body.days, '2024-01-05');
+            expect(d5).toMatchObject({ orders: 20, index: null, unfilledUsd: 0 });
+            expect(d5.totalUsd).toBeCloseTo(0.6, 10); expect(d5.feesUsd).toBeCloseTo(0.2, 10); expect(d5.executionUsd).toBeCloseTo(0.4, 10);
+        });
+        it('a window lists each of its 10 days with its index; an empty day is null; the figures are the server\'s sums', async () => {
+            const res = await get(`cost-by-day?${W}`);
+            expect(res.body.window.days).toBe(10);
+            expect(res.body.days).toHaveLength(10);
+            const b = res.body.days[0], empty = res.body.days[1], c = res.body.days[5], d = res.body.days[9];
+            expect(b).toMatchObject({ day: '2024-01-10', index: 0, orders: 1 });
+            expect(b.totalUsd).toBeCloseTo(0.10, 10); expect(b.feesUsd).toBeCloseTo(0.04, 10); expect(b.executionUsd).toBeCloseTo(0.06, 10);
+            expect(empty).toEqual({ day: '2024-01-11', index: 1, orders: 0, totalUsd: null, feesUsd: null, unfilledUsd: null, executionUsd: null });
+            expect(c).toMatchObject({ day: '2024-01-15', index: 5, orders: 1 });
+            expect(c.totalUsd).toBeCloseTo(0.10, 10); expect(c.executionUsd).toBeCloseTo(0.09, 10);
+            expect(d).toMatchObject({ day: '2024-01-19', index: 9, orders: 1 });
+            expect(d.totalUsd).toBeCloseTo(-0.04, 10); expect(d.executionUsd).toBeCloseTo(-0.04, 10);
+            // the days add up to what orders-summary says for the same window: 0.10 + 0.10 - 0.04 = 0.16
+            const sum = res.body.days.reduce((s: number, x: any) => s + (x.totalUsd ?? 0), 0);
+            expect(sum).toBeCloseTo(0.16, 10);
+        });
+        it('compare=previous: the 10 days before, day by day (01-05 is index 5: 20 orders, 0.60; 01-09 is index 9: 0.03)', async () => {
+            const res = await get(`cost-by-day?${W}&compare=previous`);
+            const p = res.body.previous;
+            expect(p.available).toBe(true);
+            expect(p.window).toEqual({ from: '2023-12-31T00:00:00.000Z', to: '2024-01-10T00:00:00.000Z', days: 10 });
+            expect(p.days).toHaveLength(10);
+            expect(p.days[5]).toMatchObject({ day: '2024-01-05', index: 5, orders: 20 });
+            expect(p.days[5].totalUsd).toBeCloseTo(0.6, 10); expect(p.days[5].feesUsd).toBeCloseTo(0.2, 10);
+            expect(p.days[9]).toMatchObject({ day: '2024-01-09', index: 9, orders: 1 });
+            expect(p.days[9].totalUsd).toBeCloseTo(0.03, 10);
+            expect(p.days[0]).toMatchObject({ day: '2023-12-31', index: 0, orders: 0, totalUsd: null });
+        });
+        it('compare=previous with too few orders before: the reason, no days', async () => {
+            const res = await get('cost-by-day?from=2024-01-20&to=2024-01-30&compare=previous');
+            expect(res.body.previous).toEqual({
+                window: { from: '2024-01-10T00:00:00.000Z', to: '2024-01-20T00:00:00.000Z', days: 10 },
+                available: false, reason: 'too_few_orders', orders: 3, minimum: 20, firstOrderAt: '2024-01-05T00:00:00.000Z',
+            });
+        });
+        it('an empty window says so', async () => {
+            const res = await get('cost-by-day?from=2024-03-01&to=2024-03-08');
+            expect(res.body).toMatchObject({ available: false, reason: 'no_orders_in_window' });
+        });
+        it.each(['from=2024-02-30&to=2024-03-01', 'compare=previous', 'from=2024-01-20&to=2024-01-10'])('refuses %s with 400', async (qs) => {
+            expect((await get(`cost-by-day?${qs}`)).status).toBe(400);
+        });
+    });
+
     describe('order-months (the period picker\'s list)', () => {
         it('lists each UTC month that holds orders, with the order count: January 2024, 26 orders', async () => {
             const res = await get('order-months');

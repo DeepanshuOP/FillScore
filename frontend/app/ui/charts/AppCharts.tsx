@@ -66,6 +66,43 @@ export function TypeBars({ rows }: { rows: TypeRow[] }) {
   )
 }
 
+/** One day of "Cost per day": the served total of the day (null: no column) and, when comparing, the served total of the day at the same index of the previous period. */
+export interface DayColumn { day: string; label: string; orders: number; total: number | null; totalText: string; prev: number | null; prevDay: string | null; prevText: string | null }
+
+/**
+ * "Cost per day": one column per UTC day, the day's total cost in dollars as the server summed it (nothing is added up here). With a
+ * comparison the previous period is a second, lighter column beside it, day by day. The axis starts at or below $0 with round
+ * ticks; a day with no orders has no column. The tooltip names the day, its orders and the previous period's day it is set against.
+ */
+export function DayColumns({ rows, compare }: { rows: DayColumn[]; compare: boolean }) {
+  const values = rows.flatMap((r) => [r.total, compare ? r.prev : null]).filter((v): v is number => v !== null)
+  const [lo, hi] = niceDomain(Math.min(0, ...values), Math.max(0, ...values))
+  const yTicks = niceTicks(lo, hi)
+  return (
+    <figure className="m-0 flex flex-col gap-1.5" data-testid="cost-by-day-chart">
+      <p className="text-[12px] text-ui-graphite">Cost ($)</p>
+      <div className="h-[240px] w-full" role="img" aria-label="Cost per day: a column for the total cost of each day's orders. The same values are in the table below.">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 240 }}>
+          <BarChart data={rows} margin={{ top: 4, right: 8, bottom: 4, left: 0 }} barGap={2} barCategoryGap="18%">
+            <CartesianGrid vertical={false} stroke="var(--ui-grid)" />
+            <XAxis dataKey="label" tick={tick} stroke="var(--ui-axis)" interval="preserveStartEnd" minTickGap={14} />
+            <YAxis domain={[lo, hi]} ticks={yTicks} tick={tick} stroke="var(--ui-axis)" tickFormatter={(v: number) => money(v) ?? ''} width={58} />
+            <ReferenceLine y={0} stroke="var(--ui-axis)" />
+            <Tooltip cursor={{ fill: 'var(--ui-overlay)' }} content={({ active, payload }) => {
+              const r = active && (payload?.[0]?.payload as DayColumn | undefined)
+              return r ? <Box><strong>{r.day}</strong> ({r.orders} {r.orders === 1 ? 'order' : 'orders'})<br />Total cost: {r.totalText}
+                {compare && r.prevDay ? <><br />Against {r.prevText} on {r.prevDay}</> : null}</Box> : null
+            }} />
+            {compare ? <Bar dataKey="prev" fill="var(--ui-series-1)" fillOpacity={0.3} isAnimationActive={false} /> : null}
+            <Bar dataKey="total" fill="var(--ui-series-1)" isAnimationActive={!reduced()} animationDuration={300} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="text-center text-[12px] text-ui-graphite">Day (UTC)</p>
+    </figure>
+  )
+}
+
 export interface TradePoint { t: number; price: number; side: 'buyer' | 'seller'; qty: number }
 export interface FillPoint { t: number; price: number; qty: number }
 const clockMs = (t: number) => new Date(t).toISOString().slice(11, 23)

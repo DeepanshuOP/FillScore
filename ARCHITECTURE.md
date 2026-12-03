@@ -130,6 +130,7 @@ Generated from the app (`npm run docs:routes`).
 | GET | `/api/audit/orders-summary` |
 | GET | `/api/audit/orders-ledger` |
 | GET | `/api/audit/order-months` |
+| GET | `/api/audit/cost-by-day` |
 | GET | `/api/audit/verify` |
 | GET | `/api/audit/exceptions` |
 | PATCH | `/api/audit/exceptions/:orderId` |

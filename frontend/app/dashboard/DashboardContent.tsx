@@ -365,6 +365,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
                 band={(v2Body as { result?: { band?: [number, number] | null } } | null)?.result?.band ?? null}
                 periodLabel={windowWords ?? monthLabel(audit.period.start, audit.period.end)}
                 query={query}
+                windowQs={windowQs}
                 request={explainRequest}
                 onOpenOrder={openOrder}
               />

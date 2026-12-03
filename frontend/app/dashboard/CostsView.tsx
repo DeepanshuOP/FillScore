@@ -12,6 +12,8 @@ import { describeStrip } from './costStrip'
 import { CostBreakdown } from '../ui/blocks'
 import { CostliestOrders } from './CostliestOrders'
 import { KpiTiles } from './KpiTiles'
+import { CostByDay } from './CostByDay'
+import { joinQuery } from '../lib/period'
 import { BPS_GLOSS, costEstimateView, typeRows } from './costsView'
 import type { CostVsExpected } from './scoreV2'
 import type { OrderRow } from './ordersTable'
@@ -33,6 +35,8 @@ export interface CostsProps {
   freshness?: ReactNode
   periodLabel: string
   query: string
+  /** The period in the address as extra query parameters ('' for the whole history; with compare=previous when comparing). */
+  windowQs: string
   request: (path: string) => Promise<Json>
   onOpenOrder: (row: OrderRow, origin: DOMRect | null) => void
 }
@@ -58,6 +62,7 @@ export function CostsView(p: CostsProps) {
       ) : (
         <Card title="Where the cost came from" id="where"><EmptyState title="Not measured yet" action={p.isDemo ? undefined : <ConnectAction />}>The cost of each order appears after the orders are synced and measured against public trades.</EmptyState></Card>
       )}
+      <CostByDay request={p.request} query={joinQuery(p.query, p.windowQs)} isDemo={p.isDemo} />
       <div className="grid gap-4 xl:grid-cols-2">
         <CostliestOrders request={p.request} query={p.query} onOpenOrder={p.onOpenOrder} />
         <Card title="By order type" sentence="Market and limit orders, each in the same three parts." id="type" source={p.isDemo ? 'Your orders, measured against Binance public trades. Fees are at the published rate, not independently measured.' : 'Your orders, measured against Binance public trades.'}>
