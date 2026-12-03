@@ -28,12 +28,11 @@ describe('describeHeadline', () => {
     expect(h.totalUsd).toBe(52.08)
     expect(h.feesUsd).toBe(41.98)
     expect(h.feesNotMeasured).toBe(true)
-    expect(h.measuredUsd).toBeCloseTo(10.1, 10)
     expect(h.unmeasuredOrders).toBe(2)
   })
   it('a real account: every term is measured, so the measured part is the total and no fee line is split off', () => {
     const h = describeHeadline(BODY, false)!
-    expect(h.measuredUsd).toBe(52.08)
+    expect(h.feesUsd).toBeNull()
     expect(h.feesNotMeasured).toBe(false)
   })
   it('no totals means no headline figure, never zero', () => {

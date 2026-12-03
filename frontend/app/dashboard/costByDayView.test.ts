@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { costByDayView } from './costByDayView'
+import { costByDayView, legendBefore } from './costByDayView'
+
+describe('legendBefore', () => {
+  it('reads "The 15 days before", "The day before" for one day, "The days before" when no length was served, and one decimal for a part day', () => {
+    expect(legendBefore(15)).toBe('The 15 days before, day by day')
+    expect(legendBefore(1)).toBe('The day before, day by day')
+    expect(legendBefore(null)).toBe('The days before, day by day')
+    expect(legendBefore(14.5)).toBe('The 14.5 days before, day by day')
+  })
+})
 
 // View model of "Cost per day" (orders of 2026-12-03, step 3). Every figure is served (GET /audit/cost-by-day sums on the server);
 // this only labels days and formats money. A day with no order has no column; a figure not measured reads in words, never $0.

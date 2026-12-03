@@ -34,6 +34,13 @@ describe('costByDay', () => {
         expect(b.unfilledUsd).toBeCloseTo(0.07, 12); expect(b.executionUsd).toBeCloseTo(0.19, 12);
         expect(c).toEqual({ day: '2024-01-17', index: 2, orders: 0, totalUsd: null, feesUsd: null, unfilledUsd: null, executionUsd: null });
     });
+    // A window that does not start at midnight: [01-01 12:00, 01-03 06:00) touches three UTC days (01-01 from 12:00, all of 01-02,
+    // 01-03 until 06:00), though it is 42 hours long: ceil(42 / 24) = 2 would drop 01-03, whose 03:00 order is inside the window.
+    it('a window that starts and ends inside a day lists every UTC day it touches (review of server features 1)', () => {
+        const orders = [order('A', '2024-01-01T13:00:00.000Z'), order('B', '2024-01-03T03:00:00.000Z')];
+        const days = costByDay(orders as any, [meas('A', 10, 0), meas('B', 20, 0)] as any, { from: D('2024-01-01T12:00:00Z'), to: D('2024-01-03T06:00:00Z') });
+        expect(days.map(d => [d.day, d.index, d.orders])).toEqual([['2024-01-01', 0, 1], ['2024-01-02', 1, 0], ['2024-01-03', 2, 1]]);
+    });
     it('the three parts add up to the day\'s total (0.01 + 0.07 + 0.19 = 0.27)', () => {
         const b = costByDay(ORDERS as any, MEAS as any, { from: D('2024-01-16'), to: D('2024-01-17') })[0];
         expect(b.feesUsd! + b.unfilledUsd! + b.executionUsd!).toBeCloseTo(b.totalUsd!, 12);

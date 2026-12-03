@@ -1,5 +1,11 @@
 import { money } from '../lib/format'
-import { previousSentence, type PreviousBlock } from '../lib/period'
+import { daysWord, previousSentence, type PreviousBlock } from '../lib/period'
+
+/** The legend of the lighter columns: "The 15 days before, day by day"; "The day before" for one day; "The days before" when the length was not served. */
+export function legendBefore(days: number | null): string {
+  const w = daysWord(days)
+  return `${w.charAt(0).toUpperCase()}${w.slice(1)} before, day by day`
+}
 
 /**
  * View model of "Cost per day" (orders of 2026-12-03, step 3). Every figure is served: GET /audit/cost-by-day sums the orders of each

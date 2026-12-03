@@ -35,7 +35,8 @@ export default function PeriodBody({ value, wholeLabel, months, onSelect, onClos
   return (
     <div className="flex flex-col gap-3 text-ui-ink" data-testid="period-panel">
       <fieldset className="flex flex-col gap-0.5">
-        <legend className="mb-1 text-[13px] font-medium text-ui-graphite">Period</legend>
+        {/* on a phone the sheet's own heading says "Period" (the same 639 px break as PeriodPicker's MQ_PHONE): the legend stays for screen readers */}
+        <legend className="mb-1 text-[13px] font-medium text-ui-graphite max-sm:sr-only">Period</legend>
         <label className={row}>
           <input type="radio" name="period" value="whole" checked={choice === 'whole'} onChange={() => { setCustomOpen(false); onSelect(WHOLE_HISTORY, false) }} onClick={closeOnPointer} className="size-4 accent-[var(--ui-ink)]" />
           <span className="flex-1">Whole history{wholeLabel ? <span className="block text-[13px] text-ui-graphite">{wholeLabel}</span> : null}</span>
@@ -57,7 +58,7 @@ export default function PeriodBody({ value, wholeLabel, months, onSelect, onClos
         </label>
       </fieldset>
       {choice === 'custom' ? (
-        <RangeCalendar from={value.from} to={value.to} firstMonth={list[0]?.from ?? null} lastMonth={list[list.length - 1]?.from ?? null}
+        <RangeCalendar from={matched ? null : value.from} to={matched ? null : value.to} firstMonth={list[0]?.from ?? null} lastMonth={list[list.length - 1]?.from ?? null}
           onApply={(from, to) => onSelect({ from, to, compare: value.compare }, true)} />
       ) : null}
       <div className="border-t border-ui-rule pt-3">

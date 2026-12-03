@@ -7,7 +7,7 @@ when only one side printed; this value does not. A fill is compared with the mid
            (a print at the fill's own millisecond is excluded), each at most MAX_QUOTE_AGE_MS older than the fill
     bps  = side x (fill - mid) / mid x 10,000       (measure.metrics.fill_vs_public_bps, the registered, published formula)
 
-Positive = the fill was worse than the mid (paid above it on a buy, sold below it on a sell). A fill with no print on one side within 5 s
+Positive = the fill price was above the mid on a buy, or below it on a sell. A fill with no print on one side within 5 s
 has bps None and a reason: it is never counted as zero. Prints whose aggregate ids are not consecutive raise DataGapError (a hole may
 hide the very print the rule needs); a window that was cut on purpose (the stored demo prints keep the 60 nearest the fills) says so with
 `check_ids=False` and is then a lower bound on coverage, as LOG §AN says.

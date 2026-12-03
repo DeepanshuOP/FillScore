@@ -6,6 +6,14 @@ import type { Page } from 'playwright'
 import AxeBuilder from '@axe-core/playwright'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+// Orders of 2026-12-03 (steps 2 to 5): the new routes are answered by the production functions over the offline demo build, as
+// cut-fixtures.ts does for the older ones (no database, no network, nothing hand-typed).
+import { costByDay } from '../../backend/src/services/costByDay'
+import { monthsWithOrders } from '../../backend/src/services/window'
+import { fillVsPublicCoverage, fillVsPublicOf } from '../../backend/src/services/fillVsPublic'
+
+const BUILD = resolve(__dirname, '../../ml-service/demo_v2/out')
+const built = (id: string, file: string): any[] => JSON.parse(readFileSync(resolve(BUILD, id, file), 'utf8'))
 
 type Fx = { ordersBody: unknown; v2Body: unknown; v1: { grade: string; score: number }; current: unknown; trades: unknown; ledger: unknown; replays: Record<string, unknown>
   explain: { exceptions: unknown; rankings: unknown; venues: unknown } }
@@ -41,9 +49,15 @@ export async function mock(page: Page, signedIn: boolean, over: (p: string, url:
     if (p === '/audit/trades') {
       // paged like the real API (page, limit; the ledger asks for 50, the symbol list for 1000), not all 607 rows at once
       const limit = Math.max(1, Number(url.searchParams.get('limit') ?? 50)), pg = Math.max(1, Number(url.searchParams.get('page') ?? 1))
-      const all = (f.trades as { trades: unknown[] }).trades
-      return route.fulfill(json({ ...(f.trades as object), trades: all.slice((pg - 1) * limit, pg * limit), page: pg, pages: Math.max(1, Math.ceil(all.length / limit)) }))
+      const all = (f.trades as { trades: Array<{ tradeId: string; side: string }> }).trades.map((t) => ({ ...t, fillVsPublic: fillVsPublicOf(id in fx ? id : 'demo-moderate', t) }))
+      return route.fulfill(json({ ...(f.trades as object), fillVsPublicCoverage: { ...fillVsPublicCoverage(all.map((t) => t.fillVsPublic)), lowerBound: true },   /* a demo: its stored prints are a cut */
+        trades: all.slice((pg - 1) * limit, pg * limit), page: pg, pages: Math.max(1, Math.ceil(all.length / limit)) }))
     }
+    if (p === '/audit/cost-by-day') {
+      const demo = id in fx ? id : 'demo-moderate'
+      return route.fulfill(json({ available: true, window: null, days: costByDay(built(demo, 'orders.json') as never, built(demo, 'order_measurements.json') as never, null) }))
+    }
+    if (p === '/audit/order-months') return route.fulfill(json({ months: monthsWithOrders(built(id in fx ? id : 'demo-moderate', 'orders.json') as never) }))
     if (p === '/check/sample') {
       // A5: the answer of POST /api/check/sample (shape of the ml-service check result plus the sample marker); QA fixture, hand-sized: 3 fills
       const fill = (n: number, side: number, price: number, qty: number) => ({

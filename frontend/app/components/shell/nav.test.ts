@@ -1,5 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { accountLabel, looksLikeOrderId, sectionOfPath, SECTIONS, viewHref } from './nav'
+import { accountLabel, looksLikeOrderId, periodExtra, sectionOfPath, SECTIONS, viewHref } from './nav'
+
+describe('periodExtra: the period goes along to the pages that follow it, and to no other', () => {
+  const sp = (s: string) => { const p = new URLSearchParams(s); return (k: string) => p.get(k) }
+  const WIN = 'from=2024-01-01&to=2024-02-01&compare=previous&userId=demo-moderate&q=x'
+  it('Home, Costs, Orders and Fills carry from, to and compare, and nothing else of the address', () => {
+    for (const v of ['home', 'costs', 'orders', 'fills'] as const) {
+      expect(periodExtra(v, sp(WIN))).toEqual({ from: '2024-01-01', to: '2024-02-01', compare: 'previous' })
+    }
+  })
+  it('without compare there is no compare; without a window there is nothing', () => {
+    expect(periodExtra('costs', sp('from=2024-01-01&to=2024-02-01'))).toEqual({ from: '2024-01-01', to: '2024-02-01' })
+    expect(periodExtra('costs', sp('userId=demo-moderate'))).toEqual({})
+    expect(periodExtra('costs', sp('from=2024-01-01'))).toEqual({})   // one end is no window
+  })
+  it('Flagged, Comparisons, AI review, Reports and Check an exchange export carry nothing: they do not follow the period', () => {
+    for (const v of ['flagged', 'compare', 'review', 'reports', 'check'] as const) expect(periodExtra(v, sp(WIN))).toEqual({})
+  })
+  it('a link built with it keeps the account and adds the window', () => {
+    expect(viewHref('fills', 'demo-moderate', false, periodExtra('fills', sp(WIN)))).toBe('/app/fills?userId=demo-moderate&from=2024-01-01&to=2024-02-01&compare=previous')
+  })
+})
 
 describe('viewHref', () => {
   it('a demo account carries its id; Home is /app, each section its own path', () => {

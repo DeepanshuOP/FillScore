@@ -76,7 +76,8 @@ export function PeriodPicker({ whole }: { whole: string | null }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent data-app align="end" className="w-[min(340px,calc(100vw-32px))] border border-ui-rule bg-ui-raised p-3 text-ui-ink">{body}</PopoverContent>
+      {/* a long history lists many months: the panel is as tall as the room the browser leaves it and scrolls inside (break-ui, 120 months) */}
+      <PopoverContent data-app align="end" collisionPadding={8} className="max-h-[var(--radix-popover-content-available-height)] w-[min(340px,calc(100vw-32px))] overflow-y-auto border border-ui-rule bg-ui-raised p-3 text-ui-ink">{body}</PopoverContent>
     </Popover>
   )
 }

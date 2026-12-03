@@ -92,9 +92,9 @@ export function shareLabel(r: number | null | undefined): string {
 export const AGAINST_PUBLIC_LABEL = 'Against public trades'
 /** The header's tooltip: the rule, as the server's measurement applies it (ml-service/measure/fill_vs_public.py, method fill-vs-public/1). */
 export const AGAINST_PUBLIC_RULE =
-  'The fill price against the middle of the public trades just before it: the mean of the last buyer-initiated and the last seller-initiated trade, each no older than 5 seconds (a trade at the same millisecond is not used). A fill with no trade on one side in that time has no value.'
+  'The fill price against the middle of the public trades just before it: the mean of the last buyer-initiated and the last seller-initiated trade, each no older than 5 seconds. A buyer-initiated trade is one where the buyer took the seller\'s price; a seller-initiated trade is the reverse. A trade at the same millisecond as the fill is not used. A fill with no such trade on one side in that time has no value.'
 
-/** What the server serves per fill (`fillVsPublic`): bps signed, positive = the fill was worse than the mid. */
+/** What the server serves per fill (`fillVsPublic`): bps signed, positive = the fill price was above the mid on a buy, or below it on a sell. */
 export interface FillVsPublicServed { bps: number | null; side: 'buy' | 'sell'; reason: string | null; methodVersion: string | null }
 export interface AgainstPublic { kind: 'value' | 'insufficient'; text: string; title: string | null }
 
@@ -117,15 +117,18 @@ export function againstPublicCell(v: FillVsPublicServed | null | undefined): Aga
   return { kind: 'value', text: shown === '0.0' ? `${verb} at the mid` : `${verb} ${shown} bps ${above ? 'above' : 'below'} the mid`, title }
 }
 
-export interface FillsCoverage { fills: number; covered: number }
+/** `lowerBound` is served for a demo account: its stored prints are a cut, so "covered" is a count of at least that many. */
+export interface FillsCoverage { fills: number; covered: number; lowerBound?: boolean }
+const STORED = (c: FillsCoverage) => (c.lowerBound === true ? ' in the stored trades' : '')
+const COVERED = (c: FillsCoverage) => `${c.lowerBound === true ? 'at least ' : ''}${n0(c.covered)} of ${n0(c.fills)}`
 const validCoverage = (c: FillsCoverage | null | undefined): c is FillsCoverage =>
   !!c && Number.isInteger(c.fills) && Number.isInteger(c.covered) && c.fills >= 0 && c.covered >= 0 && c.covered <= c.fills
 const n0 = (n: number) => n.toLocaleString('en-US')
 
-/** "503 of 607 fills had public trades on both sides within 5 s", from the served counts; null when nothing valid was served or there are no fills. */
+/** "503 of 607 fills had a buyer-initiated and a seller-initiated public trade within 5 s", from the served counts; null when nothing valid was served or there are no fills. */
 export function coverageSentence(c: FillsCoverage | null | undefined): string | null {
   if (!validCoverage(c) || c.fills === 0) return null
-  return `${n0(c.covered)} of ${n0(c.fills)} ${c.fills === 1 ? 'fill had' : 'fills had'} public trades on both sides within 5 s`
+  return `${COVERED(c)} ${c.fills === 1 ? 'fill had' : 'fills had'} a buyer-initiated and a seller-initiated public trade within 5 s${STORED(c)}`
 }
 
 /** The coverage card: the served counts as they are (no share is computed here). */
@@ -134,7 +137,7 @@ export function fillsCoverageTile(c: FillsCoverage | null | undefined): FillTile
   if (c === null || c === undefined) return { id: 'coverage', label, value: 'insufficient data', sub: 'the server sent no coverage' }
   if (!validCoverage(c)) return { id: 'coverage', label, value: 'insufficient data', sub: 'the served count is inconsistent' }
   if (c.fills === 0) return { id: 'coverage', label, value: 'insufficient data', sub: 'no fills in this period' }
-  return { id: 'coverage', label, value: `${n0(c.covered)} of ${n0(c.fills)}`, sub: `${c.fills === 1 ? 'fill had' : 'fills had'} public trades on both sides within 5 s` }
+  return { id: 'coverage', label, value: COVERED(c), sub: `${c.fills === 1 ? 'fill had' : 'fills had'} a buyer-initiated and a seller-initiated public trade within 5 s${STORED(c)}` }
 }
 
 export interface FillTile { id: 'fills' | 'maker' | 'notional' | 'fees' | 'coverage'; label: string; value: string; sub: string }

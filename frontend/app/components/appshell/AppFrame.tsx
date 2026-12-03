@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { BookOpen, ChevronDown, ChevronsLeft, ChevronsRight, Ellipsis, LogIn, LogOut, Search, Settings, User } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -13,7 +13,7 @@ import { describeHeadline, totalBpsLabel } from '../../dashboard/headline'
 import { ProvenanceChip } from '../../ui/ProvenanceChip'
 import { Logo } from '../shell/Logo'
 import { ThemeToggle } from '../shell/ThemeToggle'
-import { DEMO_ACCOUNTS, GROUP_TITLE, PHONE_BAR, SECTIONS, sectionOfPath, viewHref, type SectionGroup, type SectionId } from '../shell/nav'
+import { DEMO_ACCOUNTS, GROUP_TITLE, PHONE_BAR, SECTIONS, periodExtra, sectionOfPath, viewHref, type SectionGroup, type SectionId } from '../shell/nav'
 import { SECTION_ICON } from '../shell/navIcons'
 import { PeriodLabel } from './PeriodLabel'
 import { PeriodPicker } from './PeriodPicker'
@@ -85,8 +85,9 @@ function AccountSwitcher({ account, section, className, compact = false }: { acc
 function NavItem({ id, account, active, rail, onNavigate }: { id: SectionId; account: Account; active: boolean; rail?: boolean; onNavigate?: () => void }) {
   const s = SECTIONS.find((x) => x.id === id)!
   const Icon = SECTION_ICON[id]
+  const sp = useSearchParams()   // the period in the address goes along to the pages that follow it (Home, Costs, Orders, Fills)
   return (
-    <Link href={viewHref(id, account.demoId, account.signedIn)} aria-current={active ? 'page' : undefined} aria-label={rail ? s.label : undefined} title={rail ? s.label : undefined}
+    <Link href={viewHref(id, account.demoId, account.signedIn, periodExtra(id, (k) => sp.get(k)))} aria-current={active ? 'page' : undefined} aria-label={rail ? s.label : undefined} title={rail ? s.label : undefined}
       onClick={onNavigate} data-testid={`nav-${id}`} className={cn(itemClass, rail && 'justify-center px-0')}>
       <Icon aria-hidden="true" className="size-[18px] shrink-0" />
       {rail ? null : <span className="min-w-0 truncate">{s.label}</span>}
@@ -178,12 +179,13 @@ function PhoneBar() {
   const [requested, setRequested] = useState(false)   // the sheet's code (Vaul) loads when More is first pressed
   const moreActive = active !== null && !PHONE_BAR.includes(active)
   const tab = 'flex min-h-14 flex-col items-center justify-center gap-0.5 text-[12px] font-medium no-underline text-ui-graphite aria-[current=page]:text-ui-ink'
+  const sp = useSearchParams()
   return (
     <nav className="fa-bar" aria-label="Sections">
       {PHONE_BAR.map((id) => {
         const s = SECTIONS.find((x) => x.id === id)!
         const Icon = SECTION_ICON[id]
-        return <Link key={id} href={viewHref(id, account.demoId, account.signedIn)} aria-current={id === active ? 'page' : undefined} className={tab}><Icon aria-hidden="true" className="size-5" />{s.label}</Link>
+        return <Link key={id} href={viewHref(id, account.demoId, account.signedIn, periodExtra(id, (k) => sp.get(k)))} aria-current={id === active ? 'page' : undefined} className={tab}><Icon aria-hidden="true" className="size-5" />{s.label}</Link>
       })}
       <button type="button" aria-haspopup="dialog" aria-current={moreActive ? 'page' : undefined} data-testid="phone-more" className={cn(tab, 'bg-transparent')}
         onClick={() => { setRequested(true); setOpen(true) }}><Ellipsis aria-hidden="true" className="size-5" />More</button>

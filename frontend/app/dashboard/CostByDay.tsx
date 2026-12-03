@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useState } from 'react'
 import { Card } from '../ui/blocks'
 import { Disclosure } from '../ui/Disclosure'
-import { costByDayView } from './costByDayView'
+import { costByDayView, legendBefore } from './costByDayView'
 import { withParams } from './ordersTable'
 
 // Recharts loads with this card only (the Costs route), not with the shell.
@@ -37,7 +37,7 @@ export function CostByDay({ request, query, isDemo }: { request: (path: string) 
           {view.compare ? (
             <p className="text-[13px] text-ui-graphite" data-testid="cost-by-day-legend">
               <span aria-hidden="true" className="mr-1.5 inline-block size-2.5 rounded-[3px] bg-[var(--ui-series-1)]" />This period
-              <span aria-hidden="true" className="mr-1.5 ml-4 inline-block size-2.5 rounded-[3px] bg-[var(--ui-series-1)] opacity-30" />The {view.previousDays ?? ''} days before, day by day
+              <span aria-hidden="true" className="mr-1.5 ml-4 inline-block size-2.5 rounded-[3px] bg-[var(--ui-series-1)] opacity-30" />{legendBefore(view.previousDays)}
             </p>
           ) : null}
           {view.previousNote ? <p className="text-[14px] text-ui-graphite" data-testid="cost-by-day-previous">Previous period: {view.previousNote}</p> : null}

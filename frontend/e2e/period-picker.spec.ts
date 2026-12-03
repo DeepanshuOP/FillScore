@@ -118,6 +118,50 @@ test('keyboard: Enter opens, arrows move the choice, Escape closes and returns f
   await expect(trigger).toBeFocused()
 })
 
+test('keyboard only: a custom range is chosen, walked to, picked and applied without the pointer', async ({ page }) => {
+  await page.goto(COSTS)
+  await expect(page.getByTestId('home-total')).toBeVisible({ timeout: 30_000 })
+  await page.getByTestId('header-period').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('radio', { name: /January 2024/ })).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('radio', { name: /Whole history/ }).focus()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('radio', { name: /Custom range/ })).toBeChecked()
+  await expect(page.getByTestId('range-calendar')).toBeVisible({ timeout: 15_000 })
+  // Tab reaches a day of the calendar (the month arrows are disabled: the demo holds one month)
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab')
+    if (await page.evaluate(() => !!document.activeElement?.closest('[data-testid=range-calendar]') && /, 2024$/.test(document.activeElement?.getAttribute('aria-label') ?? ''))) break
+  }
+  const dayOfFocus = () => page.evaluate(() => {
+    const m = (document.activeElement?.getAttribute('aria-label') ?? '').match(/January (\d+)/)
+    return m ? Number(m[1]) : null
+  })
+  const walkTo = async (target: number) => {
+    for (let i = 0; i < 40; i++) {
+      const cur = await dayOfFocus()
+      expect(cur, 'focus is on a January day').not.toBeNull()
+      if (cur === target) return
+      const diff = target - (cur as number)
+      await page.keyboard.press(Math.abs(diff) >= 7 ? (diff > 0 ? 'ArrowDown' : 'ArrowUp') : (diff > 0 ? 'ArrowRight' : 'ArrowLeft'))
+    }
+    throw new Error(`could not walk to January ${target}`)
+  }
+  await walkTo(15)
+  await page.keyboard.press('Enter')
+  await walkTo(16)
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('range-words')).toHaveText('Jan 15 – Jan 16, 2024')
+  // Tab on to the Apply button and press it
+  for (let i = 0; i < 4 && !(await page.getByTestId('range-apply').evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
+  await expect(page.getByTestId('range-apply')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect.poll(() => params(page).get('from')).toBe('2024-01-15')
+  expect(params(page).get('to')).toBe('2024-01-17')
+  await expect(page.getByTestId('home-total')).toContainText('$15.00')
+})
+
 test('on a phone the picker is a sheet', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(COSTS)

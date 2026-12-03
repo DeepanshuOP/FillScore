@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { DEMO_FILL_VS_PUBLIC_JSON } from '../../data/demoFillVsPublic';
-import { fillVsPublicCoverage, fillVsPublicOf } from '../fillVsPublic';
+import { fillVsPublicCoverage, fillVsPublicOf, isDemoArtifact } from '../fillVsPublic';
 
 // Each fill against the public trades (orders of 2026-12-03, step 4): what the server serves for a fill.
 // Demo accounts: the value of the committed artifact (ml-service/demo_v2/out/<demo>/fill_vs_public.json, computed offline by
@@ -34,9 +34,16 @@ describe('fill against the public trades, as served', () => {
         expect(v.bps).toBeCloseTo((0.05 / 302.55) * 1e4, 9);
     });
 
-    it('a demo fill with no trade on one side within 5 s has no value and says why (never 0): B', () => {
+    // The demo keeps only the 60 prints nearest each order (a cut), so "none on one side" may mean "none kept": the reason of a demo fill
+    // says "in the stored trades" (review of server features 1, finding 3). A real account's reason (measured on the full tape) is unchanged.
+    it('a demo fill with no trade on one side within 5 s has no value and says why, in the stored trades (never 0): B', () => {
         expect(fillVsPublicOf('demo-moderate', { tradeId: B, side: 'SELL' })).toEqual({
-            bps: null, side: 'sell', reason: 'no public trade on one side within 5 s', methodVersion: 'fill-vs-public/1' });
+            bps: null, side: 'sell', reason: 'no public trade on one side within 5 s in the stored trades', methodVersion: 'fill-vs-public/1' });
+    });
+    it('only a demo account has a lower bound on its coverage', () => {
+        expect(isDemoArtifact('demo-moderate')).toBe(true);
+        expect(isDemoArtifact('acct-123')).toBe(false);
+        expect(isDemoArtifact('toString')).toBe(false);
     });
 
     it('a demo fill the artifact does not hold says so', () => {

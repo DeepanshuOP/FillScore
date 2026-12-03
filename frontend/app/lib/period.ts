@@ -58,7 +58,7 @@ export type PreviousBlock = { window: { from: string | null; to: string | null; 
 
 const dateWords = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 /** "the day" (one), "the 10 days", "the 0.5 days"; a length the server did not send reads "the days". */
-function daysWord(d: number | null): string {
+export function daysWord(d: number | null): string {
   if (d === null) return 'the days'
   return d === 1 ? 'the day' : `the ${Number.isInteger(d) ? d : d.toFixed(1)} days`
 }

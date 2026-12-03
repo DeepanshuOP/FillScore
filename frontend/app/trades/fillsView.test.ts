@@ -110,11 +110,14 @@ describe('againstPublicCell', () => {
 // The coverage card is the served count (`fillVsPublicCoverage`): 503 of 607 for demo-moderate (LOG §AN). The browser computes no share.
 describe('coverage card', () => {
   it('reads the served count: "503 of 607" and the rest of the sentence', () => {
-    expect(fillsCoverageTile({ fills: 607, covered: 503 })).toEqual({ id: 'coverage', label: 'Public-trade coverage', value: '503 of 607', sub: 'fills had public trades on both sides within 5 s' })
-    expect(coverageSentence({ fills: 607, covered: 503 })).toBe('503 of 607 fills had public trades on both sides within 5 s')
+    expect(fillsCoverageTile({ fills: 607, covered: 503 })).toEqual({ id: 'coverage', label: 'Public-trade coverage', value: '503 of 607', sub: 'fills had a buyer-initiated and a seller-initiated public trade within 5 s' })
+    expect(coverageSentence({ fills: 607, covered: 503 })).toBe('503 of 607 fills had a buyer-initiated and a seller-initiated public trade within 5 s')
   })
   it('one fill reads "fill"; thousands take a separator', () => {
-    expect(coverageSentence({ fills: 1, covered: 1 })).toBe('1 of 1 fill had public trades on both sides within 5 s')
+    // a demo's stored prints are a cut, so the served count is a lower bound and the words say so
+    expect(fillsCoverageTile({ fills: 607, covered: 503, lowerBound: true })).toEqual({ id: 'coverage', label: 'Public-trade coverage', value: 'at least 503 of 607', sub: 'fills had a buyer-initiated and a seller-initiated public trade within 5 s in the stored trades' })
+    expect(coverageSentence({ fills: 607, covered: 503, lowerBound: true })).toBe('at least 503 of 607 fills had a buyer-initiated and a seller-initiated public trade within 5 s in the stored trades')
+    expect(coverageSentence({ fills: 1, covered: 1 })).toBe('1 of 1 fill had a buyer-initiated and a seller-initiated public trade within 5 s')
     expect(fillsCoverageTile({ fills: 12345, covered: 10001 }).value).toBe('10,001 of 12,345')
   })
   it('none covered is a finding ("0 of 40"), no fills or no served count is insufficient data', () => {

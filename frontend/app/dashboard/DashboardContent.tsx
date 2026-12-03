@@ -36,7 +36,6 @@ import { KpiTiles } from './KpiTiles';
 import { describeStrip } from './costStrip';
 import { Card, CostBreakdown } from '../ui/blocks';
 import { AskHome } from './AskHome';
-import { scopeLine } from './askRecorded';
 import { homeDescription } from './homeCopy';
 import { orderCountsOf, type OrderRow } from './ordersTable';
 import SyncFreshness from './SyncFreshness';
@@ -251,6 +250,8 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
     let live = true;
     const url = `${apiBase()}/audit/orders-summary${joinQuery(query, windowQs)}`;
     const req = dashboardMode === 'real' ? authFetch(url, {}, { accessToken, refreshAccessToken }) : fetch(url);
+    // the figures of the previous period are cleared at once: they are never shown under the new period's name (review, finding 2)
+    setOrdersSummary(null);
     req.then(async (r) => (r.ok ? await r.json().catch(() => null) : null)).catch(() => null).then((o) => {
       if (!live) return;
       loadedWindow.current = windowQs;
@@ -325,9 +326,9 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
             {view === 'home' && dashboardMode !== null && (() => {
               const headline = describeHeadline(ordersSummary, isDemoData)
               const grade = gradeView(scoreV2.status, scoreV2.body)
-              const periodLabel = windowWords ?? monthLabel(audit.period.start, audit.period.end)
-              // a missing order count is never printed as 0 (review): without a measured total the scope is the period alone
-              const scope = headline ? scopeLine(periodLabel, headline.orders) : periodLabel
+              // The recorded and live answers are about the whole history (the grade and the estimate are not windowed), so their scope names
+              // the whole history, never the period on the page (review of server features 1, finding 1).
+              const scope = monthLabel(audit.period.start, audit.period.end)
               const homeStrip = describeStrip(ordersSummary, headline?.feesNotMeasured ?? false)
               return (
                 <div className="flex flex-col gap-4" data-testid="home-view">
@@ -359,11 +360,11 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
                 costVs={v2Body?.costVsExpected}
                 ordersBody={ordersSummary}
                 isDemo={isDemoData}
-                facts={scopeFacts(audit, audit.current, orderCountsOf(ordersSummary))}
+                facts={scopeFacts(audit, audit.current, period.from ? null : orderCountsOf(ordersSummary))}   /* with a period chosen the card stays on the whole history, as its Period row says: no windowed count beside a whole-history value (review, finding 4) */
                 v1={{ grade: audit.fillGrade, score: audit.avgFillScore }}
                 freshness={dashboardMode === 'real' ? <SyncFreshness accessToken={accessToken} refreshAccessToken={refreshAccessToken} /> : undefined}
                 band={(v2Body as { result?: { band?: [number, number] | null } } | null)?.result?.band ?? null}
-                periodLabel={windowWords ?? monthLabel(audit.period.start, audit.period.end)}
+                periodLabel={monthLabel(audit.period.start, audit.period.end)}   /* the grade stamp names the whole history it was measured over */
                 query={query}
                 windowQs={windowQs}
                 request={explainRequest}

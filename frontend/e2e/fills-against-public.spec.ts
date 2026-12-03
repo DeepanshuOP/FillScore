@@ -29,7 +29,7 @@ test('the coverage card is the served count, with the rest of the sentence', asy
   await page.goto(FILLS)
   const card = page.getByTestId('fills-tile-coverage')
   await expect(card).toContainText('1 of 4', { timeout: 30_000 })
-  await expect(card).toContainText('fills had public trades on both sides within 5 s')
+  await expect(card).toContainText('fills had a buyer-initiated and a seller-initiated public trade within 5 s')
 })
 
 test('the header tooltip states the rule', async ({ page }) => {

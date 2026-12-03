@@ -94,7 +94,7 @@ function AgainstPublicCell({ fill }: { fill: FillVsPublicServed | undefined }) {
   const c = againstPublicCell(fill)
   return (
     <td data-testid="fills-against-public" data-kind={c.kind} title={c.title ?? undefined}
-      className={cn('min-w-[12rem] max-w-[17rem] px-3 py-1.5 text-[13px] leading-snug', c.kind === 'value' ? 'text-ui-ink' : 'text-ui-graphite')}>
+      className={cn('min-w-[11rem] max-w-[14rem] px-3 py-1.5 text-[13px] leading-snug', c.kind === 'value' ? 'text-ui-ink' : 'text-ui-graphite')}>
       {c.text}
     </td>
   )
@@ -472,7 +472,7 @@ function TradesContent() {
 
           {/* relative: the table's visually hidden caption stays inside the scroller instead of widening the page */}
           <div className="relative max-h-[70vh] overflow-auto rounded-lg border border-ui-rule max-sm:hidden">
-            <table className="w-full min-w-[1120px] border-collapse text-[14px] text-ui-ink">
+            <table className="w-full min-w-[960px] border-collapse text-[14px] text-ui-ink">
               <thead>
                 <tr>
                   {sortHead('executedAt', 'Time (UTC)')}

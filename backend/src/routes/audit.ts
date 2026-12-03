@@ -25,7 +25,7 @@ import { Order } from '../models/Order';
 import { OrderMeasurement } from '../models/OrderMeasurement';
 import { summaryFigures, summariseOrders } from '../services/orderSummary';
 import { costByDay } from '../services/costByDay';
-import { fillVsPublicCoverage, fillVsPublicOf } from '../services/fillVsPublic';
+import { fillVsPublicCoverage, fillVsPublicOf, isDemoArtifact } from '../services/fillVsPublic';
 import { parseWindow, selectWindow, windowEcho, previousOf, previousStatus, isClosed, monthsWithOrders } from '../services/window';
 import { buildOrderLedger, orderCounts } from '../services/orderLedger';
 import { buildMeasuredReport } from '../services/reportMeasured';
@@ -687,7 +687,8 @@ auditRouter.get('/trades', resolveAccount, async (req, res) => {
 
     // Over every fill the query selects (not only this page): how many have a value against the public trades.
     const forCoverage = await Trade.find(query, { tradeId: 1, side: 1, 'measurement.fillVsPublic': 1, 'measurement.unmeasuredReason': 1, 'measurement.version': 1 }).lean();
-    const fillVsPublicCoverageOf = fillVsPublicCoverage(forCoverage.map((t: any) => fillVsPublicOf(accountId, t)));
+    // A demo's stored prints are a cut (the 60 nearest each order), so its count is a lower bound and says so (`lowerBound`).
+    const fillVsPublicCoverageOf = { ...fillVsPublicCoverage(forCoverage.map((t: any) => fillVsPublicOf(accountId, t))), ...(isDemoArtifact(accountId) ? { lowerBound: true } : {}) };
 
     // With a window, the figures of every fill in it (not only this page), summed on the server: the Fills cards read them. `orders` is
     // the number of distinct orders those fills belong to (a fill without an order id counts as its own).

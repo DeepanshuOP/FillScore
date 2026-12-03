@@ -21,8 +21,6 @@ export interface Headline {
   orders: number
   totalUsd: number
   totalBps: number
-  /** The part measured against market prices. For a demo account the fees are generated at the published rate and are left out. */
-  measuredUsd: number
   /** Present for a demo account: the fees at the published rate, which no market data checks. */
   feesUsd: number | null
   feesNotMeasured: boolean
@@ -49,7 +47,6 @@ export function describeHeadline(body: unknown, isDemo: boolean): Headline | nul
     orders: total.n,
     totalUsd: total.usd,
     totalBps: total.bps,
-    measuredUsd: split ? total.usd - fees : total.usd,
     feesUsd: split ? fees : null,
     feesNotMeasured: split,
     unmeasuredOrders: (body as OrdersBody).shortfall?.unmeasured ?? 0,

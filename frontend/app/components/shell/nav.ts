@@ -55,6 +55,17 @@ export function viewHref(view: SectionId, userId: string | null | undefined, sig
   return q ? `${pathOnly}?${q}` : pathOnly
 }
 
+/** The pages that follow the period picker: only these carry `from`, `to` and `compare` from one page to the next. */
+export const PERIOD_PAGES: SectionId[] = ['home', 'costs', 'orders', 'fills']
+
+/** The period parameters of an address, for a link to `view`: those three and nothing else, and only for a page that follows the period. */
+export function periodExtra(view: SectionId, get: (key: string) => string | null): Record<string, string> {
+  if (!PERIOD_PAGES.includes(view)) return {}
+  const from = get('from'), to = get('to')
+  if (!from || !to) return {}
+  return { from, to, ...(get('compare') === 'previous' ? { compare: 'previous' } : {}) }
+}
+
 /** Label of the account in the switcher. */
 export function accountLabel(userId: string | null | undefined): string {
   return DEMO_ACCOUNTS.find((a) => a.id === userId)?.label ?? 'Your account'

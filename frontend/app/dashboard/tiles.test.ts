@@ -7,7 +7,7 @@ import type { Headline } from './headline'
  * of which $10.63 modelled for 11 unfilled orders; fees $13.4 at 3.0 bps (published rate). 52.0785... prints $52.08; 11.726... prints
  * 11.7 bps; 10.63 prints $10.63. A grade of 93.4056 with the band [92.5, 94.1] prints "A, 93.4" and "range 92.5 to 94.1".
  */
-const headline: Headline = { orders: 245, totalUsd: 52.0785604695634, totalBps: 11.726294159111706, measuredUsd: 41.45, feesUsd: 13.4, feesNotMeasured: true, unmeasuredOrders: 0, unfilledUsd: 10.63, unfilledOrders: 11 }
+const headline: Headline = { orders: 245, totalUsd: 52.0785604695634, totalBps: 11.726294159111706, feesUsd: 13.4, feesNotMeasured: true, unmeasuredOrders: 0, unfilledUsd: 10.63, unfilledOrders: 11 }
 const ordersBody = { shortfall: { totals: { fees: { usd: 13.4, bps: 3.0, n: 234 } } } }
 
 describe('kpiTiles', () => {
