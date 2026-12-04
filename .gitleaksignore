@@ -32,3 +32,6 @@ ac6110240403a712ae3dad7879bd7037b092280a:backend/src/config/__tests__/hardening.
 # Test dummy in ml-service/tests/test_council_scope.py (user:<six letters>@host in a fake error message; no real host).
 # Found 2026-11-22 in 92a3c62. The file now builds the string in pieces, so HEAD no longer matches; this line covers the old commit.
 92a3c62f1ce1a953119e74ba90f02bebf21d509b:ml-service/tests/test_council_scope.py:mongodb-uri-credentials:59
+
+# Throwaway local-bench values (a perf-... refresh secret and a hex key) in backend/perf/run-bench.sh at dec1b81; they only start a local server against a local mongod. HEAD generates them with openssl rand.
+dec1b81be020fdde62e13e7d1e5399a877057ac5:backend/perf/run-bench.sh:generic-api-key:17
