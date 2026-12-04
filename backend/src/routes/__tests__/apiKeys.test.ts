@@ -109,7 +109,7 @@ describe('personal API keys', () => {
             expect(res.body.keys).toHaveLength(1);
             const k = res.body.keys[0];
             expect(k).toMatchObject({ id: a.body.id, name: 'mine', prefix: a.body.prefix, scope: 'read', lastUsedAt: null, revokedAt: null });
-            expect(Object.keys(k).sort()).toEqual(['createdAt', 'expiresAt', 'id', 'lastUsedAt', 'name', 'prefix', 'revokedAt', 'scope']);
+            expect(Object.keys(k).sort()).toEqual(['createdAt', 'expiresAt', 'id', 'lastUsedAt', 'name', 'prefix', 'revokedAt', 'scope', 'scopes']);   // C2 added `scopes`; nothing else changed
             const text = JSON.stringify(res.body);
             expect(text).not.toContain(a.body.key); expect(text).not.toContain(sha256(a.body.key)); expect(text).not.toContain(b.body.prefix);
         });

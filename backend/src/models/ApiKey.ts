@@ -14,6 +14,11 @@ export interface ApiKeyDocument {
     expiresAt: Date;
     revokedAt?: Date | null;
     lastUsedAt?: Date | null;
+    /** C2: what the key may read (`read:orders`, `read:fills`, `read:score`, `read:reports`). Absent or empty on a key made before scopes existed:
+     *  such a key keeps the two scopes the six MCP routes need (see services/apiKeys.ts LEGACY_READ_SCOPES). */
+    scopes?: string[];
+    /** C2: the last 100 requests made with the key, oldest first (a $push with $slice -100). */
+    requestLog?: Array<{ at: Date; route: string; status: number; latencyMs: number }>;
 }
 
 const ApiKeySchema = new Schema<ApiKeyDocument>({
@@ -26,6 +31,8 @@ const ApiKeySchema = new Schema<ApiKeyDocument>({
     expiresAt: { type: Date, required: true },
     revokedAt: { type: Date, default: null },
     lastUsedAt: { type: Date, default: null },
+    scopes: { type: [String], default: undefined },
+    requestLog: { type: [{ _id: false, at: Date, route: String, status: Number, latencyMs: Number }], default: undefined },
 }, { collection: 'api_keys' });
 
 export const ApiKey = mongoose.model<ApiKeyDocument>('ApiKey', ApiKeySchema);

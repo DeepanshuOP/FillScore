@@ -112,6 +112,7 @@ Generated from the app (`npm run docs:routes`).
 | GET | `/api/keys/` |
 | POST | `/api/keys/` |
 | DELETE | `/api/keys/:id` |
+| GET | `/api/keys/:id/requests` |
 | GET | `/api/views/` |
 | POST | `/api/views/` |
 | DELETE | `/api/views/:id` |

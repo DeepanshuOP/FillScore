@@ -113,7 +113,7 @@ accountRouter.get('/export', accountLimiter, requireAuth, async (req: Request, r
             // Only which exchanges are connected — the encrypted key material never leaves the server.
             ExchangeConnection.find({ accountId: id }, { exchange: 1, createdAt: 1 }).lean(),
             // Personal API keys: name, prefix and dates only. The key is not stored and its hash does not leave the server.
-            ApiKey.find({ userId: id }, { name: 1, prefix: 1, scope: 1, createdAt: 1, expiresAt: 1, revokedAt: 1, lastUsedAt: 1 }).lean(),
+            ApiKey.find({ userId: id }, { name: 1, prefix: 1, scope: 1, scopes: 1, requestLog: 1, createdAt: 1, expiresAt: 1, revokedAt: 1, lastUsedAt: 1 }).lean(),
             // The measured data (security review, M9: these were missing from the export and from the deletion)
             Order.find({ accountId: id }, { __v: 0 }).sort({ createdAt: 1 }).lean(),
             OrderMeasurement.find({ accountId: id }, { __v: 0 }).sort({ symbol: 1, orderId: 1 }).lean(),
@@ -133,7 +133,7 @@ accountRouter.get('/export', accountLimiter, requireAuth, async (req: Request, r
                 signInProviders: (user.authProviders || []).map(p => p.provider),
             },
             connections: connections.map((c: any) => ({ exchange: c.exchange, connectedAt: c.createdAt })),
-            apiKeys: apiKeys.map((k: any) => ({ name: k.name, prefix: k.prefix, scope: k.scope, createdAt: k.createdAt, expiresAt: k.expiresAt, revokedAt: k.revokedAt ?? null, lastUsedAt: k.lastUsedAt ?? null })),
+            apiKeys: apiKeys.map((k: any) => ({ name: k.name, prefix: k.prefix, scope: k.scope, scopes: k.scopes ?? [], requestLog: (k.requestLog ?? []).map((r: any) => ({ at: r.at, route: r.route, status: r.status, latencyMs: r.latencyMs })), createdAt: k.createdAt, expiresAt: k.expiresAt, revokedAt: k.revokedAt ?? null, lastUsedAt: k.lastUsedAt ?? null })),
             trades,
             audits,
             history,

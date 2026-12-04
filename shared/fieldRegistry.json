@@ -128,7 +128,9 @@
     "createdAt": {"type": "datetime", "nullable": false, "owner": "backend/src/services/apiKeys.ts"},
     "expiresAt": {"type": "datetime", "nullable": false, "owner": "backend/src/services/apiKeys.ts"},
     "revokedAt": {"type": "datetime", "nullable": true, "owner": "backend/src/services/apiKeys.ts"},
-    "lastUsedAt": {"type": "datetime", "nullable": true, "owner": "backend/src/services/apiKeys.ts"}
+    "lastUsedAt": {"type": "datetime", "nullable": true, "owner": "backend/src/services/apiKeys.ts"},
+    "scopes": {"type": "array", "nullable": true, "owner": "backend/src/services/apiKeys.ts"},
+    "requestLog": {"type": "array", "nullable": true, "owner": "backend/src/middleware/resolveAccount.ts"}
   },
   "AnalyticsDaily": {
     "day": {"type": "string", "nullable": false, "owner": "backend/src/routes/analytics.ts"},

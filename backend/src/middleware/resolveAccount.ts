@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../utils/jwt';
 import { verifyDownloadToken, DownloadKind } from '../utils/downloadToken';
-import { authenticateKey } from '../services/apiKeys';
+import { authenticateKey, appendRequestLog } from '../services/apiKeys';
 
 declare global {
     namespace Express {
@@ -58,10 +58,22 @@ export const resolveAccount = (req: Request, res: Response, next: NextFunction):
     if (token.startsWith('fsk_')) {
         // A personal API key (item 15): read-only, GET and HEAD on the MCP tool routes, rate-limited per key. The account is the
         // key's owner. Any other route that reads a login token (requireAuth) refuses a key.
+        const startedAt = Date.now();
         authenticateKey(token, req.method, `${req.baseUrl}${req.path}`).then((r) => {
+            if (r.keyId) {
+                // C2: X-RateLimit-* on every answer to a request made with a known key, and the key's log of its last 100 requests
+                // (written after the answer is sent, so it adds nothing to the latency; a failed write is not allowed to affect the request).
+                res.setHeader('X-RateLimit-Limit', String(r.rate!.limit));
+                res.setHeader('X-RateLimit-Remaining', String(r.rate!.remaining));
+                res.setHeader('X-RateLimit-Reset', String(r.rate!.resetS));
+                const keyId = r.keyId;
+                res.on('finish', () => {
+                    appendRequestLog(keyId, { at: new Date(startedAt), route: `${req.baseUrl}${req.route?.path ?? req.path}`, status: res.statusCode, latencyMs: Date.now() - startedAt }).catch(() => undefined);
+                });
+            }
             if (!r.ok) {
                 if (r.retryAfterS) res.setHeader('Retry-After', String(r.retryAfterS));
-                res.status(r.status).json({ error: r.error });
+                res.status(r.status).json(r.requiredScope ? { error: r.error, requiredScope: r.requiredScope } : { error: r.error });
                 return;
             }
             req.accountId = r.userId;
