@@ -9,7 +9,7 @@ pushed: the order of 2026-12-03 prepared the packages and stopped.
 |---|---|---|
 | `fillscore-metrics` 1.0.0 (`packages/fillscore-metrics`) | `uv build` from a copy of the directory: wheel and sdist | built: `fillscore_metrics-1.0.0-py3-none-any.whl`, `fillscore_metrics-1.0.0.tar.gz` |
 | | each installed into its own clean venv, its 7 tests run from a directory that does not hold the source | wheel 7 passed, sdist 7 passed (the import path printed is the venv's `site-packages`) |
-| `fillscore-mcp` 0.1.0 (`mcp-server`) | `npm pack` | 8 kB tarball with 7 files (`server.mjs`, `lib.mjs`, `app.mjs`, two `ui` files, `README.md`, `package.json`) |
+| `fillscore-mcp` 0.1.0 (`mcp-server`) | `npm pack` | 12 kB tarball with 8 files (`server.mjs`, `lib.mjs`, `app.mjs`, two `ui` files, `README.md`, `LICENSE`, `package.json`) |
 | | tarball installed into an empty directory with `npm install`, the installed `server.mjs` started over stdio, `initialize` and `tools/list` sent | server `fillscore` 0.1.0, 6 tools |
 
 Names looked up on 2026-12-04 (read-only; output recorded here because it is not kept elsewhere): `npm view fillscore-mcp name version` printed
@@ -52,7 +52,7 @@ A first upload of a name cannot be undone (a version can be yanked but not reuse
 cd ~/FillScore/mcp-server
 npm login                                   # once
 # edit package.json: delete the line  "private": true,
-npm publish --dry-run                       # lists the 7 files; nothing is uploaded
+npm publish --dry-run                       # lists the 8 files; nothing is uploaded
 npm publish --access public                 # uploads fillscore-mcp@0.1.0
 ```
 
