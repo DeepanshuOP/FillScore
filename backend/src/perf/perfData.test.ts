@@ -20,6 +20,11 @@ describe('assertLocalUri', () => {
 
 describe('generatePerfData', () => {
     const d = generatePerfData({ orders: 100, fills: 250 });
+    it('refuses options that send the connection elsewhere (proxy, replica set, srv name)', () => {
+        for (const q of ['proxyHost=evil.com', 'proxyPort=1080', 'replicaSet=r', 'srvServiceName=x', 'PROXYHOST=evil.com'])
+            expect(() => assertLocalUri(`mongodb://localhost/perf?${q}`), q).toThrow(/local/i);
+        expect(assertLocalUri('mongodb://localhost/perf?maxPoolSize=5')).toBe('mongodb://localhost/perf?maxPoolSize=5');
+    });
     it('has the stated counts and marks everything synthetic', () => {
         expect(d.orders).toHaveLength(100);
         expect(d.measurements).toHaveLength(100);

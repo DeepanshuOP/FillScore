@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const { MongoClient } = createRequire(resolve(here, '../package.json'))('mongodb');
 const uri = process.env.MONGODB_URI ?? '';
-if (!/^mongodb:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/[^,]*$/.test(uri)) { console.error('The explain script runs on a local MongoDB only.'); process.exit(1); }
+if (!/^mongodb:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/[^,?@]*$/.test(uri)) { console.error('The explain script runs on a local MongoDB only.'); process.exit(1); }
 const label = process.argv[2] ?? 'explain';
 const A = '000000000000000000000fa1';
 const from = new Date('2024-06-01T00:00:00Z'), to = new Date('2024-07-01T00:00:00Z');

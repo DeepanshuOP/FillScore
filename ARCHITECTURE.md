@@ -169,6 +169,7 @@ Generated from the app (`npm run docs:routes`).
 | POST | `/api/onboarding/sync` |
 | GET | `/api/onboarding/sync/status` |
 | GET | `/api/preflight/exchanges` |
+| GET | `/api/openapi.json` |
 | GET | `/api/ready` |
 | GET | `/api/version` |
 | GET | `/health` |

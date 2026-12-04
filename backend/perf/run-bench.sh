@@ -6,7 +6,8 @@
 set -u
 cd "$(dirname "$0")/.."
 LABEL="${1:-run}"; SECONDS_PER="${2:-20}"
-SECRET="perf-access-secret-perf-access-secret-1"
+# throwaway secrets made fresh for this run (nothing secret is stored in this file)
+SECRET="$(openssl rand -hex 24)"; REFRESH_SECRET="$(openssl rand -hex 24)"; ENC_KEY="$(openssl rand -hex 32)"
 ROUTES=("orders-summary (whole" "orders-summary (month window" "orders-summary (month + compare" "orders-ledger (whole" "fills page 1" "fills page 50" "cost-by-day" "score")
 # BENCH_EXTRA=1 adds the routes of the B3 changes (a paged ledger, a cursor page); the old server ignored their parameters
 if [ "${BENCH_EXTRA:-0}" = "1" ]; then ROUTES+=("orders-ledger (limit 50)" "fills (cursor page"); fi
@@ -14,7 +15,7 @@ mkdir -p ../.work/perf
 : > "../.work/perf/$LABEL.md"
 for R in "${ROUTES[@]}"; do
   NODE_ENV=production PORT=3001 MONGODB_URI=mongodb://127.0.0.1:27019/fillscore_perf JWT_ACCESS_SECRET="$SECRET" \
-    JWT_REFRESH_SECRET=perf-refresh-secret-perf-refresh-secret-1 ENCRYPTION_KEY=6470df2f901f61569c667de386f434a71f51e1f2d44c913698859b16e42054cd \
+    JWT_REFRESH_SECRET="$REFRESH_SECRET" ENCRYPTION_KEY="$ENC_KEY" \
     GOOGLE_CLIENT_ID=x GOOGLE_CLIENT_SECRET=x GITHUB_CLIENT_ID=x GITHUB_CLIENT_SECRET=x FRONTEND_URL=http://localhost:3000 \
     BACKEND_URL=http://localhost:3001 ALLOWED_ORIGINS=http://localhost:3000 GLOBAL_LIMIT_MAX=999999 AUDIT_READ_LIMIT_MAX=999999 RESYNC_ENABLED=false \
     node dist/index.js > "/tmp/perf-backend-$LABEL.log" 2>&1 &

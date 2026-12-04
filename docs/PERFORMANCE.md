@@ -78,7 +78,10 @@ New routes (no "before": the old server ignored `limit` and `cursor`):
 
 The score route moved too, although no code on its path changed (`GET /audit/v2` reads one stored document). The two runs used the same
 data and the same commands, so this is the machine's own variation between runs (other processes, CPU clocks); it is not a result of B3.
-Treat the score row as the noise level of this setup, about a factor of 1.7.
+The ratio was 1.72, 1.74 and 1.78 at the three connection counts, a consistent direction, so the cause is not known (one run each; not
+repeated). Treat it as an upper bound on the unexplained difference of this setup, about a factor of 1.7, and read the other
+before/after pairs with it in mind: only the changes of 10 times or more (fills pages, windowed summaries staying alive) exceed it.
+The backend log of each route is overwritten by the next, so the "server died" rows rest on this run's own output, not on a kept log.
 
 ## What the query plans said (`explain("executionStats")`)
 
@@ -112,8 +115,9 @@ From `perf/explain.mjs`, before and after the indexes of B3:
 ## What limited throughput, and what did not change
 
 - The fills page was limited by reading 100,000 fills into the server for the coverage count and by an in-memory sort. Both are gone: 12 to 24
-  times the requests per second at 10 and 50 connections on this machine (29.9 against 2.1 for page 1 at 10 connections; 31.4 against 1.3 for page 50 at 50). It now scales with the CPU: p50
-  grows with the number of connections because one Node process handles one request at a time (30 req/s at 10, 50 and 100 connections).
+  times the requests per second at 10 and 50 connections on this machine (29.9 against 2.1 for page 1 at 10 connections; 31.4 against 1.3 for page 50 at 50). Throughput is flat at about 30 req/s from 10 to 100
+  connections while p50 grows with the connections (a queue). What caps it was not profiled: one Node process, and the coverage count that
+  still scans all 100,000 fills in mongod on every request (below), are both candidates.
 - The whole-history order summary and the ledger still read an account's whole history and sum it in JavaScript. With 40,000 orders and
   100,000 fills one answer takes about 15 to 20 s, and 50 requests at once exhaust the 2 GB heap and kill the process. **This did not change.**
   A fix needs the figures summed by the database (an aggregation) or stored; that is a redesign of `orderSummary.ts`, not an index, and it was
@@ -121,11 +125,13 @@ From `perf/explain.mjs`, before and after the indexes of B3:
   size only.
 - The ledger with `limit=50` is as slow as without it, because the rows are built for the whole window before the page is cut. The paging
   saves the response's size (one page instead of 40,000 rows), not the server's work.
-- The windowed summaries improved from "no answer in 16 s, process dies at 50 connections" to about 2 to 4 req/s with the process alive. They are
-  still CPU-bound in JavaScript (about 250 to 500 ms of CPU per request for 3,282 orders).
+- The windowed summaries improved from "no answer in 16 s, process dies at 50 connections" to about 1 to 4 req/s (0.9 to 3.8 in the tables) with the process alive, but p95 is still 16 to 19 s at 50 and 100 connections. They
+  are still slow in JavaScript (derived, not profiled: 1 divided by 2.3 req/s is about 430 ms per request for 3,282 orders at 10 connections).
+  `cost-by-day` (1.6 to 3.8 req/s) changed only by narrowing the measurement read; that is within about the 1.7 factor seen on the unchanged
+  score route, so it is not claimed as an improvement.
 - The coverage count still examines every fill of the account in the database (235 ms on this data, which holds no `measurement` field). A partial
   index on the stored value would remove that; not done.
-- A new index costs writes and storage: three more indexes on `trades` and one each on the other two collections. Indexes build on first
+- A new index costs writes and storage: two more indexes on `trades` and one each on the other two collections. Indexes build on first
   start-up after a deploy (mongoose `autoIndex`); on a large Atlas collection that happens in the background and is listed for Deepanshu in
   `docs/PROGRESS.md`.
 - Not measured: Atlas (network latency to a hosted database), the frontend, the ml-service, any production traffic.

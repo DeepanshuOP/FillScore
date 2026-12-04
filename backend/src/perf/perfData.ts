@@ -37,6 +37,9 @@ export function assertLocalUri(uri: string | undefined): string {
     if (hosts.length !== 1) return refuse();
     const host = hosts[0].replace(/:\d+$/, '');
     if (host !== '127.0.0.1' && host !== 'localhost') return refuse();
+    // Options the driver uses to reach another machine although the host reads as local (a SOCKS proxy, a replica set's advertised hosts).
+    const query = uri.includes('?') ? uri.slice(uri.indexOf('?') + 1) : '';
+    if (/(^|&)(proxyhost|proxyport|proxyusername|proxypassword|replicaset|srvservicename)=/i.test(query)) return refuse();
     return uri;
 }
 

@@ -41,6 +41,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@seriousme/openapi-schema-validator": "2.12.0",
     "@types/adm-zip": "^0.6.0",
     "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
