@@ -35,7 +35,7 @@ export const OPS: Op[] = [
     { m: 'get', p: '/api/audit/orders-ledger', tag: 'Orders', summary: 'Every order with its fills summed and its total cost; optional paging', auth: 'read', scope: 'read:orders', query: [...WINDOW, 'limit', 'cursor', 'userId'] },
     { m: 'get', p: '/api/audit/cost-by-day', tag: 'Orders', summary: 'Cost per UTC day: orders, total, fees, unfilled, execution', auth: 'read', scope: 'read:orders', query: [...WINDOW, 'userId'] },
     { m: 'get', p: '/api/audit/order-months', tag: 'Orders', summary: 'The UTC months with orders and their counts', auth: 'read', scope: 'read:orders', query: ['userId'] },
-    { m: 'get', p: '/api/audit/exceptions', tag: 'Orders', summary: 'Orders that met a rule, with review states', auth: 'read', scope: 'read:orders', query: ['limit', 'offset', 'userId'] },
+    { m: 'get', p: '/api/audit/exceptions', tag: 'Orders', summary: 'Orders that met a rule, with review states', auth: 'read', scope: 'read:orders', query: ['limit', 'offset', 'includeDismissed', 'userId'] },
     { m: 'patch', p: '/api/audit/exceptions/:orderId', tag: 'Orders', summary: 'Set the review state of one flagged order', auth: 'jwt', body: true },
     { m: 'get', p: '/api/audit/orders/:orderId/replay', tag: 'Orders', summary: 'One order replayed: its fills against public trades', auth: 'read', scope: 'read:orders', query: ['symbol', 'userId'] },
     { m: 'get', p: '/api/audit/rankings', tag: 'Orders', summary: 'Groups of orders ranked by cost, with intervals and "too few to tell"', auth: 'read', scope: 'read:orders', query: ['by', 'userId'] },
@@ -43,12 +43,12 @@ export const OPS: Op[] = [
     // audit: fills
     { m: 'get', p: '/api/audit/trades', tag: 'Fills', summary: 'Fills, newest first, by page or by cursor, with coverage against public trades', auth: 'read', scope: 'read:fills', query: ['from', 'to', 'symbol', 'side', 'grade', 'page', 'limit', 'cursor', 'userId'] },
     { m: 'patch', p: '/api/audit/trades/:tradeId/note', tag: 'Fills', summary: 'Set the note on one fill', auth: 'jwt', body: true },
-    { m: 'get', p: '/api/audit/trades/export', tag: 'Fills', summary: 'Fills as a CSV file (a short-lived download token; an API key cannot call it)', auth: 'jwt', query: ['exchange', 'userId'] },
+    { m: 'get', p: '/api/audit/trades/export', tag: 'Fills', summary: 'Fills as a CSV file. Authorised by a login token, a short-lived download token in `dl` (from POST /api/audit/download-token), or a demo `userId`; an API key cannot call it', auth: 'read', query: ['exchange', 'symbol', 'dl', 'userId'] },
     // audit: scores
     { m: 'get', p: '/api/audit/v2', tag: 'Score', summary: 'The measured grade (scoring v2) with its version and integrity hash', auth: 'read', scope: 'read:score', query: [...WINDOW, 'userId'] },
     { m: 'get', p: '/api/audit/score', tag: 'Score', summary: 'The rule-based grade (scoring v1, frozen)', auth: 'read', scope: 'read:score', query: ['userId'] },
     { m: 'get', p: '/api/audit/verify', tag: 'Score', summary: 'Recompute the stored v2 score\'s integrity hash from its stored inputs', auth: 'read', scope: 'read:score', query: ['userId'] },
-    { m: 'get', p: '/api/audit/history', tag: 'Score', summary: 'Earlier audits of the account', auth: 'read', scope: 'read:score', query: ['userId'] },
+    { m: 'get', p: '/api/audit/history', tag: 'Score', summary: 'Earlier audits of the account', auth: 'read', scope: 'read:score', query: ['limit', 'userId'] },
     { m: 'get', p: '/api/audit/', tag: 'Score', summary: 'The latest stored audit', auth: 'read', scope: 'read:score', query: ['userId'] },
     { m: 'get', p: '/api/audit/analytics', tag: 'Score', summary: 'Rule-based (v1) analytics of the fills (login token or demo account; an API key cannot call it)', auth: 'read', query: ['userId'] },
     { m: 'get', p: '/api/audit/analytics/exchange-comparison', tag: 'Score', summary: 'Rule-based (v1) venue comparison (login token or demo account; an API key cannot call it)', auth: 'read', query: ['userId'] },
@@ -57,7 +57,7 @@ export const OPS: Op[] = [
     { m: 'post', p: '/api/audit/run', tag: 'Score', summary: 'Run the rule-based audit on the account\'s stored fills', auth: 'jwt', body: true },
     // reports and evidence
     { m: 'post', p: '/api/audit/download-token', tag: 'Reports', summary: 'A short-lived token for one file download', auth: 'jwt', body: true },
-    { m: 'get', p: '/api/audit/report', tag: 'Reports', summary: 'The audit as a PDF (a short-lived download token, from POST /api/audit/download-token; an API key cannot call it)', auth: 'jwt', query: ['userId'] },
+    { m: 'get', p: '/api/audit/report', tag: 'Reports', summary: 'The audit as a PDF. Authorised by a login token, a short-lived download token in `dl` (from POST /api/audit/download-token), or a demo `userId`; an API key cannot call it', auth: 'read', query: ['dl', 'userId'] },
     { m: 'get', p: '/api/audit/share/:userId', tag: 'Reports', summary: 'The public score card of a demo account', auth: 'public' },
     { m: 'get', p: '/api/evidence/pack', tag: 'Reports', summary: 'A signed evidence pack (Ed25519 manifest)', auth: 'read', scope: 'read:reports', query: ['userId'] },
     { m: 'get', p: '/api/evidence/public-key', tag: 'Reports', summary: 'The public key that verifies evidence packs', auth: 'public' },
@@ -76,7 +76,7 @@ export const OPS: Op[] = [
     { m: 'post', p: '/api/views/', tag: 'Saved views', summary: 'Store a view of the current filters', auth: 'jwt', body: true },
     { m: 'delete', p: '/api/views/:id', tag: 'Saved views', summary: 'Delete a saved view', auth: 'jwt' },
     // exchanges
-    { m: 'post', p: '/api/connect/', tag: 'Exchanges', summary: 'Validate and store a read-only exchange key', auth: 'jwt', body: true },
+    { m: 'post', p: '/api/connect/', tag: 'Exchanges', summary: 'Removed: always answers 410 Gone; use POST /api/onboarding/connect', auth: 'public', body: true },
     { m: 'post', p: '/api/onboarding/connect', tag: 'Exchanges', summary: 'Connect an exchange (a key that can trade or withdraw is refused)', auth: 'jwt', body: true },
     { m: 'delete', p: '/api/onboarding/connections/:exchange', tag: 'Exchanges', summary: 'Remove a connection and its stored key', auth: 'jwt' },
     { m: 'post', p: '/api/onboarding/sync', tag: 'Exchanges', summary: 'Start a sync of the account\'s history', auth: 'jwt', body: true },
@@ -90,7 +90,7 @@ export const OPS: Op[] = [
     { m: 'post', p: '/api/auth/forgot-password', tag: 'Authentication', summary: 'Send a password reset email', auth: 'public', body: true },
     { m: 'post', p: '/api/auth/reset-password', tag: 'Authentication', summary: 'Set a new password with a reset token', auth: 'public', body: true },
     { m: 'post', p: '/api/auth/verify-email', tag: 'Authentication', summary: 'Confirm an email address with a token', auth: 'public', body: true },
-    { m: 'post', p: '/api/auth/resend-verification', tag: 'Authentication', summary: 'Send the verification email again', auth: 'public', body: true },
+    { m: 'post', p: '/api/auth/resend-verification', tag: 'Authentication', summary: 'Send the verification email again to the signed-in user', auth: 'jwt', body: true },
     { m: 'get', p: '/api/auth/github', tag: 'Authentication', summary: 'Start sign-in with GitHub (redirect)', auth: 'public' },
     { m: 'get', p: '/api/auth/github/callback', tag: 'Authentication', summary: 'GitHub sign-in callback (redirect)', auth: 'public' },
     { m: 'get', p: '/api/auth/google', tag: 'Authentication', summary: 'Start sign-in with Google (redirect)', auth: 'public' },
@@ -99,7 +99,7 @@ export const OPS: Op[] = [
     // other
     { m: 'post', p: '/api/check/sample', tag: 'Check', summary: 'Check the committed sample broker file against public prices', auth: 'public' },
     { m: 'post', p: '/api/analytics/event', tag: 'Other', summary: 'Count a product action (no identifiers)', auth: 'public', body: true },
-    { m: 'get', p: '/api/attribution/', tag: 'Other', summary: 'Public counters of product use', auth: 'public' },
+    { m: 'get', p: '/api/attribution/', tag: 'Other', summary: 'Cost attribution of the v1 audit (login token or demo account; an API key cannot call it)', auth: 'read', query: ['userId'] },
     { m: 'post', p: '/api/billing/checkout', tag: 'Other', summary: 'Start a checkout (404 while billing is off)', auth: 'jwt', body: true },
     { m: 'post', p: '/api/billing/webhook', tag: 'Other', summary: 'Payment provider webhook (signature checked; 404 while billing is off)', auth: 'public', body: true },
 ];
@@ -117,8 +117,13 @@ const QUERY: Record<string, Record<string, unknown>> = {
     grade: { description: 'Rule-based grade filter.', schema: { type: 'string', enum: ['A', 'B', 'C', 'D', 'F', 'ALL'] } },
     by: { description: 'Group by symbol or by hour.', schema: { type: 'string', enum: ['symbol', 'hour'] } },
     exchange: { description: 'Exchange filter.', schema: { type: 'string' } },
+    includeDismissed: { description: '1 to list flagged orders already dismissed too.', schema: { type: 'string', enum: ['0', '1'] } },
+    dl: { description: 'A short-lived download token from POST /api/audit/download-token, for a browser download that cannot send an Authorization header.', schema: { type: 'string' } },
     userId: { description: 'A demo account id (`demo-moderate`, `demo-aggressive`, `demo-disciplined`): read-only, no token. Omit to read the signed-in account.', schema: { type: 'string' } },
 };
+
+/** Query parameters the route refuses to answer without (`rankQuerySchema` in routes/explain.ts). */
+const REQUIRED_QUERY = new Set(['/api/audit/rankings|by']);
 
 /** `/api/audit/orders/:orderId/replay` to `/api/audit/orders/{orderId}/replay`; a trailing slash is dropped (except the root). */
 export const toOpenApiPath = (p: string): string => {
@@ -131,7 +136,7 @@ export function buildOpenApi(): Record<string, unknown> {
     for (const op of OPS) {
         const path = toOpenApiPath(op.p);
         const params: unknown[] = [...path.matchAll(/\{([A-Za-z0-9_]+)\}/g)].map((m) => ({ name: m[1], in: 'path', required: true, schema: { type: 'string' } }));
-        for (const q of op.query ?? []) params.push({ name: q, in: 'query', required: false, ...QUERY[q] });
+        for (const q of op.query ?? []) params.push({ name: q, in: 'query', required: REQUIRED_QUERY.has(`${op.p}|${q}`), ...QUERY[q] });
         const security = op.auth === 'public' ? [] : op.auth === 'jwt' ? [{ bearerAuth: [] }] : [{ bearerAuth: [] }, ...(op.scope ? [{ apiKey: [op.scope] }] : []), {}];
         const responses: Record<string, unknown> = { '200': { description: 'OK', content: { 'application/json': { schema: { type: 'object' } } } } };
         if (op.auth !== 'public') responses['401'] = { $ref: '#/components/responses/Unauthorized' };

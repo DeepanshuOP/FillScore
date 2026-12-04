@@ -49,6 +49,24 @@ describe('the description is valid OpenAPI 3.1', () => {
     });
 });
 
+// Review of Phase C: the path test cannot see a wrong "auth" entry. This asks the real app, with no token, and compares: a route the description
+// marks as needing a login token (jwt) must answer 401; a `read` route with no token and no demo userId must answer 401; a `public` route must not.
+describe('the described auth matches what the app answers without a token', () => {
+    const ops = spec as unknown as { paths: Record<string, Record<string, { security: Array<Record<string, unknown>>; parameters: Array<{ name: string; in: string; required: boolean }> }>> };
+    const SKIP = new Set(['POST /api/billing/webhook', 'POST /api/billing/checkout',   // both answer 404 while billing is off (documented in their summaries)
+ 'GET /api/auth/github', 'GET /api/auth/github/callback', 'GET /api/auth/google', 'GET /api/auth/google/callback']);   // provider redirects and a signed webhook
+    for (const [p, item] of Object.entries(ops.paths)) for (const [m, op] of Object.entries(item)) {
+        if (!METHODS.includes(m) || SKIP.has(`${m.toUpperCase()} ${p}`)) continue;
+        const isPublic = op.security.length === 0;
+        it(`${m.toUpperCase()} ${p} is ${isPublic ? 'public' : 'protected'}`, async () => {
+            const url = p.replace(/\{[^}]+\}/g, 'x').replace('/api/audit/rankings', '/api/audit/rankings?by=symbol');
+            const r = await (request(app) as any)[m](url).send({});
+            if (isPublic) expect(r.status, `${m} ${p} is described as public`).not.toBe(401);
+            else expect(r.status, `${m} ${p} is described as protected`).toBe(401);
+        });
+    }
+});
+
 describe('GET /api/openapi.json', () => {
     it('serves the description to anyone, as JSON', async () => {
         const r = await request(app).get('/api/openapi.json');

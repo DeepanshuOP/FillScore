@@ -12,8 +12,10 @@ pushed: the order of 2026-12-03 prepared the packages and stopped.
 | `fillscore-mcp` 0.1.0 (`mcp-server`) | `npm pack` | 8 kB tarball with 7 files (`server.mjs`, `lib.mjs`, `app.mjs`, two `ui` files, `README.md`, `package.json`) |
 | | tarball installed into an empty directory with `npm install`, the installed `server.mjs` started over stdio, `initialize` and `tools/list` sent | server `fillscore` 0.1.0, 6 tools |
 
-Names looked up on 2026-12-04 (read-only): `npm view fillscore-mcp` answered 404 and `https://pypi.org/pypi/fillscore-metrics/json` answered 404, so
-both names were free then. A name can be taken before you publish; run the two lookups again first.
+Names looked up on 2026-12-04 (read-only; output recorded here because it is not kept elsewhere): `npm view fillscore-mcp name version` printed
+`npm error code E404` and `npm error 404 Not Found - GET https://registry.npmjs.org/fillscore-mcp - Not found`, and
+`curl -s -o /dev/null -w "pypi fillscore-metrics: HTTP %{http_code}" https://pypi.org/pypi/fillscore-metrics/json` printed `pypi fillscore-metrics: HTTP 404`,
+so both names were free then. A name can be taken before you publish; run the two lookups again first.
 
 The release check downloads from PyPI and the npm registry (to install `pytest`, `setuptools` and the MCP SDK) and publishes nothing.
 
@@ -54,7 +56,8 @@ npm publish --dry-run                       # lists the 7 files; nothing is uplo
 npm publish --access public                 # uploads fillscore-mcp@0.1.0
 ```
 
-Then `npx fillscore-mcp` runs the server (the `bin` entry is `server.mjs`); it needs `FILLSCORE_API_URL` and `FILLSCORE_API_KEY`
+Then `npx fillscore-mcp` should run the server (the `bin` entry is `server.mjs`; `release_check.sh` starts the installed `server.mjs` directly, so the
+`bin` shim itself has not been exercised: try it once after publishing); it needs `FILLSCORE_API_URL` and `FILLSCORE_API_KEY`
 (see `mcp-server/README.md`). It needs Node 26 or later (`engines`).
 
 ## Cut v1.0.0

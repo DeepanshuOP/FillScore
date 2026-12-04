@@ -43,7 +43,7 @@ variables. Facts used to build this (read 2026-11-17): the MCP TypeScript SDK v1
 ## Limits, stated plainly
 
 - **Personal API keys.** Create one in FillScore under Settings, "API keys for AI clients (read-only)". The key is shown once. FillScore
-  stores only its SHA-256. A key can only read (GET and HEAD), only the six routes of the tools above, and only its owner's account.
+  stores only its SHA-256. A key can only read (GET and HEAD) and only its owner's account. A key made without scopes can call only the six routes of the tools above; a key made in Settings carries the scopes ticked there (orders and score by default, which cover those six routes and more: see `/docs/api`).
   It expires after 90 days unless you choose another time (1 to 365 days), you can revoke it at any time, you can have 5 active keys,
   and each key is limited to 60 requests a minute. A key never works for creating, listing or revoking keys, for exchange keys, or for
   any write. If you lose a key, revoke it and create another. Demo accounts need no key. `FILLSCORE_TOKEN` (a short-lived access
