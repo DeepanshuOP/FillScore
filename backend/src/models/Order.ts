@@ -53,5 +53,7 @@ const OrderSchema = new Schema<OrderDocument>({
 }, { timestamps: false });
 
 OrderSchema.index({ accountId: 1, exchange: 1, symbol: 1, orderId: 1 }, { unique: true });
+// Orders placed in a window (B3, docs/PERFORMANCE.md): a month of 40,000 orders examined all 40,000 through the key above.
+OrderSchema.index({ accountId: 1, createdAt: 1 });
 
 export const Order = mongoose.model<OrderDocument>('Order', OrderSchema);

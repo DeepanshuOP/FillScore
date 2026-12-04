@@ -47,5 +47,7 @@ const OrderMeasurementSchema = new Schema<OrderMeasurementDocument>({
 }, { timestamps: false, collection: 'order_measurements' });
 
 OrderMeasurementSchema.index({ accountId: 1, exchange: 1, symbol: 1, orderId: 1 }, { unique: true });
+// The measurements of a set of orders by order id (B3): the unique key above cannot serve a filter that skips exchange and symbol.
+OrderMeasurementSchema.index({ accountId: 1, orderId: 1 });
 
 export const OrderMeasurement = mongoose.model<OrderMeasurementDocument>('OrderMeasurement', OrderMeasurementSchema);

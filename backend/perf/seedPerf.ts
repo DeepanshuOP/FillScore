@@ -9,6 +9,7 @@ import { assertLocalUri, generatePerfData, PERF_ACCOUNT_ID } from '../src/perf/p
 import { Order } from '../src/models/Order';
 import { Trade } from '../src/models/Trade';
 import { OrderMeasurement } from '../src/models/OrderMeasurement';
+import { ScoreV2 } from '../src/models/ScoreV2';
 
 const arg = (name: string, dflt: number) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? Number(process.argv[i + 1]) : dflt; };
 
@@ -30,6 +31,10 @@ async function main() {
         await insertInBatches(Order, data.orders);
         await insertInBatches(Trade, data.fills.map((f) => ({ ...f, createdAt: f.executedAt, updatedAt: f.executedAt, note: '' })));
         await insertInBatches(OrderMeasurement, data.measurements);
+        // one stored measured score for the lab account, so `GET /audit/v2` reads a document (a synthetic value, local database only)
+        await ScoreV2.deleteMany({ accountId: PERF_ACCOUNT_ID });
+        await ScoreV2.collection.insertOne({ accountId: PERF_ACCOUNT_ID, scoringVersion: 'v2.3.0', versionFileSha256: 'perf-lab', measureVersion: '1.0.0', integrityHash: 'perf-lab',
+            inputKeys: [], computedAt: new Date('2025-01-01T00:00:00Z'), result: { components: {}, composite: 90, grade: 'A', band: [88, 92], reason: null, orders, fills } });
         console.log(`inserted in ${Date.now() - t1} ms into ${mongoose.connection.name}`);
         console.log(JSON.stringify({ account: PERF_ACCOUNT_ID, orders: await Order.countDocuments({ accountId: PERF_ACCOUNT_ID }),
             fills: await Trade.countDocuments({ accountId: PERF_ACCOUNT_ID }), measurements: await OrderMeasurement.countDocuments({ accountId: PERF_ACCOUNT_ID }) }));

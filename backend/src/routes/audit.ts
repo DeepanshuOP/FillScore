@@ -32,12 +32,15 @@ import { buildMeasuredReport } from '../services/reportMeasured';
 import { summariseTrades } from '../services/tradeSummary';
 import { DEMO_V2_GRADES } from '../data/demoV2Grades';
 import { buildShareCard } from '../services/shareCard';
+import { afterCursor, decodeTradeCursor, encodeTradeCursor } from '../services/tradeCursor';
+import { coveringRange, fillQuery, measurementQuery, orderIdsIn } from '../services/windowedReads';
 import { callMlInternal, mlServiceSecret } from '../services/measureTrigger';
 import {
     parseOrReject,
     runAuditQuerySchema,
     tradesQuerySchema,
     windowQuerySchema,
+    ledgerPageSchema,
     exportQuerySchema,
     historyQuerySchema,
     downloadTokenBodySchema,
@@ -309,9 +312,13 @@ auditRouter.get('/orders-summary', resolveAccount, async (req: Request, res: Res
         const w = parseWindow(q);
         const orders = await Order.find({ accountId }).lean();
         if (orders.length === 0) return res.status(200).json({ available: false, reason: 'no_orders' });
+        // Only what the window (and, when compared, the window before it) can select, and only the measurement fields the figures read
+        // (not marketDataRefs or expectedCost, the large parts); selectWindow below still makes the exact cut (services/windowedReads.ts, B3).
+        const range = coveringRange(w, q.compare === 'previous');
+        const ids = orderIdsIn(orders as any[], range);
         const [measurements, fills] = await Promise.all([
-            OrderMeasurement.find({ accountId }).lean(),
-            Trade.find({ accountId }, LEDGER_FILL_FIELDS).lean(),
+            OrderMeasurement.find(measurementQuery(accountId, range, ids), SUMMARY_MEASUREMENT_FIELDS).lean(),
+            Trade.find(fillQuery(accountId, range, ids), LEDGER_FILL_FIELDS).lean(),
         ]);
         // The figures (summaryFigures, orderSummary.ts): counts (the function the orders ledger also returns, so the overview and
         // the ledger agree), byType (design v3 fixes B2), unfilledCost (v3.1 fixes A1: cost, not paid) and the cost strip (v3.1 F1).
@@ -347,9 +354,11 @@ auditRouter.get('/cost-by-day', resolveAccount, async (req: Request, res: Respon
         const q = parseOrReject(windowQuerySchema, req.query, res);
         if (!q) return;
         const w = parseWindow(q);
-        const [orders, measurements] = await Promise.all([
-            Order.find({ accountId }, { exchange: 1, symbol: 1, orderId: 1, type: 1, status: 1, origQty: 1, executedQty: 1, createdAt: 1 }).lean(),
-            OrderMeasurement.find({ accountId }, { exchange: 1, symbol: 1, orderId: 1, 'shortfall.totalBps': 1, 'shortfall.feesBps': 1, 'shortfall.intendedNotional': 1, unmeasuredReason: 1 }).lean(),
+        const range = coveringRange(w, q.compare === 'previous');
+        const orders = await Order.find({ accountId }, { exchange: 1, symbol: 1, orderId: 1, type: 1, status: 1, origQty: 1, executedQty: 1, createdAt: 1 }).lean();
+        const ids = orderIdsIn(orders as any[], range);
+        const [measurements] = await Promise.all([
+            OrderMeasurement.find(measurementQuery(accountId, range, ids), { exchange: 1, symbol: 1, orderId: 1, 'shortfall.totalBps': 1, 'shortfall.feesBps': 1, 'shortfall.intendedNotional': 1, unmeasuredReason: 1 }).lean(),
         ]);
         if (orders.length === 0) return res.status(200).json({ available: false, reason: 'no_orders' });
         const echo = windowEcho(w);
@@ -380,6 +389,8 @@ auditRouter.get('/order-months', resolveAccount, async (req: Request, res: Respo
     }
 });
 
+/** What the order summary reads of a measurement: the key, the shortfall and the reason it has none (B3: the rest, such as marketDataRefs, is large). */
+const SUMMARY_MEASUREMENT_FIELDS = { exchange: 1, symbol: 1, orderId: 1, shortfall: 1, unmeasuredReason: 1 };
 const LEDGER_FILL_FIELDS = { exchange: 1, tradeId: 1, symbol: 1, orderId: 1, side: 1, orderType: 1, quantity: 1, executionPrice: 1, notional: 1, feeUsd: 1, isMaker: 1, executedAt: 1 };
 
 /**
@@ -392,17 +403,31 @@ auditRouter.get('/orders-ledger', resolveAccount, async (req: Request, res: Resp
         const q = parseOrReject(windowQuerySchema, req.query, res);
         if (!q) return;
         const w = parseWindow(q);
-        const [allOrders, allFills, allMeasurements] = await Promise.all([
-            Order.find({ accountId }, { exchange: 1, symbol: 1, orderId: 1, type: 1, side: 1, status: 1, createdAt: 1, origQty: 1, executedQty: 1 }).lean(),
-            Trade.find({ accountId }, LEDGER_FILL_FIELDS).lean(),
+        // Optional paging (B3): `limit` (1 to 500) returns one page of rows and a `nextCursor`; without it every row, as before.
+        const pg = parseOrReject(ledgerPageSchema, req.query, res);
+        if (!pg) return;
+        const range = coveringRange(w, q.compare === 'previous');
+        const allOrders = await Order.find({ accountId }, { exchange: 1, symbol: 1, orderId: 1, type: 1, side: 1, status: 1, createdAt: 1, origQty: 1, executedQty: 1 }).lean();
+        const ids = orderIdsIn(allOrders as any[], range);
+        const [allFills, allMeasurements] = await Promise.all([
+            Trade.find(fillQuery(accountId, range, ids), LEDGER_FILL_FIELDS).lean(),
             // B1: each order's total cost, from the stored measurement (the receipt's formula)
-            OrderMeasurement.find({ accountId }, { exchange: 1, symbol: 1, orderId: 1, 'shortfall.totalBps': 1, 'shortfall.intendedNotional': 1, unmeasuredReason: 1 }).lean(),
+            OrderMeasurement.find(measurementQuery(accountId, range, ids), { exchange: 1, symbol: 1, orderId: 1, 'shortfall.totalBps': 1, 'shortfall.intendedNotional': 1, unmeasuredReason: 1 }).lean(),
         ]);
-        if (allOrders.length === 0 && allFills.length === 0) return res.status(200).json({ available: false, reason: 'no_orders' });
+        // (the fills read above are only those the window can select, so "no fills at all" asks the account, not that subset)
+        if (allOrders.length === 0 && !(await Trade.exists({ accountId }))) return res.status(200).json({ available: false, reason: 'no_orders' });
         const { orders, fills, measurements } = selectWindow(allOrders as any[], allFills as any[], allMeasurements as any[], w);
         const echo = windowEcho(w);
         if (echo && orders.length === 0 && fills.length === 0) return res.status(200).json({ available: false, reason: 'no_orders_in_window', window: echo });
-        const body: Record<string, unknown> = { available: true, ...buildOrderLedger(orders as any, fills as any, measurements as any), window: echo };
+        const ledger = buildOrderLedger(orders as any, fills as any, measurements as any);
+        let pageFields: Record<string, unknown> = {};
+        if (pg.limit !== undefined) {
+            const start = pg.cursor === undefined ? 0 : ledger.orders.findIndex((r) => r.key === pg.cursor) + 1;
+            if (pg.cursor !== undefined && start === 0) return res.status(400).json({ error: 'invalid_cursor' });
+            const rows = ledger.orders.slice(start, start + pg.limit);
+            pageFields = { orders: rows, nextCursor: start + pg.limit < ledger.orders.length ? rows[rows.length - 1].key : null };
+        }
+        const body: Record<string, unknown> = { available: true, ...ledger, ...pageFields, window: echo };
         if (q.compare === 'previous' && isClosed(w)) {
             // the previous window's figures are its counts (the rows are not served: nothing reads them)
             const prevW = previousOf(w);
@@ -651,7 +676,9 @@ auditRouter.get('/trades', resolveAccount, async (req, res) => {
   try {
     const filters = parseOrReject(tradesQuerySchema, req.query, res);
     if (!filters) return;
-    const { symbol, side, grade, page: pageNum, limit: limitNum } = filters;
+    const { symbol, side, grade, page: pageNum, limit: limitNum, cursor } = filters;
+    const after = cursor === undefined ? null : decodeTradeCursor(cursor);
+    if (cursor !== undefined && !after) return res.status(400).json({ error: 'invalid_cursor' });
     const w = parseWindow(filters);
 
     const accountId = req.accountId!;
@@ -669,12 +696,19 @@ auditRouter.get('/trades', resolveAccount, async (req, res) => {
     if (grade && grade !== 'ALL') 
       query.fillGrade = grade;
 
-    const total = await Trade.countDocuments(query);
-    const trades = await Trade.find(query)
-      .sort({ executedAt: -1 })
-      .skip((pageNum - 1) * limitNum)
-      .limit(limitNum)
-      .lean();
+    // One more row than the page holds says whether a next page exists (and gives the cursor its row). Sorted newest first with _id as the
+    // tie-break, so the order is total and `accountId_1_executedAt_-1__id_-1` serves the filter, the sort and the cursor (B3).
+    const pageQuery = after ? { ...query, $and: [afterCursor(after)] } : query;
+    const [total, fetched] = await Promise.all([
+      Trade.countDocuments(query),
+      Trade.find(pageQuery)
+        .sort({ executedAt: -1, _id: -1 })
+        .skip(after ? 0 : (pageNum - 1) * limitNum)
+        .limit(limitNum + 1)
+        .lean(),
+    ]);
+    const trades = fetched.slice(0, limitNum);
+    const nextCursor = fetched.length > limitNum ? encodeTradeCursor((trades[trades.length - 1] as any).executedAt, (trades[trades.length - 1] as any)._id) : null;
 
     const formattedTrades = trades.map((t: any) => ({
       ...t,
@@ -685,9 +719,19 @@ auditRouter.get('/trades', resolveAccount, async (req, res) => {
     }));
 
     // Over every fill the query selects (not only this page): how many have a value against the public trades.
-    const forCoverage = await Trade.find(query, { tradeId: 1, side: 1, 'measurement.fillVsPublic': 1, 'measurement.unmeasuredReason': 1, 'measurement.version': 1 }).lean();
-    // A demo's stored prints are a cut (the 60 nearest each order), so its count is a lower bound and says so (`lowerBound`).
-    const fillVsPublicCoverageOf = { ...fillVsPublicCoverage(forCoverage.map((t: any) => fillVsPublicOf(accountId, t))), ...(isDemoArtifact(accountId) ? { lowerBound: true } : {}) };
+    // A demo's value comes from the committed artifact, so it is read per fill (a demo holds a few hundred). A real account's value is the
+    // stored `measurement.fillVsPublic.bps`: covered = the fills whose value is a finite number (exactly 0 is a value; null, missing and NaN
+    // are not: the same rule as fillVsPublicOf), counted in the database instead of reading every fill into the server (B3: 100,000 fills
+    // took about 3 s of the page's time).
+    let fillVsPublicCoverageOf: { fills: number; covered: number; lowerBound?: boolean };
+    if (isDemoArtifact(accountId)) {
+      const forCoverage = await Trade.find(query, { tradeId: 1, side: 1, 'measurement.fillVsPublic': 1, 'measurement.unmeasuredReason': 1, 'measurement.version': 1 }).lean();
+      // A demo's stored prints are a cut (the 60 nearest each order), so its count is a lower bound and says so (`lowerBound`).
+      fillVsPublicCoverageOf = { ...fillVsPublicCoverage(forCoverage.map((t: any) => fillVsPublicOf(accountId, t))), lowerBound: true };
+    } else {
+      const covered = await Trade.countDocuments({ ...query, 'measurement.fillVsPublic.bps': { $gt: -Infinity, $lt: Infinity } });
+      fillVsPublicCoverageOf = { fills: total, covered };
+    }
 
     // With a window, the figures of every fill in it (not only this page), summed on the server: the Fills cards read them. `orders` is
     // the number of distinct orders those fills belong to (a fill without an order id counts as its own).
@@ -705,8 +749,9 @@ auditRouter.get('/trades', resolveAccount, async (req, res) => {
       fillVsPublicCoverage: fillVsPublicCoverageOf,
       trades: formattedTrades,
       total,
-      page: pageNum,
-      pages: Math.ceil(total / limitNum)
+      page: after ? null : pageNum,   // a cursor page has no page number
+      pages: Math.ceil(total / limitNum),
+      nextCursor
     });
   } catch (err) {
     console.error('GET /trades error:', err);

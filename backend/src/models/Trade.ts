@@ -92,4 +92,10 @@ TradeSchema.index({ userId: 1, exchange: 1, symbol: 1, tradeId: 1 }, { unique: t
 // Basic index on (userId, symbol, executedAt) mentioned in step 14
 TradeSchema.index({ userId: 1, symbol: 1, executedAt: 1 });
 
+// Performance lab (B3, docs/PERFORMANCE.md). The fills page sorts an account's fills newest first: this index serves the filter, the sort and the
+// cursor (executedAt, then _id as the tie-break) without an in-memory SORT. Before: IXSCAN(accountId_1) examined every fill of the account.
+TradeSchema.index({ accountId: 1, executedAt: -1, _id: -1 });
+// The fills of a set of orders (a windowed summary reads the fills of the orders placed in the window).
+TradeSchema.index({ accountId: 1, orderId: 1 });
+
 export const Trade = mongoose.model<EnrichedTradeDocument>('Trade', TradeSchema);
