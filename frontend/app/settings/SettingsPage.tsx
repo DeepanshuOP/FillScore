@@ -8,7 +8,8 @@ import { useAuth } from '../context/AuthContext';
 import { disconnectExchange, fetchAccountExport, deleteAccount } from '../lib/accountActions';
 import { EXCHANGES, ExchangeId } from '../utils/exchanges';
 import { apiBase } from '../lib/apiBase';
-import { listApiKeys, createApiKey, revokeApiKey, keyStatus, mcpApiUrl, mcpConfigSnippet, type ApiKeyView } from '../lib/apiKeys';
+import { listApiKeys, createApiKey, revokeApiKey, keyStatus, mcpApiUrl, mcpConfigSnippet, KEY_SCOPES, DEFAULT_SCOPES, scopeSummary, type ApiKeyView } from '../lib/apiKeys';
+import { KeyRequests } from './KeyRequests';
 import { Banner } from '../ui/Banner';
 import { Button } from '../ui/Button';
 import { buttonClass } from '../ui/buttonClass';
@@ -65,6 +66,7 @@ export default function SettingsPage({ versions }: { versions?: { scoring: strin
   const [keyName, setKeyName] = useState('');
   const [keyDays, setKeyDays] = useState(90);
   const [keyPassword, setKeyPassword] = useState('');
+  const [keyScopes, setKeyScopes] = useState<string[]>(DEFAULT_SCOPES);
   const [newKey, setNewKey] = useState<string | null>(null);   // shown once, in this tab only; never stored by the page
 
   const [allowance, setAllowance] = useState<{ status: number; body: unknown } | null>(null);
@@ -113,7 +115,7 @@ export default function SettingsPage({ versions }: { versions?: { scoring: strin
   };
 
   const onCreateKey = () => run(async () => {
-    const r = await createApiKey({ name: keyName.trim(), expiresInDays: keyDays, password: keyPassword }, auth);
+    const r = await createApiKey({ name: keyName.trim(), expiresInDays: keyDays, password: keyPassword, scopes: keyScopes }, auth);
     if (!r.ok) { setStatus(KEY_MESSAGES[r.error] ?? 'Could not create the key.'); return; }
     setNewKey(r.key);
     setKeyName(''); setKeyPassword('');
@@ -192,7 +194,7 @@ export default function SettingsPage({ versions }: { versions?: { scoring: strin
         {section === 'api-keys' && (
           <Card id="settings-keys" title="API keys for AI clients (read-only)"
             sentence="A key lets an AI client read your stored measurements. It can only read, and only your own account."
-            info="A key lets an AI client that speaks the Model Context Protocol read your stored measurements of past executions through the FillScore MCP server. It can only read, only the six tools of that server, and only your own account. It expires, you can revoke it at any time, and you can have 5 active keys. FillScore keeps a hash of the key, not the key, so a key is shown once.">
+            info="A key lets an AI client that speaks the Model Context Protocol read your stored measurements of past executions through the FillScore MCP server. It can only read, only the data of the scopes ticked when it was made (orders, fills, score, reports), and only your own account. The last 100 requests made with each key are listed under it. It expires, you can revoke it at any time, and you can have 5 active keys. FillScore keeps a hash of the key, not the key, so a key is shown once.">
             <div className="flex flex-col gap-6">
               {newKey && (
                 <div role="alert" className="rounded-xl bg-ui-overlay p-4 ring-1 ring-inset ring-ui-rule">
@@ -217,12 +219,14 @@ export default function SettingsPage({ versions }: { versions?: { scoring: strin
                             {st === 'active' ? `Expires ${fmtDate(k.expiresAt)}` : st === 'revoked' ? `Revoked ${fmtDate(k.revokedAt)}` : `Expired ${fmtDate(k.expiresAt)}`}
                             {`. Created ${fmtDate(k.createdAt)}. Last used ${fmtDate(k.lastUsedAt)}.`}
                           </span>
+                          <span className="block text-ui-graphite" data-testid="key-scopes">{scopeSummary(k.scopes)}.</span>
                         </span>
                         {st === 'active' && (
                           <ConfirmDialog trigger="Revoke" title={`Revoke ${k.name}?`} disabled={busy}
                             description="The key stops working at once. An AI client that uses it loses access to your measurements."
                             confirmLabel="Revoke key" onConfirm={() => onRevokeKey(k.id)} />
                         )}
+                        <KeyRequests id={k.id} auth={auth} />
                       </li>
                     );
                   })}
@@ -241,11 +245,21 @@ export default function SettingsPage({ versions }: { versions?: { scoring: strin
                     <option value={365}>365 days</option>
                   </select>
                 </div>
+                <fieldset className="flex flex-col gap-1">
+                  <legend className="text-[14px] font-medium text-ui-ink">What the key may read</legend>
+                  {KEY_SCOPES.map((s) => (
+                    <label key={s.id} className="flex min-h-10 items-start gap-3 py-1 text-[14px] text-ui-ink pointer-coarse:min-h-11">
+                      <input type="checkbox" className="mt-1 h-4 w-4" checked={keyScopes.includes(s.id)}
+                        onChange={(e) => setKeyScopes((cur) => (e.target.checked ? [...cur, s.id] : cur.filter((x) => x !== s.id)))} />
+                      <span><span className="font-medium">{s.label[0].toUpperCase() + s.label.slice(1)}</span> <span className="text-ui-graphite">{s.line}</span></span>
+                    </label>
+                  ))}
+                </fieldset>
                 <Field id="key-password" label="Password" type="password" autoComplete="current-password"
                   hint="Leave it empty if you sign in with Google or GitHub and signed in within the last 5 minutes."
                   value={keyPassword} onChange={(e) => setKeyPassword(e.target.value)} />
                 <div>
-                  <Button disabled={busy || keyName.trim().length === 0} onClick={onCreateKey}>Create a read-only key</Button>
+                  <Button disabled={busy || keyName.trim().length === 0 || keyScopes.length === 0} onClick={onCreateKey}>Create a read-only key</Button>
                 </div>
               </div>
             </div>

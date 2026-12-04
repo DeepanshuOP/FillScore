@@ -42,3 +42,35 @@ test('settings: a read-only API key is shown once, reads the account, cannot do 
   await expect(page.getByText('Key revoked. It stopped working at once.')).toBeVisible()
   expect((await page.request.get(`${API}/api/audit/orders-summary`, { headers: bearer })).status()).toBe(401)
 })
+
+// C2: scopes chosen in the form are enforced by the server, answers carry X-RateLimit-*, and the key's last requests are listed under it.
+test('settings: a key with only the fills scope reads fills, is refused orders, reports its rate limit, and lists its requests', async ({ page }) => {
+  await signUpFresh(page)
+  await page.goto('/app/settings?section=api-keys')
+  await page.locator('#key-name').fill('fills only')
+  await page.locator('#key-password').fill('E2e-Password-123!')
+  await page.getByRole('checkbox', { name: /^Orders/ }).uncheck()
+  await page.getByRole('checkbox', { name: /^Score/ }).uncheck()
+  await page.getByRole('checkbox', { name: /^Fills/ }).check()
+  await page.getByRole('button', { name: 'Create a read-only key' }).click()
+  const key = /FILLSCORE_API_KEY=(fsk_[0-9a-f]{8}_[A-Za-z0-9_-]{43})/.exec(await page.getByTestId('new-api-key').innerText())?.[1]
+  expect(key).toBeTruthy()
+  const bearer = { Authorization: `Bearer ${key}` }
+
+  const ok = await page.request.get(`${API}/api/audit/trades`, { headers: bearer })
+  expect(ok.status()).toBe(200)
+  expect(ok.headers()['x-ratelimit-limit']).toBe('60')
+  expect(ok.headers()['x-ratelimit-remaining']).toBe('59')
+  expect(Number(ok.headers()['x-ratelimit-reset'])).toBeGreaterThan(Math.floor(Date.now() / 1000) - 1)
+  const refused = await page.request.get(`${API}/api/audit/orders-summary`, { headers: bearer })
+  expect(refused.status()).toBe(403)
+  expect((await refused.json()).requiredScope).toBe('read:orders')
+
+  await page.reload()
+  await expect(page.getByTestId('key-scopes')).toHaveText('Reads fills.')
+  await page.getByText('Recent requests').click()
+  const rows = page.getByTestId('key-requests').locator('li')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.nth(0)).toContainText('/api/audit/orders-summary  403')   // newest first
+  await expect(rows.nth(1)).toContainText('/api/audit/trades  200')
+})

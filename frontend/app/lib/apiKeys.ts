@@ -7,8 +7,28 @@ import { apiBase } from './apiBase';
  */
 type Auth = { accessToken: string | null; refreshAccessToken: () => Promise<string | null> };
 
+/** What a key may read (the server enforces it; the page only offers the choice). Orders and score are ticked by default. */
+export const KEY_SCOPES = [
+  { id: 'read:orders', label: 'orders', line: 'Orders, their costs, the flagged orders and rankings' },
+  { id: 'read:fills', label: 'fills', line: 'Fills, with coverage against public trades' },
+  { id: 'read:score', label: 'score', line: 'The measured grade and its history' },
+  { id: 'read:reports', label: 'reports', line: 'The signed evidence pack' },
+] as const
+export const DEFAULT_SCOPES: string[] = ['read:orders', 'read:score']
+
+/** "Reads fills and score". A key with no scopes (made before scopes existed) reads the six MCP tools only. */
+export function scopeSummary(scopes: string[]): string {
+  if (scopes.length === 0) return 'Reads the six tools of the MCP server only'
+  const labels = KEY_SCOPES.filter((s) => scopes.includes(s.id)).map((s) => s.label)
+  return `Reads ${labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}` : labels[0]}`
+}
+
+export interface KeyRequestRow { at: string; route: string; status: number; latencyMs: number }
+export type RequestsResult = { ok: true; requests: KeyRequestRow[] } | { ok: false; error: string }
+export const requestLine = (r: KeyRequestRow): string => `${r.at.slice(0, 10)} ${r.at.slice(11, 19)} UTC  ${r.route}  ${r.status}  ${r.latencyMs} ms`
+
 export interface ApiKeyView {
-  id: string; name: string; prefix: string; scope: 'read';
+  id: string; name: string; prefix: string; scope: 'read'; scopes: string[];
   createdAt: string; expiresAt: string; lastUsedAt: string | null; revokedAt: string | null;
 }
 export type ListResult = { ok: true; keys: ApiKeyView[]; maxActive: number; defaultExpiryDays: number } | { ok: false; error: string };
@@ -30,8 +50,15 @@ export async function listApiKeys(auth: Auth): Promise<ListResult> {
   return { ok: true, keys: d.keys, maxActive: d.maxActive, defaultExpiryDays: d.defaultExpiryDays };
 }
 
-export async function createApiKey(input: { name: string; expiresInDays: number; password: string }, auth: Auth): Promise<CreateResult> {
+export async function listKeyRequests(id: string, auth: Auth): Promise<RequestsResult> {
+  const res = await authFetch(`${apiBase()}/keys/${encodeURIComponent(id)}/requests`, {}, auth);
+  if (!res.ok) return { ok: false, error: await errorCode(res) };
+  return { ok: true, requests: (await res.json()).requests };
+}
+
+export async function createApiKey(input: { name: string; expiresInDays: number; password: string; scopes?: string[] }, auth: Auth): Promise<CreateResult> {
   const body: Record<string, unknown> = { name: input.name, expiresInDays: input.expiresInDays };
+  if (input.scopes) body.scopes = input.scopes;
   if (input.password) body.password = input.password;
   const res = await authFetch(`${apiBase()}/keys`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, auth);
   if (!res.ok) return { ok: false, error: await errorCode(res) };
