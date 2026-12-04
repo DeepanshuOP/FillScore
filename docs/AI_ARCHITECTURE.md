@@ -37,8 +37,7 @@ The contract guarantees that numbers are *traceable*, not that they are *right*:
 ## 3. Claim rules
 
 A claim check (`agents/claims.py`) flags language that is advice, prediction, a cause, a mechanism, or an evaluative word with no number in its
-sentence. The rules are **versioned** (`config/versions.py`, `CLAIM_RULES_VERSION` 1.4.0 on 2026-11-22; 1.0.0 to 1.4.0 each added phrasings found
-in recorded runs) and every stored result carries the version it was made under, so an offline eval judges each recording by its own rules. Copy
+sentence. The rules are **versioned** (`config/versions.py`, `CLAIM_RULES_VERSION` 1.4.0 on 2026-11-22; 1.0.0 was the list up to M3 and 1.1.0 to 1.4.0 each added phrasings, 1.2.0 decided from the recorded runs) and every stored result carries the version it was made under, so an offline eval judges each recording by its own rules. Copy
 across the product is past-tense findings and "coincided with", never "caused" or "due to" (`CLAUDE.md` rules 1 and 7).
 
 Counterfactual claims ("a different order type would have cost less") must pass a **deterministic verifier** that replays the user's trades
@@ -54,13 +53,16 @@ For the Ask answer the model no longer writes sentences. It returns:
 
 `claim_type` is one of **9** code-owned types (`SCORE_GRADE`, `SCORE_RANGE`, `COST_TOTAL`, `COST_MEDIAN`, `COST_EXECUTION_MEDIAN`, `FEES_TOTAL`,
 `COSTLIEST_ORDER`, `EXPECTED_COMPARE`, `EXPECTED_INTERVAL`); `value_ids` name measured values and never contain a digit; 1 to 3 claims. Code
-validates the shape, that every id exists in the tool results and has the unit of its slot (from claim rules 1.1.0, each slot names one exact id,
+validates the shape, that every id exists in the tool results and has the unit of its slot (from the Ask claim rules 1.1.0, which are versioned apart from the Council's, each slot names one exact id,
 so total fees cannot fill the total-cost slot), formats each number, and writes the sentence from a fixed past-tense template. Any invalid claim
 sends the whole answer to the code-built fallback (`degraded: true`). Groq's strict `json_schema` mode is used where the model supports it
 (checked 2026-11-23, ADR-0018), but safety does not rest on it: every reply is validated in code whatever the provider did.
 
-**Measured** (2026-11-23; `python ml-service/scripts/compare_ask_paths.py`; raw runs in `ml-service/evals/ask_claims_runs/`): 12 fixed questions
-over `demo-moderate`, the same model (qwen3.8-27b), one run per question, 48 of 60 live calls allowed.
+**Measured** (2026-11-23; source `ml-service/evals/ask_claims_runs/summary.json`, made by `python ml-service/scripts/compare_ask_paths.py`, which makes live
+free-tier calls and overwrites those files): 12 fixed questions over `demo-moderate`, the same model (qwen3.8-27b), one run per question, 48 of 60
+live calls allowed. The runs were recorded under Ask claim rules 1.0.0; the rules were then tightened to 1.1.0 and all twelve claim sets pass them
+offline; four answers were re-recorded (56 of 60 calls in all, not in that directory; `EVALUATION.md`). The two columns count different things:
+for the typed path, claims that passed every code check (the words are code's); for the old path, sentences the code left unchanged.
 
 | Ask path | Questions | Answers used as the model wrote them | Degraded | Schema-invalid |
 |---|---|---|---|---|
@@ -74,10 +76,10 @@ can be partial (no claim for an order count; a set is capped at three claims).
 
 | Check | Command | Result (date) |
 |---|---|---|
-| Six invariants over every recording | `python ml-service/evals/run_offline.py` | 0 gated violations over 36 runs (2026-11-22) |
+| Six invariants over every recording | `python ml-service/evals/run_offline.py` | 0 violations over 36 runs, measured, not gated; `evidence_cited` is reported separately and missed in all 36 (2026-11-22) |
 | The committed ablation tables equal what the recordings give | `python ml-service/evals/ablation.py --check` | exit 0, no output (2026-11-22) |
 | Placeholder compliance | `python ml-service/evals/placeholder_compliance.py` | table in `EVALUATION.md` |
-| Ask paths side by side | `python ml-service/scripts/compare_ask_paths.py` | 12 of 12 against 5 of 12 (2026-11-23) |
+| Ask paths side by side | `python ml-service/scripts/compare_ask_paths.py` (live calls; overwrites the raw runs) | 12 of 12 against 5 of 12 (2026-11-23; read `summary.json`) |
 | Output guards of Ask, red-teamed offline | `cd ml-service && .venv/bin/python -m pytest tests/test_ask_redteam.py -q` | 178 passed (2026-12-04; `docs/milestones/M5.md` describes how the cases were found) |
 
 The Council ablation (nine calls against one) is **small and descriptive**: three synthetic demo traders, six runs each, two prompt versions. It
@@ -89,7 +91,11 @@ renderer fix; it is reported, not gated. No recording was made under the current
 The Council receives numeric packets only, so there is no user-supplied free text to inject into. Ask takes the user's question, and its answer
 comes from deterministic tools with output guards red-teamed offline (178 test items in `tests/test_ask_redteam.py` on 2026-12-04). Errors reach the browser only as typed
 codes with fixed messages. Council traces go to Langfuse and errors to Sentry; both are off in tests (`FILLSCORE_TRACING=0`). Not built: an
-`ENCRYPTION_KEY` rotation tool (ROADMAP C6, G4).
+`ENCRYPTION_KEY` rotation tool (ROADMAP G4).
+
+What leaves the system: the metric packets (aggregates of measured values) and, for Ask, the user's question text go to the routed free-tier
+providers. `ml-service/config/llm_routes.yaml` notes that free-tier Gemini content is used to improve Google's products, which is why only
+aggregate packets are sent to it. Whether any account identifier is in a packet was not checked for this page.
 
 ## 7. Limits stated plainly
 

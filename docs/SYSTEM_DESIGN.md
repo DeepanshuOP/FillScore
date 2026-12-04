@@ -58,7 +58,7 @@ Identity is always taken from the login token or a personal API key, never from 
 autocannon 9.0.0, one synthetic account of 40,000 orders and 100,000 fills. These are comparisons between versions of the code, not a capacity
 figure for the hosted service.
 
-- The **fills page** went from 2.1 to 29.9 requests/s at 10 connections after compound indexes, a keyset cursor and a database-side coverage count
+- The **fills page** went from 2.1 to 29.9 requests/s at 10 connections after compound indexes and removing a full read for the coverage count and an in-memory sort (the keyset cursor is a separate row: 29.0 requests/s)
   (p50 4,206 ms to 326 ms). It then stayed at about 30 requests/s from 10 to 100 connections; what caps it was not profiled.
 - The **whole-history order summary and ledger** read an account's entire history into the server and sum it in JavaScript. At this size one
   answer took about 15 to 20 s and 50 simultaneous requests exhausted the 2 GB heap and ended the process. **This did not change.** A fix is an
@@ -85,7 +85,7 @@ are synced, their orders are not measured yet); no real user has been scored yet
 | An LLM that writes a number | rule 2; numbers come from code or are dropped |
 | Billing and per-plan quotas | no Stripe account exists; the prepared code answers 404 while off (`ARCHITECTURE.md` §7) |
 | Council replay | runs are persisted, not replayable (`ARCHITECTURE.md` §7) |
-| Encryption-key rotation tooling | ROADMAP C6 and G4 |
+| Encryption-key rotation tooling | ROADMAP G4 |
 | A shared store for limiters and budgets | one free instance today (ROADMAP G1) |
 | Database-side aggregation of whole-history summaries | the measured limit above; a redesign, left for a decision |
-| Writes through API keys | a key is read-only by design; the three routes that write refuse it (tested) |
+| Writes through API keys | a key is read-only by design; routes that read a login token refuse it, and the three write routes that go through `resolveAccount` are tested to answer 403 |

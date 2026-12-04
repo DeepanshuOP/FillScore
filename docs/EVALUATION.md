@@ -39,4 +39,4 @@ How to read it, plainly:
 
 ## Tests, as last recorded in the README before this move
 
-Run on 2026-11-25 (after the design v5 orders): ml-service pytest 1909 passed (9 deselected); backend vitest 1145 passed (135 files), tsc clean; frontend vitest 902 passed (93 files), tsc clean, lint 0 errors, build ok; end-to-end 83 passed, 0 skipped; MCP server 26 passed; guard table 214 passed. The route table in `ARCHITECTURE.md` is checked against the code by a test. The README's current counts are from the final checks of the order of 2026-12-03.
+Run on 2026-11-25 (after the design v5 orders): ml-service pytest 1909 passed (9 deselected); backend vitest 1145 passed (135 files), tsc clean; frontend vitest 902 passed (93 files), tsc clean, lint 0 errors, build ok; end-to-end 83 passed, 0 skipped; MCP server 26 passed; guard table 214 passed. The route table in `ARCHITECTURE.md` is checked against the code by a test. The counts of the final checks of the order of 2026-12-03 are in the README's "Engineering highlights".

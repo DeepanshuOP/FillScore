@@ -21,7 +21,7 @@ this file changing. Regenerate the backend table with `npm run docs:routes` in `
               │       and /internal/score-v2 (service token)        (no key); data.binance.vision daily files (offline)
               └─► Binance public klines (arrival price, VWAP, spread proxy; v1 enrichment)
 
- AI client ──► mcp-server (stdio) ──► Express API (personal read-only API key; GET on six routes only)
+ AI client ──► mcp-server (stdio) ──► Express API (personal read-only API key; GET only, by scope)
 ```
 
 | Tier | Stack | Responsibility |
@@ -370,7 +370,7 @@ and erasure are `GET /api/account/export` and `DELETE /api/account/`.
   `POST /api/billing/webhook` answer 404 while it is off; the webhook verifies Stripe's signature and only sets `users.plan`. No Stripe
   account exists, so it has never met the real service, and no route checks the plan yet.
 - **Prompt injection:** the Council receives numeric packets only; Ask answers come from deterministic tools with output guards that were
-  red-teamed offline (178 test items in `ml-service/tests/test_ask_redteam.py`, counted 2026-12-04; how they were found: `docs/milestones/M5.md`); there is no `ENCRYPTION_KEY` rotation tooling (ROADMAP C6, G4).
+  red-teamed offline (178 test items in `ml-service/tests/test_ask_redteam.py`, counted 2026-12-04; how they were found: `docs/milestones/M5.md`); there is no `ENCRYPTION_KEY` rotation tooling (ROADMAP G4).
 - **Cost vs expected is fitted on January 2024 only;** the Kraken file reading is built from documentation and not yet checked against a
   real file; the MCP App has not been tried in a real client.
 - **Bybit and OKX** connectors have not been run against live keys.
