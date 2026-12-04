@@ -75,7 +75,11 @@ aggregating so results are deterministic. `POST /api/audit/run` is the only writ
 - Email/password sign-ups receive a verification link. When a provider later claims the same
   address, an unverified password is discarded and its sessions are revoked.
 - **Personal API keys** (ADR-0016) for the MCP server: `fsk_` + 8 hex + 43 base64url characters, shown once, stored as SHA-256 with a
-  visible prefix, read-only (GET and HEAD on six routes), 90 days by default, revocable, 5 active per user, 60 requests a minute per key.
+  visible prefix, read-only (GET and HEAD only), 90 days by default, revocable, 5 active per user, 60 requests a minute per key.
+  Since 2026-12-04 a key carries scopes (`read:orders`, `read:fills`, `read:score`, `read:reports`) enforced by `scopeForPath` in `services/apiKeys.ts`
+  (the same table as the OpenAPI description, compared by a test); a key with no scopes stays a "tools key" limited to the six MCP routes. Every
+  answer to a request made with a known key carries `X-RateLimit-Limit`, `-Remaining` and `-Reset`, and the key keeps its last 100 requests
+  (`GET /api/keys/:id/requests`).
   Creating one asks for the password again. A key never reaches the routes that read a login token (`requireAuth`), so it cannot create,
   list or revoke keys, export the account or touch exchange connections. A password reset revokes the user's keys.
 - Browsers cannot send `Authorization` on `window.open`, so PDF and CSV downloads use a one-minute
@@ -366,7 +370,7 @@ and erasure are `GET /api/account/export` and `DELETE /api/account/`.
   `POST /api/billing/webhook` answer 404 while it is off; the webhook verifies Stripe's signature and only sets `users.plan`. No Stripe
   account exists, so it has never met the real service, and no route checks the plan yet.
 - **Prompt injection:** the Council receives numeric packets only; Ask answers come from deterministic tools with output guards that were
-  red-teamed offline (113 cases, `docs/milestones/M5.md`); there is no `ENCRYPTION_KEY` rotation tooling (ROADMAP C6, G4).
+  red-teamed offline (178 test items in `ml-service/tests/test_ask_redteam.py`, counted 2026-12-04; how they were found: `docs/milestones/M5.md`); there is no `ENCRYPTION_KEY` rotation tooling (ROADMAP C6, G4).
 - **Cost vs expected is fitted on January 2024 only;** the Kraken file reading is built from documentation and not yet checked against a
   real file; the MCP App has not been tried in a real client.
 - **Bybit and OKX** connectors have not been run against live keys.

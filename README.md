@@ -5,20 +5,24 @@
 ![Node.js](https://img.shields.io/badge/Node.js-26-blue)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 
-FillScore is an independent, open-source **execution auditor** for crypto traders. It does not ask whether you were right about the market. It asks how well your orders were executed, and it answers from real public market data. You connect a **read-only** exchange key, FillScore reads your own past trades, and it measures what each order cost: the spread you paid, how far the price moved with you, what unfilled orders cost, and your fees against the rates your account qualifies for. **It audits the past. It never predicts, signals or advises.** Every number shown to a user comes from deterministic, tested code; language models may explain a finding, and they never produce a number.
+**FillScore grades how well your past crypto orders were executed, against real public market data. It audits the past; it never predicts, signals or advises.**
 
-**Live:** <https://fill-score-kappa.vercel.app>. Three demo accounts (synthetic trader behaviour on real January 2024 Binance prints) need no sign-up. No real user has been scored yet.
+**Live:** <https://fill-score-kappa.vercel.app> (three demo accounts, no sign-up) · [Verify a signed report](https://fill-score-kappa.vercel.app/verify) · [API reference](https://fill-score-kappa.vercel.app/docs/api) · [Quickstart](https://fill-score-kappa.vercel.app/docs/quickstart)
 
-## Check it yourself
+![The public score card of a demo account: measured grade, locked v1 grade, orders and fills](docs/design/v5/built/release/share-1440.jpg)
 
-You do not have to trust FillScore to check a result.
+*The public score card of `demo-moderate` (synthetic trader behaviour on real January 2024 Binance prints). Provenance of this and the other QA images: [`docs/design/v5/built/release/README.md`](docs/design/v5/built/release/README.md).*
 
-1. **The verify page.** <https://fill-score-kappa.vercel.app/verify> checks a signed evidence pack in your browser; the file is not uploaded.
-2. **The offline verifier.** `node scripts/verify_evidence_pack.mjs pack.json --key fillscore-public.pem` uses only Node's built-in crypto: no install, no network, no FillScore server. Exit 0 means the pack is consistent and was signed by the key you passed.
-3. **The key fingerprint.** `curl https://fillscore-api.onrender.com/api/evidence/public-key` answered `ba11aa53c4961be4` (Ed25519) on 2026-11-22. Compare it with the fingerprint on the verify page, and get the public key from a source you trust, not from the pack.
-4. **The score itself.** Each v2 score carries a version and an integrity hash that `GET /api/audit/verify` recomputes from the stored inputs.
+## Engineering highlights
 
-## Architecture
+Every number has its source next to it. Nothing here is a claim about production traffic or about real users: none has been scored yet.
+
+- **Typed claims instead of sentences (the Ask answer).** The model returns claim types and ids of measured values, never a digit; code validates them and writes the sentence. On 12 fixed questions over one demo account, one model, one run each: **12 of 12** answers used as the model wrote them against **5 of 12** for the placeholder-sentence path. Small and descriptive, not a rate. Source: `python ml-service/scripts/compare_ask_paths.py`, raw runs in `ml-service/evals/ask_claims_runs/`, caveats in [`docs/EVALUATION.md`](docs/EVALUATION.md).
+- **No LLM-originated number.** Numbers come from deterministic TypeScript and Python; a number outside a placeholder is overwritten or dropped. The offline judge found **0 gated violations** across 36 recorded runs of 6 invariants each (`python ml-service/evals/run_offline.py`; [`docs/EVALUATION.md`](docs/EVALUATION.md)). The same page reports what it does not show: 18 of 18 runs miss `evidence_cited` in both arms.
+- **Performance measured on one laptop, with the limit stated.** A seeded synthetic account of 40,000 orders and 100,000 fills on a local MongoDB; autocannon against a production build. After compound indexes and cursor pages the fills page went from **2.1 to 29.9 requests/s** at 10 connections (p50 4,206 ms to 326 ms). The whole-history order summary still takes 15 to 20 s and exhausts the heap at 50 connections; that is in the document too. Source: [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) (machine, commands, before and after, `explain` plans).
+- **Verifiable results.** Signed evidence packs (Ed25519 over a manifest of SHA-256 hashes) check offline with Node's built-in crypto only (`node scripts/verify_evidence_pack.mjs`); the live key fingerprint answered `ba11aa53c4961be4` on 2026-11-22 (see "Check it yourself").
+- **Frozen scoring.** Scoring v1 is unchanged and three locked demo grades (95.885 A, 84.809 B, 60.675 C) are asserted by `backend/src/scoring/__tests__/gradeInvariance.test.ts`; a new score is a separate, versioned score beside it.
+- **A documented, tested API.** OpenAPI 3.1 at `/api/openapi.json` with 72 operations; a backend test fails if a route the app serves is missing from it or it names one that does not exist (`backend/src/openapi/openapi.test.ts`). Personal API keys carry four scopes enforced on the server, report their rate limit in `X-RateLimit-*` headers and keep a log of their last 100 requests. The quickstart programs (curl, TypeScript, Python) are the files an end-to-end test runs.
 
 ```mermaid
 flowchart LR
@@ -33,45 +37,35 @@ flowchart LR
   mcp["MCP server (stdio)"] -->|GET only| api
 ```
 
-Source of the layout: `ARCHITECTURE.md` and `docs/runbooks/DEPLOY.md`; the router's models and order are in `ml-service/config/llm_routes.yaml`.
+Design notes: [`docs/SYSTEM_DESIGN.md`](docs/SYSTEM_DESIGN.md) (services, data flow, measured scaling limits, what was not built) and [`docs/AI_ARCHITECTURE.md`](docs/AI_ARCHITECTURE.md) (typed claims, placeholder grounding, claim rules, the Council, evals).
+
+## In more detail
+
+FillScore is an independent, open-source **execution auditor** for crypto traders. It does not ask whether you were right about the market. It asks how well your orders were executed, and it answers from real public market data. You connect a **read-only** exchange key, FillScore reads your own past trades, and it measures what each order cost: the spread you paid, how far the price moved with you, what unfilled orders cost, and your fees against the rates your account qualifies for. **It audits the past. It never predicts, signals or advises.** Every number shown to a user comes from deterministic, tested code; language models may explain a finding, and they never produce a number.
+
+Three demo accounts (synthetic trader behaviour on real January 2024 Binance prints) need no sign-up. No real user has been scored yet.
+
+## Check it yourself
+
+You do not have to trust FillScore to check a result.
+
+1. **The verify page.** <https://fill-score-kappa.vercel.app/verify> checks a signed evidence pack in your browser; the file is not uploaded.
+2. **The offline verifier.** `node scripts/verify_evidence_pack.mjs pack.json --key fillscore-public.pem` uses only Node's built-in crypto: no install, no network, no FillScore server. Exit 0 means the pack is consistent and was signed by the key you passed.
+3. **The key fingerprint.** `curl https://fillscore-api.onrender.com/api/evidence/public-key` answered `ba11aa53c4961be4` (Ed25519) on 2026-11-22. Compare it with the fingerprint on the verify page, and get the public key from a source you trust, not from the pack.
+4. **The score itself.** Each v2 score carries a version and an integrity hash that `GET /api/audit/verify` recomputes from the stored inputs.
+
+## Architecture
+
+The diagram is at the top of this file. Source of the layout: `ARCHITECTURE.md` and `docs/runbooks/DEPLOY.md`; the router's models and order are in `ml-service/config/llm_routes.yaml`.
 
 ## Evaluation
 
-What the offline evaluation of the Agent Council found, and what it did not. `python ml-service/evals/run_offline.py` judges every stored recording against six invariants; `python ml-service/evals/ablation.py --check` confirms that the committed tables (`ml-service/evals/ablation_results_v3.md`) equal what the recordings produce (exit 0, no output). Both were run on 2026-11-22.
+The full evaluation of the Agent Council and of the Ask answer (invariants, claim rules, placeholder compliance, typed claims against placeholder
+sentences, with every caveat) moved to [`docs/EVALUATION.md`](docs/EVALUATION.md) on 2026-12-04. It is small and descriptive: three synthetic demo
+traders, one account and one model for the Ask comparison, and it is not evidence that one arm of the Council is better.
 
-| Arm | Runs | Invariants per run | Gated violations | `evidence_cited` misses (measured) | Flagged by claim rules 1.2.0 | Flagged by claim rules 1.3.0 |
-|---|---|---|---|---|---|---|
-| Nine-call Council | 18 | 6 | 0 | 18 of 18 | 14 of 18 | 14 of 18 |
-| Single call | 18 | 6 | 0 | 18 of 18 | 4 of 18 | 4 of 18 |
-
-How to read it, plainly:
-- The 36 recordings are three synthetic demo traders, six runs each, on two prompt versions. This is a small, descriptive check, **not** evidence that one arm is better. A claim rule judges the words of a run; a run can be flagged for one sentence.
-- `evidence_cited` fails on every run of both arms: the recordings were made before the renderer fix that lets a run state the required value (`docs/research/LOG.md` §Z, §AB). It is reported, not gated.
-- Claim rules 1.2.0 and 1.3.0 are measured on every recording, whatever rules it was made under. The current rules are 1.4.0 (2026-11-22); no recording was made under them.
-- The offline runner exits 0 (0 violations) since golden set `v4` (packets only) owns the three re-recorded demo runs.
-- **Placeholder compliance** (the model writes `{{placeholders}}`, code inserts the numbers). Command: `python ml-service/evals/placeholder_compliance.py` (offline; the 36 recordings and the 3 demo runs). Unit: one agent output. "Written" = the model's text was used as written; "regenerated" = a number outside a placeholder made the system ask again once; "code fallback" = the text was removed and code built a sentence. Numeral redactions and claim-rule redactions count sentences removed. Models are the router's record for that role; recordings span prompt versions 1.2.0 to 1.8.0 and are descriptive, not a model ranking.
-
-| Arm | Role | Model (as recorded) | Runs | Agent outputs | Written by the model | Regenerated | Code fallback | Numeral redactions | Claim-rule redactions |
-|---|---|---|---|---|---|---|---|---|---|
-| council | specialist | groq/qwen/qwen3.8-27b | 19 | 76 | 53 (69.7%) | 8 (10.5%) | 15 (19.7%) | 7 | 14 |
-| council | specialist | groq/qwen/qwen3.8-27b, groq/openai/gpt-oss-20b | 2 | 8 | 3 (37.5%) | 3 (37.5%) | 2 (25.0%) | 1 | 2 |
-| council | debate | groq/openai/gpt-oss-20b | 21 | 42 | 26 (61.9%) | 15 (35.7%) | 1 (2.4%) | 8 | 158 |
-| council | synthesis | groq/qwen/qwen3.8-27b | 20 | 20 | 2 (10.0%) | 15 (75.0%) | 3 (15.0%) | 18 | 7 |
-| council | synthesis | groq/qwen/qwen3.8-27b, groq/openai/gpt-oss-120b | 1 | 1 | 0 (0.0%) | 1 (100.0%) | 0 (0.0%) | 0 | 0 |
-| single | synthesis | groq/qwen/qwen3.8-27b | 18 | 18 | 3 (16.7%) | 15 (83.3%) | 0 (0.0%) | 8 | 0 |
-
-  Read: synthesis text reached the user as the model wrote it in 2 of 21 council runs and 3 of 18 single-call runs; specialists did so in about 70% of outputs. The debate roles rarely fall back to code text (1 of 42) but carry most claim-rule redactions (158 sentences).
-- **Ask: typed claims instead of sentences** (ADR-0018, accepted for the Ask answer only; the Council is unchanged). In the new path the model returns claims (a claim type and the ids of measured values, never a digit); code validates them, formats the numbers and writes the sentence from a fixed template; any invalid claim gives the same code-built answer as before. Measured on 2026-11-23 on 12 fixed questions over `demo-moderate` (`ml-service/evals/ask_questions.py`, committed before any live call), the same model (groq/qwen/qwen3.8-27b), one run per question, 48 of the 60 live calls allowed, command `python ml-service/scripts/compare_ask_paths.py`; raw runs in `ml-service/evals/ask_claims_runs/`:
-
-| Ask path | Questions | Answers used as the model wrote them | Degraded | Schema-invalid | Mean live calls per question |
-|---|---|---|---|---|---|
-| Old: the model writes placeholder sentences | 12 | 5 | 7 | 0 | 2.00 |
-| New: the model returns typed claims | 12 | 12 | 0 | 0 | 2.00 |
-
-  Read: this is one account, one model and one run per question, so it shows the mechanism works, not how often. "As the model wrote them" means the code changed nothing in the old path, and for the new path that the claims passed every check (the words are code's). The new path can be partial: it has no claim for an order count (the answer to "how many orders were measured and what did they cost" gave the cost only) and caps a set at three claims. The runs were made under claim rules 1.0.0; a review then tightened the rules (1.1.0: each slot names its exact value, and one interval sentence was corrected) and all twelve claim sets pass the stricter rules offline, so the counts stand; the four Home answers were recorded again under 1.1.0 (56 of the 60 live calls in all). Details: `docs/research/LOG.md` §AM.
-- Source files: `ml-service/evals/ablation_results_v3.md`, `ml-service/evals/ablation_notes_v3.md`.
-
-Tests, run on 2026-11-25 (after the design v5 orders): ml-service pytest 1909 passed (9 deselected); backend vitest 1145 passed (135 files), tsc clean; frontend vitest 902 passed (93 files), tsc clean, lint 0 errors, build ok; end-to-end 83 passed, 0 skipped; MCP server 26 passed; guard table 214 passed. The route table in `ARCHITECTURE.md` is checked against the code by a test.
+Source files: `ml-service/evals/ablation_results_v3.md`, `ml-service/evals/ablation_notes_v3.md`. The test counts of the last full run are in
+the final report of the order of 2026-12-03 (`docs/PROGRESS.md`).
 
 ## Three pillars
 
