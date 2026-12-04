@@ -3,6 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "license": "MIT",
+  "bin": {
+    "fillscore-mcp": "server.mjs"
+  },
+  "files": [
+    "server.mjs",
+    "lib.mjs",
+    "app.mjs",
+    "ui/scorecard.template.html",
+    "ui/scorecardView.mjs",
+    "README.md"
+  ],
   "description": "A read-only MCP server over a FillScore account's stored measurements of past executions",
   "scripts": {
     "start": "node server.mjs",
