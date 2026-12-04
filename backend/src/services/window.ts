@@ -7,7 +7,7 @@
  * Sums and counts are taken over what a window selects; nothing is estimated here and the measured grade is not recomputed
  * per window.
  */
-import { parseUtcInstant } from '../validation/schemas';
+import { parseUtcInstant } from '../utils/utcInstant';
 
 /** The fewest orders a previous window must hold before its figures are shown: the floor the ranking (MIN_GROUP_N) and
  *  the measured grade (20 fills) use. Below it the previous period reads "insufficient data". */

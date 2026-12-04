@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Response } from 'express';
+import { parseUtcInstant } from '../utils/utcInstant';
 
 export const MAX_DAYS_BACK = 90;
 export const MAX_PAGE_SIZE = 10000;
@@ -18,18 +19,7 @@ export const runAuditQuerySchema = z.object({
  * (YYYY-MM-DD, midnight UTC) or an instant ending in Z. Absent = the whole history. `compare=previous` needs both ends
  * (the previous window has the same length). A date that does not exist (2024-02-30) is refused, never rolled over.
  */
-const UTC_INSTANT = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?Z)?$/;
-export function parseUtcInstant(s: string): Date | null {
-    const m = UTC_INSTANT.exec(s);
-    if (!m) return null;
-    const [y, mo, d, h = '0', mi = '0', se = '0', ms = '0'] = m.slice(1);
-    const t = Date.UTC(+y, +mo - 1, +d, +h, +mi, +se, +ms.padEnd(3, '0'));
-    const date = new Date(t);
-    // the calendar must round-trip: month 13, February 30 and hour 24 do not exist
-    if (date.getUTCFullYear() !== +y || date.getUTCMonth() !== +mo - 1 || date.getUTCDate() !== +d
-        || date.getUTCHours() !== +h || date.getUTCMinutes() !== +mi || date.getUTCSeconds() !== +se) return null;
-    return date;
-}
+export { parseUtcInstant };
 const utcInstant = z.string().refine(s => parseUtcInstant(s) !== null, 'a UTC date (YYYY-MM-DD) or instant (YYYY-MM-DDTHH:mm:ssZ)');
 export const windowFields = { from: utcInstant.optional(), to: utcInstant.optional() };
 const refineWindow = (v: { from?: string; to?: string; compare?: string }, ctx: z.RefinementCtx) => {
