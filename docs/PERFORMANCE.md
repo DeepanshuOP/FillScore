@@ -153,7 +153,8 @@ MONGODB_URI=mongodb://127.0.0.1:27019/fillscore_perf npm run aggregates:rebuild 
 BENCH_EXTRA=1 bash perf/run-bench.sh aggregates 20    # aggregates built
 ```
 
-The rebuild of the lab account took 5,687 ms for 40,000 orders (366 day buckets), printed by the command.
+The rebuild of the lab account took 5,687 ms for 40,000 orders (366 day buckets), as the command printed it (the command's output was read
+from the terminal, not kept in a file; the figure is from this one run).
 
 | Route | Connections | Before req/s | Before p50 / p95 / p99 ms | After req/s | After p50 / p95 / p99 ms |
 |---|---:|---:|---|---:|---|
@@ -171,25 +172,27 @@ The rebuild of the lab account took 5,687 ms for 40,000 orders (366 day buckets)
 | cost-by-day, month window | 100 | 2.3 | 7382 / 15706 / 18537 | 131.3 | 700 / 1039 / 3840 |
 
 No non-2xx answer, error or timeout in any "after" row. In the "before" rows the whole-history summary killed the server process at 50
-and 100 connections (a "server died" row, as in the earlier table).
+connections (the 100-connection run then found no server: both are "server died" rows, as in the earlier table).
 
 Unchanged routes, as a check on run-to-run variation (not a result of this change): `score (v2)` 695.6 / 1038 / 1182.5 req/s before
 and 917.1 / 1021.2 / 1063.4 after at 10 / 50 / 100 connections; fills page 1 27.4 / 24.7 / 23.3 before and 23.7 / 20.6 / 17.9 after. Those
 move by up to about 1.3 times between two runs of identical code, so a difference of that size on any row means nothing. The windowed summaries
-and `cost-by-day` moved by 40 to 100 times, and the whole-history summary went from one answer in 17 s (or a dead process) to about 10 requests
+and `cost-by-day` moved by 52 to about 200 times (req/s after divided by before: 52 to 57 for cost-by-day, 68 to 202 for the month
+summary, 88 to 163 with compare), and the whole-history summary went from one answer in 17 s (or a dead process) to about 10 requests
 per second; both are far outside that spread.
 
 **Equal answers.** Speed is not the claim; equality is. `backend/src/services/orderAggregates/__tests__/orderAggregates.property.test.ts`
 builds 40 random accounts (a seeded generator: orders over many days, every status and type, orders with and without a measurement,
 orphan fills and orphan measurements, writes after the first build that are marked and refreshed), asks random windows (cut at a millisecond,
-open at one or both ends, empty, with and without `compare=previous`) of both paths and requires equal answers: counts and medians exactly, USD
-within 1e-6 (below one cent), basis points within 1e-9 relative, `null` equal to `null`. Fixed cases cover a window starting at 13:37:00.123, an
-empty middle day, an order measured after its first sync, and a write that races a refresh. The route tests of the windowed reads run on both
+open at one or both ends, empty, with and without `compare=previous`) of both paths and requires equal answers: counts exactly, USD
+within 1e-6 (below one cent), basis points and medians within 1e-9 relative (in practice identical: both paths sort the same numbers), `null`
+equal to `null`. Fixed cases cover a window starting at 13:37:00.123, an empty middle day, an order measured after its first sync, an order
+stored after its measurement (found by the phase A reviewer), and a write that races a refresh. The route tests of the windowed reads run on both
 paths. A deliberate fault (the left cut of a window switched off) makes the property test fail, so it can fail. Equality was not additionally
 spot-checked on the 40,000-order lab account.
 
 **What still limits.**
-- The whole-history summary still takes about 94 ms of server time per request (10 connections divided by 10.6 req/s; derived, not
+- The whole-history summary still takes about 94 ms of server time per request (1 divided by 10.6 req/s, one process; derived, not
   profiled). It merges 366 buckets that carry per-order value arrays (resting times and the shortfall terms, kept so that medians and the p90 are
   exact) and sorts them for each request, so its cost still grows with the number of orders, although it is small beside before. At 50 and
   100 connections it is a queue in one Node process: p50 3.1 to 3.6 s, p99 14 to 18 s. Whether the sort or the merge dominates was not measured.
@@ -197,7 +200,11 @@ spot-checked on the 40,000-order lab account.
   thousands of orders is read in parts of 20,000 orders.
 - The orders ledger is not changed: it still builds one row per order for the whole window. Whole history still gave one answer in 18.5 s at 10
   connections and none in 20 s at 50 and 100 (the process stayed alive this time; the earlier runs had it die).
-- The aggregates are rebuilt per day from raw data, so a write costs one day's recomputation; marks are queued in process memory until the
-  sync ends, so a process that dies between a data write and that flush leaves those days stale until the next write to them or a rebuild
-  (the sweeper picks up only marks that were stored).
+- The aggregates are rebuilt per day from raw data, so a write costs one day's recomputation. Marks are queued in process memory and written
+  when the sync ends, so (a) during a long sync, aggregate readers see the answer from before the sync for the days it touched, where the
+  read-time path showed the partial data; (b) a process that dies between a data write and that flush leaves those days stale until the next
+  write to them or a rebuild (the sweeper picks up only marks that were stored). A flush that fails (the database unavailable) is kept for the
+  next flush, not dropped.
+- A day with more than 20,000 orders is stored in several parts, and a refresh replaces them one by one: a reader that read the marks just
+  before the writer's mark appeared could read half-replaced parts of that one day. No account here has such a day; not handled.
 - One Node process; one machine for server, database and load tool. Atlas (network latency) was not measured.

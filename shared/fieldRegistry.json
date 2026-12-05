@@ -150,7 +150,8 @@
     "buildId": {"type": "string", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"},
     "schemaVersion": {"type": "number", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"},
     "builtAt": {"type": "datetime", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"},
-    "days": {"type": "number", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"}
+    "days": {"type": "number", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"},
+    "rebuildingSince": {"type": "datetime", "nullable": true, "owner": "backend/src/services/orderAggregates/store.ts"}
   },
   "OrderAggregateDirty": {
     "accountId": {"type": "string", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts", "coOwners": ["ml-service/measure/aggregate_marks.py"]},

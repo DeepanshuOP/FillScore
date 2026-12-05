@@ -116,7 +116,7 @@ export async function syncBinanceOrders(call: SignedCall, accountId: string, sym
             );
             // Order aggregates (phase A, 2026-12-05): the order's day changed. A NEW order also takes over its fills, which were counted as
             // orders-without-a-stored-order on the days they executed, so those days change too.
-            queueOrder(accountId, o.createdAt);
+            queueOrder(accountId, o.createdAt, r.upsertedCount > 0);
             if (r.upsertedCount > 0) {
                 for (const f of await Trade.find({ accountId, exchange: 'binance', symbol, orderId: o.orderId }, { executedAt: 1 }).lean()) queueOrder(accountId, f.executedAt);
             }

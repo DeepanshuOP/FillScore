@@ -134,6 +134,8 @@ async function partsOfDay(accountId: string, day: string): Promise<Bucket[]> {
     return rawRangeParts(accountId, a, b);
 }
 
+const REBUILD_STALE_MS = 2 * 3600 * 1000;
+
 export type RefreshResult = 'no_build' | 'clean' | 'refreshed' | 'kept_dirty';
 
 /** Recompute one marked day from the raw documents. See the rules at the top of this file. */
@@ -145,6 +147,9 @@ export async function refreshDay(accountId: string, day: string): Promise<Refres
     await replaceDay(accountId, meta.buildId, day, await partsOfDay(accountId, day));
     const after = await readMeta(accountId);
     if (!after || after.buildId !== meta.buildId) return 'kept_dirty';   // a rebuild flipped meanwhile: the next refresh writes to the new build
+    // A rebuild that started before this point may have read the day before the write this mark stands for, and will flip to a build that
+    // lacks it: keep the mark until the rebuild is over (a marker older than REBUILD_STALE_MS is a rebuild that died, and is ignored).
+    if (after.rebuildingSince && Date.now() - new Date(after.rebuildingSince).getTime() < REBUILD_STALE_MS) return 'kept_dirty';
     const del = await OrderAggregateDirty.deleteOne({ accountId, day, seq: mark.seq });
     return del.deletedCount ? 'refreshed' : 'kept_dirty';
 }
@@ -159,7 +164,11 @@ export async function refreshAccount(accountId: string, limit = 400): Promise<nu
 
 /** One sweep for the background tick: accounts that have marks and a build. Bounded, so one tick cannot run long. */
 export async function refreshSweep(maxAccounts = 20): Promise<number> {
-    const accounts = (await OrderAggregateDirty.distinct('accountId')).slice(0, maxAccounts);
+    // Only accounts that have a build: an account without one keeps its marks (refreshDay answers no_build), and must not use up the
+    // bounded slots of a tick (reviewer, phase A).
+    const marked = await OrderAggregateDirty.distinct('accountId') as string[];
+    const built = new Set((await OrderAggregateMeta.find({ accountId: { $in: marked }, schemaVersion: AGGREGATE_SCHEMA_VERSION }, { accountId: 1 }).lean()).map(m => String(m.accountId)));
+    const accounts = marked.filter(id => built.has(String(id))).slice(0, maxAccounts);
     let n = 0;
     for (const id of accounts) n += await refreshAccount(String(id), 100);
     return n;
@@ -174,6 +183,8 @@ export interface RebuildResult { accountId: string; buildId: string; days: numbe
 export async function rebuildAccount(accountId: string): Promise<RebuildResult> {
     const t0 = Date.now();
     const buildId = randomBytes(8).toString('hex');
+    // Before reading any raw data: tell refreshes not to delete marks (no upsert: with no meta nobody reads or refreshes this account).
+    await OrderAggregateMeta.updateOne({ accountId }, { $set: { rebuildingSince: new Date() } });
     const [od, fd] = await Promise.all([
         Order.aggregate([{ $match: { accountId } }, { $group: { _id: DAY_GROUP('createdAt') } }]),
         Trade.aggregate([{ $match: { accountId } }, { $group: { _id: DAY_GROUP('executedAt') } }]),
@@ -188,7 +199,7 @@ export async function rebuildAccount(accountId: string): Promise<RebuildResult> 
     }
     await replaceDay(accountId, buildId, NULL_DAY, [await rawNull(accountId)]);
     await OrderAggregateMeta.updateOne({ accountId },
-        { $set: { buildId, schemaVersion: AGGREGATE_SCHEMA_VERSION, builtAt: new Date(), days: stored } }, { upsert: true });
+        { $set: { buildId, schemaVersion: AGGREGATE_SCHEMA_VERSION, builtAt: new Date(), days: stored, rebuildingSince: null } }, { upsert: true });
     await OrderAggregate.deleteMany({ accountId, buildId: { $ne: buildId } });
     return { accountId, buildId, days: stored, orders, ms: Date.now() - t0 };
 }

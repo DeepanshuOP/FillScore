@@ -37,6 +37,26 @@ describe('writers queue the days they touch; a flush marks them once', () => {
         expect(await days()).toEqual([['2024-06-03', 1], ['2024-06-04', 1], ['2024-06-10', 1]]);
     });
 
+    it('a newly stored order marks the whole-history "null" day too: a measurement stored before the order was an orphan there (reviewer, phase A)', async () => {
+        queueOrder(ACC, D('2024-08-01T09:00:00Z'), true);
+        await flushPending(ACC);
+        const marked = (await days()).map((d) => d[0]);
+        expect(marked).toContain('2024-08-01');
+        expect(marked).toContain('null');
+        const seqNull = (await OrderAggregateDirty.findOne({ accountId: ACC, day: 'null' }).lean())!.seq;
+        queueOrder(ACC, D('2024-08-02T09:00:00Z'));                        // an update of a stored order does not move any measurement
+        await flushPending(ACC);
+        expect((await OrderAggregateDirty.findOne({ accountId: ACC, day: 'null' }).lean())!.seq).toBe(seqNull);
+    });
+
+    it('a failed flush keeps its days queued for the next flush instead of losing them (reviewer, phase A)', async () => {
+        queueOrder(ACC, D('2024-09-05T09:00:00Z'));
+        await flushPending(ACC, async () => { throw new Error('database unavailable'); });
+        expect((await days()).map((d) => d[0])).not.toContain('2024-09-05');
+        await flushPending(ACC);
+        expect((await days()).map((d) => d[0])).toContain('2024-09-05');
+    });
+
     it('storeTradeIfAbsent queues an inserted fill and not an existing one', async () => {
         const filter = { accountId: ACC, userId: ACC, exchange: 'binance', symbol: 'ETHUSDT', tradeId: 't-1' };
         const doc = { ...filter, orderId: 'nope', side: 'BUY', quantity: 1, executionPrice: 1, notional: 1, executedAt: D('2024-07-01T05:00:00Z'), dataSource: 'real-user' };

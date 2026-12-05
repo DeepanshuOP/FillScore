@@ -7,6 +7,7 @@ import { OrderAggregate, OrderAggregateDirty, OrderAggregateMeta } from '../../.
 import { legacyCostByDay, legacyOrdersSummary, type WindowQuery } from '../../orderSummaryLegacy';
 import { aggregateCostByDay, aggregateOrdersSummary } from '../read';
 import { markDirty, rebuildAccount, refreshAccount } from '../store';
+import { flushPending, queueOrder } from '../pending';
 
 /**
  * Phase A, A2 (order of 2026-12-05). The answers of orders-summary and cost-by-day read from the aggregates must equal the answers the
@@ -15,7 +16,8 @@ import { markDirty, rebuildAccount, refreshAccount } from '../store';
  * What "equal" means here (hand-stated, not tuned to pass): every count (orders, fills, unrecorded groups, n, index ...) is EXACTLY equal;
  * a dollar amount differs by less than 1e-6 dollars (the aggregate adds each day's partial sum, the old code adds one long sum, so the last
  * bits of a float can differ; a cent is 1e-2, so this is four orders below a cent); a basis-point figure differs by less than 1e-9 relative;
- * a median is a value of the data, so it is equal to that same tolerance; a null is null on both sides.
+ * a median is a value of the data (both paths sort the same numbers and take the same quantile) and is held to that same 1e-9 relative
+ * tolerance, except under the key `total`, which the exact-equality set also covers; a null is null on both sides.
  */
 const STRICT = new Set(['orders', 'total', 'filled', 'partial', 'unfilled', 'open', 'withFills', 'fills', 'unrecorded', 'count', 'measured', 'n', 'unmeasured', 'index', 'minimum', 'days']);
 
@@ -23,7 +25,7 @@ function same(actual: unknown, expected: unknown, path: string) {
     if (expected === null || actual === null || typeof expected !== 'object') {
         if (typeof expected === 'number' && typeof actual === 'number') {
             const last = path.split('.').pop()!.replace(/\[\d+\]$/, '');
-            if (STRICT.has(last)) {   // a count, or a median (a value of the data itself, not a sum): exactly equal
+            if (STRICT.has(last)) {   // a count (and the key `total`, which is also the overall median): exactly equal; the other medians use the tolerance below
                 expect(actual, path).toBe(expected);
             } else {
                 const tol = /usd|Usd/.test(path) ? 1e-6 : 1e-9 * Math.max(1, Math.abs(expected));
@@ -208,6 +210,21 @@ describe('aggregate-backed answers equal the read-time answers', () => {
             expect(await refreshAccount(ACC)).toBeGreaterThan(0);
             expect(await OrderAggregateDirty.countDocuments({ accountId: ACC })).toBe(0);
             await expectEqual(ACC, q, 'measured later, refreshed');
+        });
+
+        it('an order stored after its measurement (an orphan until then) is counted once in the whole history (reviewer, phase A)', async () => {
+            const id = 'orphan-then-order';
+            const d = new Date('2024-06-08T10:00:00Z');
+            await OrderMeasurement.collection.insertOne({ accountId: ACC, exchange: 'binance', symbol: 'BTCUSDT', orderId: id, version: 'v', side: 1, tradeIds: [], arrivalMs: 0, measuredAt: new Date(), unmeasuredReason: null,
+                shortfall: { executionBps: 7, spreadBps: 0, impactTimingBps: 0, opportunityBps: 0, feesBps: 0, totalBps: 7, intendedNotional: 10_000 } } as never);
+            await markDirty(ACC, [null]);                                 // the measurement job: no stored order, so the whole-history day
+            await refreshAccount(ACC);
+            await expectEqual(ACC, {}, 'orphan measurement, before its order');
+            await Order.collection.insertOne({ accountId: ACC, exchange: 'binance', symbol: 'BTCUSDT', orderId: id, side: 'BUY', type: 'MARKET', origQty: 1, executedQty: 1, status: 'FILLED', restingMs: null, createdAt: d, updatedAt: d, dataSource: 'synthetic-demo' } as never);
+            queueOrder(ACC, d, true);                                     // what the order sync does for a newly stored order
+            await flushPending(ACC);
+            await refreshAccount(ACC);
+            await expectEqual(ACC, {}, 'orphan measurement, after its order is stored');
         });
 
         it('a mark bumped during a refresh survives it (the race the sequence number guards)', async () => {

@@ -5,7 +5,7 @@
  * them or a rebuild (stated in docs/PERFORMANCE.md). A flush never throws into a sync.
  */
 import { Order } from '../../models/Order';
-import { markDirty } from './store';
+import { markDirty, NULL_DAY } from './store';
 
 interface OrderKey { exchange?: string; symbol: string; orderId: string }
 interface Pending { days: Set<string>; orders: Map<string, OrderKey> }
@@ -21,10 +21,17 @@ export function queueFill(accountId: string, executedAt: Date | string, order?: 
     if (order) p.orders.set(`${order.exchange ?? ''}|${order.symbol}|${order.orderId}`, order);
 }
 
-/** An order was stored or updated: the day it was placed changed. */
-export function queueOrder(accountId: string, createdAt: Date | string) { slot(accountId).days.add(day(createdAt)); }
+/** An order was stored or updated: the day it was placed changed. `newlyStored`: the order did not exist before, so a measurement stored
+ *  earlier for it was an orphan in the whole-history ("null") bucket and now belongs to the order's day: that bucket changes too. */
+export function queueOrder(accountId: string, createdAt: Date | string, newlyStored = false) {
+    const p = slot(accountId);
+    p.days.add(day(createdAt));
+    if (newlyStored) p.days.add(NULL_DAY);
+}
 
-export async function flushPending(accountId: string): Promise<void> {
+/** `mark` is injectable for tests. On a failure the queue is put back (merged with anything queued meanwhile), so the days are marked by
+ *  the next flush rather than lost. */
+export async function flushPending(accountId: string, mark: (accountId: string, days: string[]) => Promise<unknown> = markDirty): Promise<void> {
     const p = pending.get(accountId);
     if (!p) return;
     pending.delete(accountId);
@@ -35,8 +42,11 @@ export async function flushPending(accountId: string): Promise<void> {
             const found = await Order.find({ accountId, $or: keys.slice(i, i + 500) } as never, { createdAt: 1 }).lean();
             for (const o of found) all.add(day((o as { createdAt: Date }).createdAt));
         }
-        await markDirty(accountId, [...all]);
+        await mark(accountId, [...all]);
     } catch (e: any) {
-        console.error('[aggregates] flush failed:', e?.name);   // by name only: the days stay stale until the next write or a rebuild
+        const q = slot(accountId);
+        for (const d of p.days) q.days.add(d);
+        for (const [k, v] of p.orders) q.orders.set(k, v);
+        console.error('[aggregates] flush failed, kept for the next flush:', e?.name);   // by name only
     }
 }

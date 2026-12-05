@@ -28,13 +28,16 @@ OrderAggregateSchema.index({ accountId: 1, buildId: 1, day: 1, part: 1 }, { uniq
 export const OrderAggregate = mongoose.model<OrderAggregateDocument>('OrderAggregate', OrderAggregateSchema);
 
 /** Which build of an account's aggregates readers use. A build is complete when this document names it. */
-export interface OrderAggregateMetaDocument { accountId: string; buildId: string; schemaVersion: number; builtAt: Date; days: number }
+export interface OrderAggregateMetaDocument { accountId: string; buildId: string; schemaVersion: number; builtAt: Date; days: number; rebuildingSince?: Date | null }
 const OrderAggregateMetaSchema = new Schema<OrderAggregateMetaDocument>({
     accountId: { type: String, required: true },
     buildId: { type: String, required: true },
     schemaVersion: { type: Number, required: true },
     builtAt: { type: Date, required: true },
     days: { type: Number, required: true },
+    /** Set when a full rebuild starts and cleared when it flips the meta. While it is recent, a refresh never deletes a mark (the rebuild may
+     *  have read that day before the write the mark stands for). */
+    rebuildingSince: { type: Date, default: null },
 }, { collection: 'order_aggregate_meta' });
 OrderAggregateMetaSchema.index({ accountId: 1 }, { unique: true });
 export const OrderAggregateMeta = mongoose.model<OrderAggregateMetaDocument>('OrderAggregateMeta', OrderAggregateMetaSchema);
