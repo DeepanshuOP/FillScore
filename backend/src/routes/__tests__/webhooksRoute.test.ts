@@ -167,6 +167,22 @@ describe('webhook endpoints, test events and the events of sync and review', () 
         expect([sixth.status, sixth.body.error]).toEqual([429, 'too_many_pending_tests']);
     });
 
+    // Phase C reviewer, 2026-12-05: a test delivery stuck pending (its job died on an expired lease) must not block the button for ever, and
+    // delivered tests must not allow unlimited outbound requests either.
+    it('a test delivery stuck pending for over an hour no longer counts toward the pending cap', async () => {
+        const made = await create({ url: URL_OK, events: ['sync.completed'] });
+        const stale = new Date(Date.now() - 2 * 3_600_000);
+        for (let i = 0; i < 5; i++) await WebhookDelivery.create({ accountId: userId, endpointId: made.body.id, eventId: `evt_old_${i}`, event: 'webhook.test', body: '{}', state: 'pending', attempts: [], createdAt: stale });
+        expect((await request(app).post(`/api/webhooks/${made.body.id}/test`).set(auth())).status).toBe(202);
+    });
+    it('test events are capped at 20 per endpoint in ten minutes, whatever their state (429 too_many_tests)', async () => {
+        const made = await create({ url: URL_OK, events: ['sync.completed'] });
+        const recent = new Date(Date.now() - 60_000);
+        for (let i = 0; i < 20; i++) await WebhookDelivery.create({ accountId: userId, endpointId: made.body.id, eventId: `evt_done_${i}`, event: 'webhook.test', body: '{}', state: 'delivered', attempts: [], createdAt: recent });
+        const over = await request(app).post(`/api/webhooks/${made.body.id}/test`).set(auth());
+        expect([over.status, over.body.error]).toEqual([429, 'too_many_tests']);
+    });
+
     it('sync.completed: a finished sync job delivers the sync\'s own outcome to subscribed endpoints only', async () => {
         const sub = await create({ url: URL_OK, events: ['sync.completed'] });
         await create({ url: `${URL_OK}-other`, events: ['audit.ready'] });

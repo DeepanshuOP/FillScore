@@ -15,6 +15,7 @@ import { refreshAccount } from './orderAggregates/store';
 import { enqueue } from '../jobs/queue';
 import { kickWorker } from '../jobs/kick';
 import { Job } from '../models/Job';
+import { SyncJob } from '../models/SyncJob';
 
 /** The slow part of a sync, run in-process after the lock is taken. */
 export async function performSync(accountId: string, ctl: JobControl): Promise<JobOutcome> {
@@ -80,5 +81,8 @@ export async function startBackgroundSync(accountId: string, lookbackDays: numbe
     if (!lock) return null;
     const { job, created } = await enqueue({ accountId, type: 'sync', idempotencyKey: opts.idempotencyKey ?? `sync:${lock.syncId}`, payload: { syncId: lock.syncId, lookbackDays: lookbackDays ?? null } });
     if (created) kickWorker();
+    // A repeated key that lost the race to the first request: its lookup ran before that job existed, so it took a lock for a job that will
+    // never run. Give the lock back (the first request's job owns the sync), or the account would answer 409 for the whole lease.
+    else await SyncJob.deleteOne({ accountId, syncId: lock.syncId }).catch(() => undefined);
     return { syncId: (job.payload as { syncId: string }).syncId, jobId: String(job._id), ...(created ? {} : { replay: true }) };
 }

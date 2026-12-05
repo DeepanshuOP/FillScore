@@ -1,9 +1,15 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import mongoose from 'mongoose';
+import https from 'https';
+import http from 'http';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { spawnSync } from 'child_process';
 import { Job } from '../../models/Job';
 import { WebhookDelivery, WebhookEndpoint } from '../../models/Webhook';
 import { createEndpoint, emitEvent } from '../service';
-import { webhookHandler, httpsTransport, setWebhookTransport, setWebhookResolver, WEBHOOK_MAX_ATTEMPTS, type TransportRequest } from '../deliver';
+import { webhookHandler, httpsTransport, MAX_RESPONSE_BYTES, setWebhookTransport, setWebhookResolver, WEBHOOK_MAX_ATTEMPTS, type TransportRequest } from '../deliver';
 import { runOnce } from '../../jobs/worker';
 import { verifySignature } from '../signature';
 import { decryptApiKey } from '../../utils/encryption';
@@ -24,7 +30,7 @@ const clear = async () => {
 };
 const makeDue = () => Job.updateMany({ accountId: ACC, state: 'queued' }, { $set: { runAt: new Date(Date.now() - 1000) } });
 
-beforeAll(async () => { process.env.JOBS_KICK = 'off'; await mongoose.connect(process.env.MONGODB_URI!); await Job.init(); });
+beforeAll(async () => { process.env.JOBS_KICK = 'off'; await mongoose.connect(process.env.MONGODB_URI!); await Job.init(); await WebhookDelivery.init(); });
 afterEach(async () => { sent.length = 0; reply = async () => ({ status: 200 }); setWebhookTransport(null); setWebhookResolver(null); await clear(); });
 afterAll(async () => { delete process.env.JOBS_KICK; await clear(); await mongoose.disconnect(); });
 
@@ -41,6 +47,24 @@ describe('emitEvent', () => {
         expect([String(ds[0].endpointId), ds[0].event, ds[0].state]).toEqual([String(a.endpoint._id), 'sync.completed', 'pending']);
         expect(await Job.countDocuments({ accountId: ACC, type: 'webhook' })).toBe(1);
         expect(await Job.countDocuments({ accountId: OTHER })).toBe(0);
+    });
+    // Phase C reviewer, 2026-12-05: an event raised twice for the same job (a worker that crashed after emitting) must be ONE event: the same id,
+    // one delivery and one job per endpoint, so a receiver that deduplicates on `id` sees it once.
+    it('emitting the same event id twice queues one delivery and one job per endpoint', async () => {
+        await createEndpoint(ACC, URL_OK, ['sync.completed']);
+        await createEndpoint(ACC, URL_OK, ['sync.completed']);
+        await emitEvent(ACC, 'sync.completed', { syncId: 's1' }, 'evt_job_abc');
+        await emitEvent(ACC, 'sync.completed', { syncId: 's1' }, 'evt_job_abc');
+        const ds = await WebhookDelivery.find({ accountId: ACC }).lean();
+        expect(ds).toHaveLength(2);                                   // 2 endpoints x 1 event
+        expect(new Set(ds.map(d => d.eventId))).toEqual(new Set(['evt_job_abc']));
+        expect(await Job.countDocuments({ accountId: ACC, type: 'webhook' })).toBe(2);
+    });
+    it('without an event id every emit is a new event', async () => {
+        await createEndpoint(ACC, URL_OK, ['sync.completed']);
+        await emitEvent(ACC, 'sync.completed', {});
+        await emitEvent(ACC, 'sync.completed', {});
+        expect(await WebhookDelivery.countDocuments({ accountId: ACC })).toBe(2);
     });
     it('the body holds the event id, name, time and data only', async () => {
         await createEndpoint(ACC, URL_OK, ['audit.ready']);
@@ -194,6 +218,39 @@ describe('SSRF at delivery', () => {
         await emitEvent(ACC, 'sync.completed', {});
         setWebhookResolver(async () => { throw new Error('ENOTFOUND'); });
         expect(await run()).toBe('retry');
+    });
+    // Phase C reviewer, 2026-12-05: the 5 s limit covers the whole exchange and the answer is size-capped. A real TLS server with its own
+    // certificate (openssl, trusted through `ca`); an IP literal host, so no lookup is involved.
+    describe('the real transport against a hostile receiver', () => {
+        let dir = '', server: https.Server, port = 0, ca = '';
+        let handler: (req: http.IncomingMessage, res: http.ServerResponse) => void = (_q, r) => r.end('ok');
+        beforeAll(async () => {
+            dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fs-wh-tls-'));
+            const gen = spawnSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', path.join(dir, 'k.pem'), '-out', path.join(dir, 'c.pem'),
+                '-days', '1', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1']);
+            if (gen.status !== 0) throw new Error('openssl could not make the test certificate');
+            ca = fs.readFileSync(path.join(dir, 'c.pem'), 'utf8');
+            server = https.createServer({ key: fs.readFileSync(path.join(dir, 'k.pem')), cert: ca }, (q, r) => handler(q, r));
+            await new Promise<void>(r => server.listen(0, '127.0.0.1', r));
+            port = (server.address() as { port: number }).port;
+        });
+        afterAll(async () => { server.closeAllConnections(); await new Promise(r => server.close(r)); fs.rmSync(dir, { recursive: true, force: true }); });
+        const send = (timeoutMs: number) => httpsTransport(async () => [], { ca })({ url: `https://127.0.0.1:${port}/hook`, headers: {}, body: '{}', timeoutMs });
+
+        it('a prompt 2xx answer resolves with its status', async () => {
+            handler = (_q, r) => { r.statusCode = 204; r.end(); };
+            expect(await send(2000)).toEqual({ status: 204 });
+        });
+        it('a receiver that drips one byte every 100 ms is cut off at the deadline, not held forever', async () => {
+            handler = (_q, r) => { r.writeHead(200); const t = setInterval(() => r.write('x'), 100); r.on('close', () => clearInterval(t)); };
+            const t0 = Date.now();
+            await expect(send(500)).rejects.toThrow('timeout');
+            expect(Date.now() - t0).toBeLessThan(1500);         // 500 ms deadline + connection set-up; an idle-only timer would never fire here
+        });
+        it('an answer longer than the cap ends the attempt', async () => {
+            handler = (_q, r) => { r.writeHead(200); r.end(Buffer.alloc(MAX_RESPONSE_BYTES + 4096, 0x61)); };
+            await expect(send(3000)).rejects.toThrow('response_too_large');
+        });
     });
     it('the real transport refuses to connect when the name resolves to a private address at connect time', async () => {
         const t = httpsTransport(async () => [{ address: '127.0.0.1', family: 4 }]);

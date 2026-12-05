@@ -29,17 +29,26 @@ export async function createEndpoint(accountId: string, url: string, events: Web
 async function queueDelivery(accountId: string, endpointId: mongoose.Types.ObjectId, eventId: string, event: DeliveryEventName, data: Record<string, unknown>): Promise<string> {
     const createdAt = new Date();
     const body = JSON.stringify({ id: eventId, event, createdAt: createdAt.toISOString(), data });
-    const d = await WebhookDelivery.create({ accountId, endpointId, eventId, event, body, state: 'pending', attempts: [], createdAt });
+    const key = { accountId, endpointId, eventId };
+    let d = await WebhookDelivery.findOne(key).lean();
+    if (!d) {
+        try { d = (await WebhookDelivery.create({ ...key, event, body, state: 'pending', attempts: [], createdAt })).toObject(); }
+        catch (e: any) {
+            if (e?.code !== 11000) throw e;                 // a concurrent emit of the same event won: use its delivery
+            d = await WebhookDelivery.findOne(key).lean();
+            if (!d) throw e;
+        }
+    }
     await enqueue({ accountId, type: 'webhook', idempotencyKey: `${eventId}:${endpointId}`, payload: { deliveryId: String(d._id) }, maxAttempts: WEBHOOK_MAX_ATTEMPTS });
     return String(d._id);
 }
 
 /** Queue `event` for every endpoint of the account that subscribed to it. Never throws (an event must not fail the job that raised it). */
-export async function emitEvent(accountId: string, event: WebhookEventName, data: Record<string, unknown>): Promise<number> {
+export async function emitEvent(accountId: string, event: WebhookEventName, data: Record<string, unknown>, eventId?: string): Promise<number> {
     try {
         const endpoints = await WebhookEndpoint.find({ accountId, events: event }, { _id: 1 }).lean();
         if (!endpoints.length) return 0;
-        const eventId = `evt_${crypto.randomUUID()}`;
+        eventId = eventId ?? `evt_${crypto.randomUUID()}`;     // a caller that can run twice passes a stable id (the job's), so a repeat is the same event
         for (const e of endpoints) await queueDelivery(accountId, e._id, eventId, event, data);
         kickWorker();
         return endpoints.length;

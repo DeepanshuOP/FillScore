@@ -17,6 +17,14 @@ describe('isBlockedAddress', () => {
     it.each(blocked)('blocks %s', a => expect(isBlockedAddress(a)).toBe(true));
     const allowed = ['8.8.8.8', '1.1.1.1', '93.184.216.34', '172.15.255.255', '172.32.0.1', '100.63.255.255', '100.128.0.1', '2606:4700:4700::1111', '::ffff:8.8.8.8'];
     it.each(allowed)('allows %s', a => expect(isBlockedAddress(a)).toBe(false));
+    // Phase C reviewer, 2026-12-05: ranges the first list missed (site-local, local-use NAT64, 6to4 relay anycast, IETF protocol block, documentation 3fff::/20)
+    // and the uncompressed spelling of an IPv4-mapped address. Hand check of the last: 0:0:0:0:0:ffff:7f00:1 = ::ffff:127.0.0.1 (7f = 127, 00 = 0, 00 = 0, 01 = 1).
+    const reviewerBlocked = ['fec0::1', 'febf:ffff::1', '64:ff9b:1::7f00:1', '192.88.99.1', '2001:10::1', '2001:1::1', '3fff::1', '3fff:fff:ffff::1',
+        '0:0:0:0:0:ffff:7f00:1', '0:0:0:0:0:ffff:127.0.0.1', '0000:0000:0000:0000:0000:ffff:a00:1', '::ffff:0:7f00:1'];
+    it.each(reviewerBlocked)('blocks %s', a => expect(isBlockedAddress(a)).toBe(true));
+    it('still allows a public address written in the long mapped form', () => {
+        expect(isBlockedAddress('0:0:0:0:0:ffff:808:808')).toBe(false);      // 08.08.08.08 = 8.8.8.8
+    });
     it('blocks what it cannot parse', () => {
         expect(isBlockedAddress('not-an-ip')).toBe(true);
         expect(isBlockedAddress('')).toBe(true);

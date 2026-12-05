@@ -17,26 +17,28 @@ export async function syncHandler(ctx: JobContext): Promise<unknown> {
     const { accountId } = ctx.job;
     const payload = ctx.job.payload as { syncId: string; lookbackDays: number | null };
     let syncId = payload.syncId;
-    if (ctx.job.attempts > 1) {
-        // A retry. If our lock is still the live one (the worker died mid-sync) carry on with it; otherwise the last attempt ended
-        // failed or the lock expired: take a fresh one, or finish as joined when another sync already holds it.
-        const cur = await SyncJob.findOne({ accountId }).lean();
-        if (!(cur?.syncId === syncId && cur.state === 'running')) {
-            const lock = await acquireSyncLock(accountId, payload.lookbackDays ?? undefined);
-            if (!lock) return { joined: true };
-            syncId = lock.syncId;
-            await ctx.event('relock');
-        }
+    // On EVERY attempt: if our lock is still the live one carry on with it (a first attempt, or a worker that died mid-sync). Otherwise the
+    // lock expired while the job waited, or a retry follows a failed attempt: take a fresh one, or finish as joined when another sync already
+    // holds it (so a job that sat queued never runs beside a newer sync).
+    const cur = await SyncJob.findOne({ accountId }).lean();
+    if (!(cur?.syncId === syncId && cur.state === 'running')) {
+        const lock = await acquireSyncLock(accountId, payload.lookbackDays ?? undefined);
+        if (!lock) return { joined: true };
+        syncId = lock.syncId;
+        await ctx.event('relock');
     }
     await ctx.event('sync_started', { syncId });
     await runSyncAndMeasure(accountId, syncId);
     const st = await SyncJob.findOne({ accountId, syncId }).lean();
-    if (st?.state === 'failed') throw new Error('sync_failed');     // the queue retries with backoff; the name only is stored
+    // A sync that ended `failed` is final for this job: the scheduler's own backoff (6 h) decides when to try again, so the queue does not
+    // re-run a failed full-history sync against the exchange within seconds (and a retry would count as another sync in Usage).
+    if (st?.state === 'failed') throw new NonRetryable('sync_failed');
     if (st) {
         // webhook event (C2): the sync's own outcome, copied from its stored result (deterministic code produced every value)
         const r = (st.result ?? {}) as Record<string, unknown>;
         const pick = (k: string) => (typeof r[k] === 'number' || typeof r[k] === 'string' ? { [k]: r[k] } : {});
-        await emitEvent(accountId, 'sync.completed', { syncId, jobId: String(ctx.job._id), state: st.state, ...pick('tradesIngested'), ...pick('tradesScored'), ...pick('fillScore'), ...pick('grade') });
+        // the event id is the job's: a handler that runs twice (a crash after emitting) raises the same event, not a second one
+        await emitEvent(accountId, 'sync.completed', { syncId, jobId: String(ctx.job._id), state: st.state, ...pick('tradesIngested'), ...pick('tradesScored'), ...pick('fillScore'), ...pick('grade') }, `evt_${ctx.job._id}`);
     }
     return { syncId, state: st?.state ?? 'superseded' };
 }
@@ -59,7 +61,7 @@ export async function reviewHandler(ctx: JobContext): Promise<unknown> {
     }
     const out = await res.json() as { runId?: string | null; mode?: string };
     const result = { runId: out.runId ?? null, mode: out.mode ?? mode, symbol };
-    await emitEvent(accountId, 'audit.ready', { jobId: String(ctx.job._id), ...result });      // webhook event (C2)
+    await emitEvent(accountId, 'audit.ready', { jobId: String(ctx.job._id), ...result }, `evt_${ctx.job._id}`);      // webhook event (C2), id from the job
     return result;
 }
 

@@ -23,29 +23,55 @@ const v4 = new net.BlockList();
 for (const [net4, bits] of [
     ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24],
     ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4],
+    ['192.88.99.0', 24],   // 6to4 relay anycast (deprecated)
 ] as const) v4.addSubnet(net4, bits, 'ipv4');
 
 const v6 = new net.BlockList();
 for (const [net6, bits] of [
     ['::', 96],            // unspecified, loopback and the deprecated IPv4-compatible range
+    ['::ffff:0:0:0', 96],  // IPv4-translated (SIIT, RFC 6145)
     ['64:ff9b::', 96],     // NAT64
+    ['64:ff9b:1::', 48],   // local-use NAT64
     ['100::', 64],         // discard-only
-    ['2001::', 32],        // Teredo
+    ['2001::', 23],        // IETF protocol assignments: Teredo, ORCHID, anycast services
     ['2001:db8::', 32],    // documentation
     ['2002::', 16],        // 6to4 (embeds an IPv4 address)
+    ['3fff::', 20],        // documentation
     ['fc00::', 7],         // unique local
     ['fe80::', 10],        // link-local
+    ['fec0::', 10],        // site-local (deprecated)
     ['ff00::', 8],         // multicast
 ] as const) v6.addSubnet(net6, bits, 'ipv6');
 
-/** The IPv4 address inside an IPv4-mapped IPv6 address (::ffff:a.b.c.d or ::ffff:7f00:1), or null. */
+/** The 16 bytes of an IPv6 address in any valid spelling (compressed, long, with a dotted IPv4 tail), or null. */
+function v6Bytes(ip: string): number[] | null {
+    let tail: number[] = [];
+    let text = ip;
+    const dotted = /^(.*:)(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ip);
+    if (dotted) {
+        const q = dotted[2].split('.').map(Number);
+        if (q.some(n => n > 255)) return null;
+        tail = q;
+        text = `${dotted[1]}0:0`;      // the tail takes the last two groups
+    }
+    const halves = text.split('::');
+    if (halves.length > 2) return null;
+    const groups = (s: string) => (s === '' ? [] : s.split(':'));
+    const head = groups(halves[0]), rest = halves.length === 2 ? groups(halves[1]) : [];
+    const fill = 8 - head.length - rest.length;
+    if (halves.length === 2 ? fill < 1 : fill !== 0) return null;
+    const all = [...head, ...Array(halves.length === 2 ? fill : 0).fill('0'), ...rest];
+    if (all.length !== 8 || all.some(g => !/^[0-9a-f]{1,4}$/i.test(g))) return null;
+    const bytes = all.flatMap(g => { const n = parseInt(g, 16); return [n >> 8, n & 255]; });
+    if (tail.length) bytes.splice(12, 4, ...tail);
+    return bytes;
+}
+
+/** The IPv4 address inside an IPv4-mapped IPv6 address (::ffff:a.b.c.d, ::ffff:7f00:1 or the long form 0:0:0:0:0:ffff:7f00:1), or null. */
 function mappedV4(ip: string): string | null {
-    const dotted = /^(?:0{0,4}:){0,5}:?ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip.replace(/^::/, ':'));
-    if (dotted) return dotted[1];
-    const m = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i.exec(ip);
-    if (!m) return null;
-    const hi = parseInt(m[1], 16), lo = parseInt(m[2], 16);
-    return `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+    const b = v6Bytes(ip);
+    if (!b || b.slice(0, 10).some(x => x !== 0) || b[10] !== 0xff || b[11] !== 0xff) return null;
+    return b.slice(12).join('.');
 }
 
 /** True when the address must not be called. Anything that is not an IP address is blocked. */

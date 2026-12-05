@@ -5,6 +5,7 @@
  */
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
+import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
 import { requireAuth } from '../middleware/requireAuth';
 import { accountExists } from './onboarding';
@@ -17,6 +18,17 @@ export const jobsRouter = Router();
 
 export const SSE_POLL_MS = 500;
 export const SSE_HEARTBEAT_MS = 15_000;
+/** Phase C reviewer, 2026-12-05: a stream polls the job document, so it is bounded: a few per account, and each ends after a while (the client
+ *  reconnects with Last-Event-ID and misses nothing). `sseLimits` is mutable only so tests can use small values. */
+export const sseLimits = { perAccount: 5, maxMs: 15 * 60_000 };
+const openStreams = new Map<string, number>();
+
+// A full review is one Council run (a budget charge), so queueing one is limited like the interactive audit run, per client address.
+export const REVIEW_QUEUE_MAX = 20;
+export const reviewQueueLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, max: REVIEW_QUEUE_MAX,
+    message: { error: 'Too many reviews queued, please try again later.', code: 'RATE_LIMIT' },
+});
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_.:-]{8,128}$/;
 
 const reviewBodySchema = z.object({
@@ -38,7 +50,7 @@ const publicEvent = (e: JobLean['events'][number]) => {
     return { seq: e.seq, type: e.type, at: e.at, data };
 };
 
-jobsRouter.post('/review', requireAuth, accountExists, async (req: Request, res: Response) => {
+jobsRouter.post('/review', reviewQueueLimiter, requireAuth, accountExists, async (req: Request, res: Response) => {
     try {
         const accountId = req.userId!;
         const body = parseOrReject(reviewBodySchema, req.body ?? {}, res);
@@ -90,17 +102,22 @@ jobsRouter.get('/:id/events', requireAuth, async (req: Request, res: Response) =
         if (!/^\d{1,9}$/.test(raw)) return res.status(400).json({ error: 'invalid_last_event_id' });
         last = Number(raw);
     }
+    const account = req.userId!;
+    if ((openStreams.get(account) ?? 0) >= sseLimits.perAccount) return res.status(429).json({ error: 'too_many_streams' });
+    openStreams.set(account, (openStreams.get(account) ?? 0) + 1);
     res.status(200).set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
     res.flushHeaders?.();
     let closed = false;
     req.on('close', () => { closed = true; });
     const id = j._id;
+    const startedAt = Date.now();
     let lastWrite = Date.now();
     const write = (s: string) => { res.write(s); lastWrite = Date.now(); };
     try {
         for (;;) {
             const cur = (await Job.findById(id).lean()) as JobLean | null;
             if (closed || !cur) break;
+            if (Date.now() - startedAt >= sseLimits.maxMs) { write('event: reconnect\ndata: {}\n\n'); break; }
             for (const e of cur.events) {
                 if (e.seq <= last) continue;
                 write(`id: ${e.seq}\nevent: ${e.type}\ndata: ${JSON.stringify(publicEvent(e))}\n\n`);
@@ -116,6 +133,8 @@ jobsRouter.get('/:id/events', requireAuth, async (req: Request, res: Response) =
     } catch (error) {
         console.error('Error streaming job events:', (error as Error)?.name);
     } finally {
+        const n = (openStreams.get(account) ?? 1) - 1;
+        if (n <= 0) openStreams.delete(account); else openStreams.set(account, n);
         res.end();
     }
 });

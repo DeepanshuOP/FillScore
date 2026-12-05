@@ -23,23 +23,38 @@ export type Transport = (req: TransportRequest) => Promise<{ status: number }>;
 function errorCode(e: any): string {
     if (e?.message === 'blocked_address') return 'blocked_address';
     if (e?.message === 'timeout') return 'timeout';
+    if (e?.message === 'response_too_large') return 'response_too_large';
     if (typeof e?.code === 'string' && /^(CERT_|DEPTH_|ERR_TLS|UNABLE_TO|SELF_SIGNED|HOSTNAME_MISMATCH|ERR_SSL)/.test(e.code)) return 'tls_error';
     if (e?.code === 'ENOTFOUND' || e?.code === 'EAI_AGAIN') return 'dns_error';
     return 'connection_error';
 }
 
-export function httpsTransport(resolver: Resolver = defaultResolver): Transport {
+/** The receiver's answer is read only up to this many bytes; a longer one ends the attempt (nothing of it is kept). */
+export const MAX_RESPONSE_BYTES = 64 * 1024;
+
+/**
+ * `timeoutMs` bounds the WHOLE exchange (connect, request and answer), not only idle time: a receiver that sends a byte every few seconds
+ * cannot hold the worker (phase C reviewer, 2026-12-05). `tls.ca` is for tests (a local server with its own certificate).
+ */
+export function httpsTransport(resolver: Resolver = defaultResolver, tls: { ca?: string } = {}): Transport {
     return ({ url, headers, body, timeoutMs }) => new Promise((resolve, reject) => {
+        let settled = false;
+        const settle = (f: () => void) => { if (!settled) { settled = true; clearTimeout(deadline); f(); } };
         const req = https.request(url, {
             method: 'POST', headers: { ...headers, 'Content-Length': String(Buffer.byteLength(body)) },
-            lookup: guardedLookup(resolver) as never, timeout: timeoutMs, agent: false,
+            lookup: guardedLookup(resolver) as never, timeout: timeoutMs, agent: false, ...(tls.ca ? { ca: tls.ca } : {}),
         }, res => {
-            res.resume();                                           // the receiver's answer is not kept
-            res.on('end', () => resolve({ status: res.statusCode ?? 0 }));
-            res.on('error', e => reject(e));
+            let read = 0;
+            res.on('data', (chunk: Buffer) => {                     // the receiver's answer is counted and dropped
+                read += chunk.length;
+                if (read > MAX_RESPONSE_BYTES) req.destroy(new Error('response_too_large'));
+            });
+            res.on('end', () => settle(() => resolve({ status: res.statusCode ?? 0 })));
+            res.on('error', e => settle(() => reject(e)));
         });
+        const deadline = setTimeout(() => req.destroy(new Error('timeout')), timeoutMs);
         req.on('timeout', () => req.destroy(new Error('timeout')));
-        req.on('error', e => reject(e));
+        req.on('error', e => settle(() => reject(e)));
         req.end(body);
     });
 }

@@ -15,6 +15,7 @@ import { createEndpoint, sendTestEvent, MAX_ENDPOINTS_PER_ACCOUNT } from '../web
 
 export const webhooksRouter = Router();
 export const MAX_PENDING_TESTS = 5;
+export const MAX_TESTS_PER_WINDOW = 20;      // per endpoint in ten minutes, any state
 export const DELIVERY_LOG_LIMIT = 100;
 
 const createSchema = z.object({
@@ -83,8 +84,11 @@ webhooksRouter.post('/:id/test', requireAuth, accountExists, async (req: Request
     try {
         const accountId = req.userId!;
         if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'webhook_not_found' });
-        const pending = await WebhookDelivery.countDocuments({ accountId, endpointId: req.params.id, event: 'webhook.test', state: 'pending' });
+        // pending only counts for an hour: the whole retry schedule is about eight minutes, so an older pending one is stuck, not in flight
+        const pending = await WebhookDelivery.countDocuments({ accountId, endpointId: req.params.id, event: 'webhook.test', state: 'pending', createdAt: { $gte: new Date(Date.now() - 3_600_000) } });
         if (pending >= MAX_PENDING_TESTS) return res.status(429).json({ error: 'too_many_pending_tests' });
+        const recent = await WebhookDelivery.countDocuments({ accountId, endpointId: req.params.id, event: 'webhook.test', createdAt: { $gte: new Date(Date.now() - 10 * 60_000) } });
+        if (recent >= MAX_TESTS_PER_WINDOW) return res.status(429).json({ error: 'too_many_tests' });
         const deliveryId = await sendTestEvent(accountId, req.params.id);
         if (!deliveryId) return res.status(404).json({ error: 'webhook_not_found' });
         return res.status(202).json({ deliveryId });

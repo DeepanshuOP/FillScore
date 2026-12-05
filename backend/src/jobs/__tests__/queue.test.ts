@@ -170,6 +170,28 @@ describe('events and the active job', () => {
         expect(j.events).toHaveLength(200);
         expect([j.events[0].seq, j.events[199].seq]).toEqual([7, 206]);                   // 'queued' is event 1, then 205 more: 206 in all, the first 6 dropped
     });
+    // Phase C reviewer, 2026-12-05: the SSE reader skips every event whose seq is not above the last one it sent, so the array must hold the
+    // events in seq order with no gaps, even when appends run at the same time.
+    it('concurrent appends leave every seq in the array, in order, with none missing', async () => {
+        const { job } = await enqueue({ accountId: ACC, type: 'sync', idempotencyKey: 'key-0000001' }, at(0));
+        await Promise.all(Array.from({ length: 40 }, (_, i) => appendEvent(job._id, 'progress', { i }, at(i))));
+        const seqs = (await getJob(job._id))!.events.map(e => e.seq);
+        expect(seqs).toEqual(Array.from({ length: 41 }, (_, i) => i + 1));              // 'queued' is 1, then 40 appends: 2..41
+        expect((await getJob(job._id))!.eventSeq).toBe(41);
+    });
+    it('the terminal event is stored with the state change, never after it', async () => {
+        const { job } = await enqueue({ accountId: ACC, type: 'sync', idempotencyKey: 'key-0000001' }, at(0));
+        const j = (await claim('w', { leaseMs: 1000 }, at(0)))!;
+        await complete(j._id, 'w', { ok: 1 }, at(1));
+        const done = (await getJob(job._id))!;
+        expect([done.state, done.events[done.events.length - 1].type, done.events[done.events.length - 1].seq, done.eventSeq]).toEqual(['succeeded', 'succeeded', 3, 3]);   // queued 1, leased 2, succeeded 3
+        const j2 = (await enqueue({ accountId: ACC, type: 'review', idempotencyKey: 'key-0000002', maxAttempts: 1 }, at(0))).job;
+        const c = (await claim('w', { leaseMs: 1000 }, at(0), ))!;
+        expect(String(c._id)).toBe(String(j2._id));
+        await fail(c._id, 'w', 'boom', {}, at(2));
+        const dead = (await getJob(j2._id))!;
+        expect([dead.state, dead.events[dead.events.length - 1].type, dead.eventSeq]).toEqual(['dead', 'dead', 3]);
+    });
     it('activeJob finds a queued or leased job of the account and type, not a finished one', async () => {
         const { job } = await enqueue({ accountId: ACC, type: 'sync', idempotencyKey: 'key-0000001' }, at(0));
         expect(String((await activeJob(ACC, 'sync'))!._id)).toBe(String(job._id));

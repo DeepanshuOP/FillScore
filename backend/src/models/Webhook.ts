@@ -53,6 +53,7 @@ const DeliverySchema = new Schema<WebhookDeliveryDoc>({
 }, { collection: 'webhook_deliveries' });
 DeliverySchema.index({ accountId: 1, createdAt: -1 });
 DeliverySchema.index({ endpointId: 1, createdAt: -1 });
+DeliverySchema.index({ endpointId: 1, eventId: 1 }, { unique: true });      // one delivery per event and endpoint (an event raised twice is one event)
 
 export const WebhookEndpoint = mongoose.model<WebhookEndpointDoc>('WebhookEndpoint', EndpointSchema);
 export const WebhookDelivery = mongoose.model<WebhookDeliveryDoc>('WebhookDelivery', DeliverySchema);
