@@ -5,5 +5,6 @@ export const DOCS = [
   { href: '/docs/webhooks', title: 'Webhooks', line: 'Signed messages when a sync or an AI review finishes, with the signature check in Node and Python.' },
   { href: '/docs/mcp', title: 'MCP client', line: 'Connect the read-only FillScore tools to an AI client.' },
   { href: '/docs/package', title: 'Metrics package', line: 'The measurement formulas as a small library with no dependencies.' },
+  { href: '/evals', title: 'Evaluation', line: 'What the offline evaluation of the AI review measured, from committed result files, with command, sources and date.' },
   { href: '/methodology', title: 'Methodology', line: 'The method and the scoring version, generated from the code.' },
 ] as const

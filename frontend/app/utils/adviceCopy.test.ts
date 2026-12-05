@@ -8,7 +8,7 @@ import { REBUILT_FILES } from './rebuiltFiles';
 // dashboard coach/insights, Trade Journal (trades page) and the share card.
 // M8 part 1 (2026-11-20): ScoreV2Panel.tsx is replaced by ScoreRecord.tsx, and every rebuilt screen is added.
 // Design v5 step 6: ordersView.ts and makerAdvice.ts were removed with the v4 panels they served; the scan list follows the live files.
-const FILES = [...REBUILT_FILES, 'app/trades/TradesLedger.tsx', 'app/share/[userId]/page.tsx', 'app/dashboard/scoreV2.ts', 'app/methodology/page.tsx'];
+const FILES = [...REBUILT_FILES, 'app/trades/TradesLedger.tsx', 'app/share/[userId]/page.tsx', 'app/dashboard/scoreV2.ts', 'app/methodology/page.tsx', 'app/evals/page.tsx', 'app/evals/EvalsView.tsx'];
 
 function visibleText(src: string): string[] {
   const out: string[] = [];

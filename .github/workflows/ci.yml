@@ -151,6 +151,9 @@ jobs:
         working-directory: ml-service
       - run: python evals/run_offline.py
         working-directory: ml-service
+      # The public /evals page renders evals/results/*.json: fail when a committed result differs from what the committed inputs produce.
+      - run: python -m evals.export_results --check
+        working-directory: ml-service
 
   e2e:
     needs: [backend, frontend, ml-service, mcp]

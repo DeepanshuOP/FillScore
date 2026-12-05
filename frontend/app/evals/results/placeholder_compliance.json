@@ -1,0 +1,111 @@
+{
+  "caveats": [
+    "Unit: one agent output. Written: the model's text was used as written. Regenerated: a number outside a placeholder made the system ask again once. Code fallback: the text was removed and code built a sentence.",
+    "Numeral redactions and claim-rule redactions count sentences removed.",
+    "Models are the router's record for that role; the runs span several prompt versions and are descriptive, not a model ranking."
+  ],
+  "command": "python ml-service/evals/placeholder_compliance.py",
+  "date": "2026-11-22",
+  "dateBasis": "docs/EVALUATION.md records that the offline evaluation was run on this date; the recordings carry no timestamp",
+  "id": "placeholder_compliance",
+  "rows": [
+    {
+      "arm": "council",
+      "claimRedactions": 14,
+      "fallback": 15,
+      "fallbackPct": 19.7,
+      "model": "groq/qwen/qwen3.8-27b",
+      "numeralRedactions": 7,
+      "outputs": 76,
+      "regenerated": 8,
+      "regeneratedPct": 10.5,
+      "role": "specialist",
+      "runs": 19,
+      "written": 53,
+      "writtenPct": 69.7
+    },
+    {
+      "arm": "council",
+      "claimRedactions": 2,
+      "fallback": 2,
+      "fallbackPct": 25.0,
+      "model": "groq/qwen/qwen3.8-27b, groq/openai/gpt-oss-20b",
+      "numeralRedactions": 1,
+      "outputs": 8,
+      "regenerated": 3,
+      "regeneratedPct": 37.5,
+      "role": "specialist",
+      "runs": 2,
+      "written": 3,
+      "writtenPct": 37.5
+    },
+    {
+      "arm": "council",
+      "claimRedactions": 158,
+      "fallback": 1,
+      "fallbackPct": 2.4,
+      "model": "groq/openai/gpt-oss-20b",
+      "numeralRedactions": 8,
+      "outputs": 42,
+      "regenerated": 15,
+      "regeneratedPct": 35.7,
+      "role": "debate",
+      "runs": 21,
+      "written": 26,
+      "writtenPct": 61.9
+    },
+    {
+      "arm": "council",
+      "claimRedactions": 7,
+      "fallback": 3,
+      "fallbackPct": 15.0,
+      "model": "groq/qwen/qwen3.8-27b",
+      "numeralRedactions": 18,
+      "outputs": 20,
+      "regenerated": 15,
+      "regeneratedPct": 75.0,
+      "role": "synthesis",
+      "runs": 20,
+      "written": 2,
+      "writtenPct": 10.0
+    },
+    {
+      "arm": "council",
+      "claimRedactions": 0,
+      "fallback": 0,
+      "fallbackPct": 0.0,
+      "model": "groq/qwen/qwen3.8-27b, groq/openai/gpt-oss-120b",
+      "numeralRedactions": 0,
+      "outputs": 1,
+      "regenerated": 1,
+      "regeneratedPct": 100.0,
+      "role": "synthesis",
+      "runs": 1,
+      "written": 0,
+      "writtenPct": 0.0
+    },
+    {
+      "arm": "single",
+      "claimRedactions": 0,
+      "fallback": 0,
+      "fallbackPct": 0.0,
+      "model": "groq/qwen/qwen3.8-27b",
+      "numeralRedactions": 8,
+      "outputs": 18,
+      "regenerated": 15,
+      "regeneratedPct": 83.3,
+      "role": "synthesis",
+      "runs": 18,
+      "written": 3,
+      "writtenPct": 16.7
+    }
+  ],
+  "runsCounted": 39,
+  "schema": 1,
+  "source": [
+    "ml-service/evals/recordings",
+    "ml-service/demo_runs",
+    "ml-service/evals/placeholder_compliance.py"
+  ],
+  "title": "Placeholder compliance: who wrote the text that reached the user"
+}

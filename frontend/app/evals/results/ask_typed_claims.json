@@ -1,0 +1,53 @@
+{
+  "caveats": [
+    "One account, one model and one run per question: this shows the mechanism works, not how often.",
+    "Answers used as the model wrote them: for the old path the code changed nothing; for the new path the claims passed every check (the words are code's).",
+    "The new path can be partial: it has no claim for an order count and caps a set at three claims."
+  ],
+  "command": "python ml-service/scripts/compare_ask_paths.py",
+  "currentVersions": {
+    "askClaimRules": "1.1.0",
+    "askPrompt": "2.0.0"
+  },
+  "date": "2026-11-23",
+  "dateBasis": "recordedAt of the last recorded run in the committed run files",
+  "id": "ask_typed_claims",
+  "liveCallCap": 60,
+  "liveCallsUsed": 48,
+  "madeUnder": {
+    "account": "demo-moderate",
+    "askClaimRulesVersion": "1.0.0",
+    "askPromptVersion": "2.0.0",
+    "models": [
+      "groq/qwen/qwen3.8-27b"
+    ]
+  },
+  "rows": [
+    {
+      "callsMean": 2.0,
+      "degraded": 7,
+      "key": "free",
+      "label": "Old: the model writes placeholder sentences",
+      "questions": 12,
+      "schemaInvalid": 0,
+      "written": 5
+    },
+    {
+      "callsMean": 2.0,
+      "degraded": 0,
+      "key": "claims",
+      "label": "New: the model returns typed claims",
+      "questions": 12,
+      "schemaInvalid": 0,
+      "written": 12
+    }
+  ],
+  "schema": 1,
+  "source": [
+    "ml-service/evals/ask_claims_runs/summary.json",
+    "ml-service/evals/ask_claims_runs/claims_runs.json",
+    "ml-service/evals/ask_claims_runs/free_runs.json",
+    "ml-service/evals/ask_questions.py"
+  ],
+  "title": "Ask: typed claims instead of sentences"
+}
