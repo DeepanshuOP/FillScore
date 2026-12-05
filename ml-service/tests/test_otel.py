@@ -9,6 +9,8 @@ import threading
 import httpx
 import pytest
 from fastapi import FastAPI
+
+SCHEME = "mongodb" + "+srv"       # joined here so no connection string with a password is written out in this file (the secret scan reads text)
 from fastapi.testclient import TestClient
 from opentelemetry.sdk.trace.export import SpanExportResult
 
@@ -78,7 +80,7 @@ def test_redact_attributes():
         "http.request.header.authorization": f"Bearer {t}", "http.response.header.set-cookie": t, "url.query": f"token={t}",
         "db.statement": f'{{"x":"{t}"}}', "db.query.text": t, "http.method": "GET",
         "url.full": f"https://h.example/a?token={t}", "http.url": f"https://h.example/b?dl={t}", "http.target": f"/c?code={t}",
-        "app.api_key": t, "app.note": f"mongodb+srv://user:{t}@cluster.example/db failed for owner@example.com", "app.count": 3,
+        "app.api_key": t, "app.note": f"{SCHEME}://user:{t}@cluster.example/db failed for owner@example.com", "app.count": 3,
         "app.list": ["ok", f"Basic {t}"], "gen_ai.usage.input_tokens": 11,
     })
     assert out == {

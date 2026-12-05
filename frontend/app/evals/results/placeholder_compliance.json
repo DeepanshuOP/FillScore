@@ -6,7 +6,7 @@
   ],
   "command": "python ml-service/evals/placeholder_compliance.py",
   "date": "2026-11-22",
-  "dateBasis": "docs/EVALUATION.md records that the offline evaluation was run on this date; the recordings carry no timestamp",
+  "dateBasis": "docs/research/LOG.md §AI records this command's run under the orders of this date; the recordings and demo runs carry no timestamp of their own",
   "id": "placeholder_compliance",
   "rows": [
     {

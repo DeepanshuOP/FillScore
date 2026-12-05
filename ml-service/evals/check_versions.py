@@ -28,8 +28,15 @@ EVIDENCE = {
     "PROMPT_VERSION": ("invariants.json", ("madeUnder", "promptVersions")),
     "SINGLE_PROMPT_VERSION": ("invariants.json", ("madeUnder", "singlePromptVersions")),
     "CLAIM_RULES_VERSION": ("invariants.json", ("madeUnder", "claimRulesVersions")),
-    "ASK_PROMPT_VERSION": ("ask_typed_claims.json", ("madeUnder", "askPromptVersion")),
-    "ASK_CLAIM_RULES_VERSION": ("ask_typed_claims.json", ("madeUnder", "askClaimRulesVersion")),
+    "ASK_PROMPT_VERSION": ("ask_typed_claims.json", ("madeUnder", "askPromptVersions")),
+    "ASK_CLAIM_RULES_VERSION": ("ask_typed_claims.json", ("madeUnder", "askClaimRulesVersions")),
+}
+# Version constants that are not checked here, each with the reason. A new *_VERSION in config/versions.py must be added to EVIDENCE or here
+# (tests/test_check_versions.py fails otherwise).
+EXEMPT = {
+    "MEASURE_VERSION": "Deterministic measurement code: no model output depends on it; its figures are covered by the measurement tests and the locked fixtures.",
+    "SCORING_V2_VERSION": "Deterministic scoring code, versioned beside the frozen v1 score; its figures are covered by the scoring tests and goldens, not by an LLM evaluation.",
+    "METRICS_VERSION": "Shapes the packet a model reads, and is pinned by every golden set manifest and checked by `python -m evals.dump_golden_packets --check`.",
 }
 # In force on 2026-12-05 with no recording made under them. Only these exact values are excused.
 BASELINE = {"PROMPT_VERSION": "1.8.0", "CLAIM_RULES_VERSION": "1.4.0", "ASK_CLAIM_RULES_VERSION": "1.1.0"}

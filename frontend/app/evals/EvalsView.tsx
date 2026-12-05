@@ -50,8 +50,9 @@ export function EvalsView({ results }: { results: EvalResults }) {
         </Table>
         <p className="mt-4 text-[14px] text-ui-graphite">
           Versions in force now: prompt {inv.currentVersions.prompt}, claim rules {inv.currentVersions.claimRules}, single-call prompt {inv.currentVersions.singlePrompt}.
-          The {inv.recordingsTotal} recordings were made under prompt versions {inv.madeUnder.promptVersions.join(', ')};
-          {' '}{inv.recordingsAtCurrentPromptVersion} of them were made under the prompt version in force now.
+          The Council recordings were made under prompt versions {inv.madeUnder.promptVersions.join(', ')}, the single-call recordings under {inv.madeUnder.singlePromptVersions.join(', ')},
+          {' '}and the stored answers carry claim rules {inv.madeUnder.claimRulesVersions.join(', ')} (no stamp means the first rules).
+          {' '}{inv.recordingsAtCurrentPromptVersion} of the {inv.recordingsTotal} recordings were made under the Council prompt version in force now.
         </p>
         <Caveats items={inv.caveats} />
       </section>
@@ -77,11 +78,11 @@ export function EvalsView({ results }: { results: EvalResults }) {
         <Provenance r={ask} />
         <Table head={['Ask path', 'Questions', 'Answers used as the model wrote them', 'Degraded', 'Schema-invalid', 'Mean live calls per question']}>
           {ask.rows.map((r) => (
-            <tr key={r.key}><Td>{r.label}</Td><Td>{r.questions}</Td><Td>{r.written}</Td><Td>{r.degraded}</Td><Td>{r.schemaInvalid}</Td><Td>{r.callsMean.toFixed(2)}</Td></tr>
+            <tr key={r.key}><Td>{r.label}</Td><Td>{r.questions}</Td><Td>{r.written}</Td><Td>{r.degraded}</Td><Td>{r.schemaInvalid}</Td><Td>{r.callsMean === null ? NA : r.callsMean.toFixed(2)}</Td></tr>
           ))}
         </Table>
         <p className="mt-4 text-[14px] text-ui-graphite">
-          Account {ask.madeUnder.account}, model {ask.madeUnder.models.join(', ')}, ask prompt {ask.madeUnder.askPromptVersion}, ask claim rules {ask.madeUnder.askClaimRulesVersion};
+          Account {ask.madeUnder.account}, model {ask.madeUnder.models.join(', ')}, ask prompt {ask.madeUnder.askPromptVersions.join(', ')}, ask claim rules {ask.madeUnder.askClaimRulesVersions.join(', ')};
           {' '}{ask.liveCallsUsed} of the {ask.liveCallCap} live calls allowed were used.
           Versions in force now: ask prompt {ask.currentVersions.askPrompt}, ask claim rules {ask.currentVersions.askClaimRules}.
         </p>

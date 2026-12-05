@@ -49,6 +49,45 @@ describe('the evals page and its result files', () => {
     expect(stray).toEqual([])
   })
 
+  // Phase D reviewer, 2026-12-05: the union scan above lets a typed "18" pass because 18 is somewhere in the files. This one gives EVERY number of
+  // the data its own unique value (700001, 700002, ...), renders, removes every string value of the data (dates, versions, model names, caveats), and
+  // requires that each number still printed is one of those values. A typed figure has no sentinel, so it cannot pass; a cell that prints another
+  // cell's value or a constant shows up as a sentinel that is missing.
+  function sentinelize(r: EvalResults) {
+    let k = 700000
+    const nums: number[] = []
+    const strs: string[] = []
+    const walk = (v: unknown, key: string): unknown => {
+      if (typeof v === 'number') { if (key === 'schema') return v; nums.push(++k); return k }
+      if (typeof v === 'string') { strs.push(v); return v }
+      if (Array.isArray(v)) return v.map((x) => walk(x, key))
+      if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([kk, x]) => [kk, walk(x, kk)]))
+      return v
+    }
+    return { data: walk(r, '') as EvalResults, nums, strs }
+  }
+  it('every number on the page is the value of exactly one field, and every field with a number is printed', () => {
+    const { data, nums, strs } = sentinelize(RESULTS)
+    let t = text(render(data))
+    for (const s of [...new Set(strs)].sort((a, b) => b.length - a.length)) t = t.split(s).join(' ')
+    const printed = [...tokensOf(t)]
+    const variants = new Map<string, number>()
+    for (const n of nums) for (const v of [String(n), n.toFixed(1), n.toFixed(2)]) variants.set(v, n)
+    expect(printed.filter((p) => !variants.has(p))).toEqual([])
+    const seen = new Set(printed.map((p) => variants.get(p)))
+    expect(nums.filter((n) => !seen.has(n))).toEqual([])
+  })
+
+  it('no attribute of the view (aria-label, title, alt) carries a number, and the page file types none', () => {
+    const html = render(RESULTS)
+    const attrs = [...html.matchAll(/\b(?:aria-label|title|alt)="([^"]*)"/g)].map((m) => m[1])
+    expect(attrs.filter((a) => /\d/.test(a))).toEqual([])
+    const page = readFileSync(join(process.cwd(), 'app/evals/page.tsx'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/^import .*$/gm, '')
+      .replace(/className="[^"]*"/g, '').replace(/id="[^"]*"/g, '').replace(/<\/?h1/g, '<h')       // the tag name h1 is not a figure
+    expect(page.match(/\d+/g) ?? []).toEqual([])
+  })
+
   it('the digit scan catches a figure typed into the page', () => {
     // hand value: 4242 is in no result file, so a page that printed it would fail the scan above
     const t = text(render(RESULTS)) + ' 4242 '

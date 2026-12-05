@@ -35,7 +35,7 @@ def _edit(path, fn):
 
 def test_the_exporter_says_which_versions_the_recordings_were_made_under():
     mu = ex.build_results()["invariants.json"]["madeUnder"]
-    assert mu["promptVersions"] == ["1.2.0", "1.5.0", "1.7.0"]
+    assert mu["promptVersions"] == ["1.5.0", "1.7.0"]          # the Council arm only: a Council bump cannot be excused by the single call's recordings
     assert mu["singlePromptVersions"] == ["1.2.0", "1.5.0"]
     # counted by file: 18 recordings carry claim_rules_version 1.1.0 (the second recording day), 18 carry no stamp = 1.0.0
     assert mu["claimRulesVersions"] == ["1.0.0", "1.1.0"]
@@ -76,6 +76,20 @@ def test_a_listed_result_file_that_is_missing_fails(results):
 def test_an_unlisted_key_or_a_stale_manifest_entry_fails(results):
     _edit(os.path.join(results, "VERSIONS.json"), lambda d: d["versions"].pop("ASK_PROMPT_VERSION"))
     assert any(p.startswith("ASK_PROMPT_VERSION") and "manifest" in p for p in cv.check(_current(), results))
+
+
+def test_every_version_constant_is_checked_or_exempt_with_a_reason():
+    # Phase D reviewer: a new *_VERSION in config/versions.py must not be silently uncovered
+    names = {n for n in dir(V) if n.endswith("_VERSION") and isinstance(getattr(V, n), str)}
+    assert names == set(cv.EVIDENCE) | set(cv.EXEMPT)
+    assert set(cv.EVIDENCE).isdisjoint(cv.EXEMPT)
+    assert all(isinstance(reason, str) and len(reason) > 20 for reason in cv.EXEMPT.values())
+
+
+def test_a_council_prompt_bump_is_not_excused_by_the_single_call_recordings(results):
+    # 1.2.0 exists only as a single-call prompt version; as the Council's PROMPT_VERSION it has no evidence of its own
+    problems = cv.check(_current(PROMPT_VERSION="1.2.0"), results)
+    assert any("no committed eval result was made under it" in p for p in problems)
 
 
 def test_the_baseline_covers_only_the_present_value_of_a_version_with_no_recording():

@@ -36,7 +36,13 @@ def test_invariants_carry_the_versions_and_say_nothing_was_recorded_under_the_cu
     from config import versions as v
     assert d["currentVersions"] == {"prompt": v.PROMPT_VERSION, "claimRules": v.CLAIM_RULES_VERSION, "singlePrompt": v.SINGLE_PROMPT_VERSION, "metrics": v.METRICS_VERSION}
     # counted from the 36 recording files: council 1.5.0 x9 and 1.7.0 x9, single 1.2.0 x9 and 1.5.0 x9
-    assert d["madeUnder"]["promptVersions"] == ["1.2.0", "1.5.0", "1.7.0"]
+    # the Council arm only (the single call's own versions are listed apart): Council prompts 1.5.0 x9 and 1.7.0 x9
+    assert d["madeUnder"]["promptVersions"] == ["1.5.0", "1.7.0"]
+    assert d["madeUnder"]["singlePromptVersions"] == ["1.2.0", "1.5.0"]
+    # Phase D reviewer: no figure in a caveat is typed; each is built from the rows. Hand counts: 36 recordings, 3 traders, 18 runs per arm = 6 per trader and arm
+    assert d["caveats"][0] == "The 36 recordings are 3 synthetic demo traders with 6 runs per trader and arm, made under more than one prompt version. This is a small, descriptive check, not evidence that one arm is better."
+    assert "evidence_cited was missed on 18 of 18 Council runs and 18 of 18 single-call runs" in " ".join(d["caveats"])
+    assert any(c.startswith("Claim rules 1.2.0 and 1.3.0 are measured on every recording") for c in d["caveats"])
     # the documentation states "no recording was made under [claim rules 1.4.0]": the recordings stamped with the current prompt version are none
     assert d["recordingsAtCurrentPromptVersion"] == 0
     assert d["recordingsTotal"] == 36
@@ -69,7 +75,33 @@ def test_ask_typed_claims_reproduce_the_documented_table(docs):
     assert rows["claims"] | {"label": ""} == {"key": "claims", "label": "", "questions": 12, "written": 12, "degraded": 0, "schemaInvalid": 0, "callsMean": 2.0}
     assert d["date"] == "2026-11-23" and d["dateBasis"].startswith("recordedAt")
     assert d["liveCallsUsed"] == 48 and d["liveCallCap"] == 60
-    assert d["madeUnder"] == {"askPromptVersion": "2.0.0", "askClaimRulesVersion": "1.0.0", "account": "demo-moderate", "models": ["groq/qwen/qwen3.8-27b"]}
+    # derived from the stamp each stored answer carries (12 of 12 say 2.0.0 and 1.0.0), and equal to summary.json, which the exporter refuses to disagree with
+    assert d["madeUnder"] == {"askPromptVersions": ["2.0.0"], "askClaimRulesVersions": ["1.0.0"], "account": "demo-moderate", "models": ["groq/qwen/qwen3.8-27b"]}
+    assert any("made under ask claim rules 1.0.0; the rules in force now are 1.1.0" in c for c in d["caveats"])
+    assert not any(ch.isdigit() for c in d["caveats"] for ch in c.replace("1.0.0", "").replace("1.1.0", ""))   # no other figure is typed in a caveat
+
+
+def test_the_exporter_refuses_a_summary_that_disagrees_with_the_runs(tmp_path, monkeypatch):
+    import shutil
+    src = os.path.join(ex.HERE, "ask_claims_runs")
+    shutil.copytree(src, tmp_path / "ask_claims_runs")
+    p = tmp_path / "ask_claims_runs" / "summary.json"
+    s = json.loads(p.read_text())
+    s["askPromptVersion"] = "9.9.9"
+    p.write_text(json.dumps(s))
+    monkeypatch.setattr(ex, "HERE", str(tmp_path))
+    with pytest.raises(ValueError, match="summary.json says ask prompt 9.9.9"):
+        ex._ask()
+
+
+def test_the_offline_files_say_where_their_date_comes_from(docs):
+    assert "docs/EVALUATION.md" in docs["invariants.json"]["dateBasis"]
+    assert "docs/research/LOG.md §AI" in docs["placeholder_compliance.json"]["dateBasis"]
+
+
+def test_a_missing_calls_mean_stays_missing(tmp_path):
+    # a value that was not measured is null in the file (the page prints "insufficient data"), never 0
+    assert ex._num(None) is None and ex._num(2.0) == 2.0
 
 
 def test_every_source_exists_and_nothing_depends_on_the_clock(docs):

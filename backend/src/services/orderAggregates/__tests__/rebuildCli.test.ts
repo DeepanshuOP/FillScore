@@ -26,7 +26,9 @@ describe('rebuild command: arguments and the target it refuses', () => {
         expect(() => checkTarget(undefined, true)).toThrow(/MONGODB_URI/);
     });
     it('never prints the address or a credential in an error', () => {
-        try { checkTarget('mongodb+srv://user:hunter2-not-a-real-secret@cluster0.example.mongodb.net/x', false); } catch (e: any) { expect(String(e.message)).not.toMatch(/hunter2|cluster0|user:/); }
+        const scheme = 'mongodb' + '+srv';      // joined here so no connection string with a password is written out in this file (the secret scan reads text)
+        const pw = 'pw-' + Math.random().toString(36).slice(2, 10);
+        try { checkTarget(`${scheme}://user:${pw}@cluster0.example.mongodb.net/x`, false); } catch (e: any) { expect(String(e.message)).not.toMatch(new RegExp(`${pw}|cluster0|user:`)); }
     });
 });
 

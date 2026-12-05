@@ -14,17 +14,17 @@ export interface PlaceholderRow {
   written: number; writtenPct: number | null; regenerated: number; regeneratedPct: number | null; fallback: number; fallbackPct: number | null
   numeralRedactions: number; claimRedactions: number
 }
-export interface AskRow { key: string; label: string; questions: number; written: number; degraded: number; schemaInvalid: number; callsMean: number }
+export interface AskRow { key: string; label: string; questions: number; written: number; degraded: number; schemaInvalid: number; callsMean: number | null }
 
 export interface EvalResults {
   invariants: Header & {
     rows: InvariantRow[]; currentVersions: Record<string, string>; claimRulesMeasured: { flaggedRules120: string; flaggedRules130: string }
-    madeUnder: { promptVersions: string[] }; recordingsTotal: number; recordingsAtCurrentPromptVersion: number
+    madeUnder: { promptVersions: string[]; singlePromptVersions: string[]; claimRulesVersions: string[] }; recordingsTotal: number; recordingsAtCurrentPromptVersion: number
   }
   placeholders: Header & { rows: PlaceholderRow[]; runsCounted: number }
   ask: Header & {
     rows: AskRow[]; liveCallsUsed: number; liveCallCap: number
-    madeUnder: { askPromptVersion: string; askClaimRulesVersion: string; account: string; models: string[] }; currentVersions: Record<string, string>
+    madeUnder: { askPromptVersions: string[]; askClaimRulesVersions: string[]; account: string; models: string[] }; currentVersions: Record<string, string>
   }
 }
 

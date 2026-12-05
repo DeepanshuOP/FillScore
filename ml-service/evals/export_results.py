@@ -31,6 +31,10 @@ SCHEMA = 1
 OFFLINE_RUN_DATE = "2026-11-22"
 OFFLINE_DATE_BASIS = "docs/EVALUATION.md records that the offline evaluation was run on this date; the recordings carry no timestamp"
 ARM_LABELS = {"council": "Nine-call Council", "single": "Single call"}
+# the versions run_offline applies to every recording (its claim_rules_1_2_0 and claim_rules_1_3_0 columns)
+CLAIM_RULES_MEASURED = {"flaggedRules120": "1.2.0", "flaggedRules130": "1.3.0"}
+PLACEHOLDER_DATE_BASIS = ("docs/research/LOG.md §AI records this command's run under the orders of this date; "
+                          "the recordings and demo runs carry no timestamp of their own")
 CURRENT = {"prompt": V.PROMPT_VERSION, "claimRules": V.CLAIM_RULES_VERSION, "singlePrompt": V.SINGLE_PROMPT_VERSION, "metrics": V.METRICS_VERSION}
 
 
@@ -45,6 +49,11 @@ def _load(path: str):
 
 def _recordings() -> list[dict]:
     return [_load(p) for p in sorted(glob.glob(os.path.join(HERE, "recordings", "*.json")))]
+
+
+def _num(v):
+    """A measured number as it is, or None when it was not measured (never 0)."""
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
 def _pct(n: int, total: int) -> float | None:
@@ -74,25 +83,36 @@ def _invariants() -> dict:
             a["flaggedRules120"] += 0 if outs["claim_rules_1_2_0"].ok else 1
             a["flaggedRules130"] += 0 if outs["claim_rules_1_3_0"].ok else 1
     recs = _recordings()
-    prompt_versions = sorted({r["council_result"].get("prompt_version") for r in recs if r["council_result"].get("prompt_version")})
+    single = [r for r in recs if r["council_result"].get("arm") == "single_call"]
+    council = [r for r in recs if r["council_result"].get("arm") != "single_call"]
+    prompt_versions = sorted({r["council_result"]["prompt_version"] for r in council if r["council_result"].get("prompt_version")})
+    single_versions = sorted({r["council_result"]["prompt_version"] for r in single if r["council_result"].get("prompt_version")})
+    # every figure in a caveat is computed here from the recordings and the rows (nothing is typed): traders and runs per trader and arm
+    traders = sorted({r["golden_id"] for r in recs})
+    per = {(r["council_result"].get("arm") == "single_call", r["golden_id"]) for r in recs}
+    counts = {k: sum(1 for r in recs if (r["council_result"].get("arm") == "single_call", r["golden_id"]) == k) for k in per}
+    runs_each = sorted(set(counts.values()))
+    each = f"{runs_each[0]} runs per trader and arm" if len(runs_each) == 1 else "a different number of runs per trader and arm"
+    several = "more than one prompt version" if len(set(prompt_versions) | set(single_versions)) > 1 else "one prompt version"
+    c, s = arms["council"], arms["single"]
     return {
         "schema": SCHEMA, "id": "invariants", "title": "Offline invariants over the stored recordings",
         "command": "python ml-service/evals/run_offline.py",
         "source": ["ml-service/evals/recordings", "ml-service/evals/golden", "ml-service/evals/run_offline.py", "ml-service/evals/invariants.py"],
         "date": OFFLINE_RUN_DATE, "dateBasis": OFFLINE_DATE_BASIS,
         "caveats": [
-            "The recordings are three synthetic demo traders, six runs each, on two prompt versions. This is a small, descriptive check, not evidence that one arm is better.",
+            f"The {len(recs)} recordings are {len(traders)} synthetic demo traders with {each}, made under {several}. This is a small, descriptive check, not evidence that one arm is better.",
             "A claim rule judges the words of a run; a run can be flagged for one sentence.",
-            "evidence_cited fails on every run of both arms: the recordings were made before the renderer fix that lets a run state the required value. It is reported, not gated.",
-            "Claim rules 1.2.0 and 1.3.0 are measured on every recording, whatever rules it was made under.",
+            f"evidence_cited was missed on {c['evidenceCitedMisses']} of {c['runs']} Council runs and {s['evidenceCitedMisses']} of {s['runs']} single-call runs: "
+            "the recordings were made before the renderer fix that lets a run state the required value. It is reported, not gated.",
+            f"Claim rules {CLAIM_RULES_MEASURED['flaggedRules120']} and {CLAIM_RULES_MEASURED['flaggedRules130']} are measured on every recording, whatever rules it was made under.",
         ],
         "rows": [arms["council"], arms["single"]],
         "currentVersions": CURRENT,
-        "claimRulesMeasured": {"flaggedRules120": "1.2.0", "flaggedRules130": "1.3.0"},   # the versions run_offline applies to every recording (claim_rules_1_2_0, claim_rules_1_3_0)
+        "claimRulesMeasured": CLAIM_RULES_MEASURED,
         "madeUnder": {
-            "promptVersions": prompt_versions,
-            "singlePromptVersions": sorted({r["council_result"]["prompt_version"] for r in recs
-                                            if r["council_result"].get("arm") == "single_call" and r["council_result"].get("prompt_version")}),
+            "promptVersions": prompt_versions,                 # the Council arm only
+            "singlePromptVersions": single_versions,
             # a result with no stamp was made under claim rules 1.0.0 (agents/schemas.py)
             "claimRulesVersions": sorted({r["council_result"].get("claim_rules_version") or "1.0.0" for r in recs}),
         },
@@ -115,7 +135,7 @@ def _placeholders() -> dict:
         "schema": SCHEMA, "id": "placeholder_compliance", "title": "Placeholder compliance: who wrote the text that reached the user",
         "command": "python ml-service/evals/placeholder_compliance.py",
         "source": ["ml-service/evals/recordings", "ml-service/demo_runs", "ml-service/evals/placeholder_compliance.py"],
-        "date": OFFLINE_RUN_DATE, "dateBasis": OFFLINE_DATE_BASIS,
+        "date": OFFLINE_RUN_DATE, "dateBasis": PLACEHOLDER_DATE_BASIS,
         "caveats": [
             "Unit: one agent output. Written: the model's text was used as written. Regenerated: a number outside a placeholder made the system ask again once. Code fallback: the text was removed and code built a sentence.",
             "Numeral redactions and claim-rule redactions count sentences removed.",
@@ -132,11 +152,20 @@ def _ask() -> dict:
     runs = _load(os.path.join(d, "claims_runs.json")) + _load(os.path.join(d, "free_runs.json"))
     dates = sorted({r["recordedAt"][:10] for r in runs if r.get("recordedAt")})
     models = sorted({m for r in runs for m in (r.get("models") or [])})
+    # the versions come from the stamp each stored answer carries, not from the summary's own typed fields; the two must agree
+    stamped = [r.get("result") or {} for r in _load(os.path.join(d, "claims_runs.json"))]
+    prompt_versions = sorted({x["ask_prompt_version"] for x in stamped if x.get("ask_prompt_version")})
+    rules_versions = sorted({x["ask_claim_rules_version"] for x in stamped if x.get("ask_claim_rules_version")})
+    if prompt_versions != [s["askPromptVersion"]]:
+        raise ValueError(f"summary.json says ask prompt {s['askPromptVersion']} but the stored answers carry {prompt_versions}")
+    if rules_versions != [s["askClaimRulesVersion"]]:
+        raise ValueError(f"summary.json says ask claim rules {s['askClaimRulesVersion']} but the stored answers carry {rules_versions}")
 
     def row(key: str, label: str) -> dict:
         x = s[key]
         return {"key": key, "label": label, "questions": x["questions"], "written": x["written"], "degraded": x["degraded"],
-                "schemaInvalid": x["schema_invalid"], "callsMean": x["calls_mean"]}
+                "schemaInvalid": x["schema_invalid"], "callsMean": _num(x.get("calls_mean"))}
+    one_model = "one model" if len(models) == 1 else f"{len(models)} models"
 
     return {
         "schema": SCHEMA, "id": "ask_typed_claims", "title": "Ask: typed claims instead of sentences",
@@ -145,12 +174,13 @@ def _ask() -> dict:
                    "ml-service/evals/ask_claims_runs/free_runs.json", "ml-service/evals/ask_questions.py"],
         "date": dates[-1], "dateBasis": "recordedAt of the last recorded run in the committed run files",
         "caveats": [
-            "One account, one model and one run per question: this shows the mechanism works, not how often.",
+            f"One account and {one_model}, one run per question: this shows the mechanism works, not how often.",
             "Answers used as the model wrote them: for the old path the code changed nothing; for the new path the claims passed every check (the words are code's).",
-            "The new path can be partial: it has no claim for an order count and caps a set at three claims.",
+            "The new path can be partial: it has no claim for an order count and limits the number of claims in a set.",
+            f"The committed answers were made under ask claim rules {', '.join(rules_versions)}; the rules in force now are {V.ASK_CLAIM_RULES_VERSION}.",
         ],
         "liveCallsUsed": s["live_calls_used"], "liveCallCap": s["cap"],
-        "madeUnder": {"askPromptVersion": s["askPromptVersion"], "askClaimRulesVersion": s["askClaimRulesVersion"], "account": s["account"], "models": models},
+        "madeUnder": {"askPromptVersions": prompt_versions, "askClaimRulesVersions": rules_versions, "account": s["account"], "models": models},
         "currentVersions": {"askPrompt": V.ASK_PROMPT_VERSION, "askClaimRules": V.ASK_CLAIM_RULES_VERSION},
         "rows": [row("free", "Old: the model writes placeholder sentences"), row("claims", "New: the model returns typed claims")],
     }

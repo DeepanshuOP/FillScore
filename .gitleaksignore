@@ -35,3 +35,9 @@ ac6110240403a712ae3dad7879bd7037b092280a:backend/src/config/__tests__/hardening.
 
 # Throwaway local-bench values (a perf-... refresh secret and a hex key) in backend/perf/run-bench.sh at dec1b81; they only start a local server against a local mongod. HEAD generates them with openssl rand.
 dec1b81be020fdde62e13e7d1e5399a877057ac5:backend/perf/run-bench.sh:generic-api-key:17
+
+# Test inputs, found 2026-12-05: a made-up connection string in a redaction test (the password is a value generated when the test runs, the host is
+# cluster.example) in f4ab139, and a made-up string with the word "hunter2" and a placeholder host in d390a8b. Neither is a credential. HEAD builds both
+# in pieces, so it no longer matches; these lines cover the two commits.
+f4ab1391d338012728ec35a88863bc1d2bcd00dc:ml-service/tests/test_otel.py:mongodb-uri-credentials:81
+d390a8b93badf2c1e890df4f1053c57fbf5a857f:backend/src/services/orderAggregates/__tests__/rebuildCli.test.ts:mongodb-uri-credentials:29

@@ -1,8 +1,9 @@
 {
   "caveats": [
-    "One account, one model and one run per question: this shows the mechanism works, not how often.",
+    "One account and one model, one run per question: this shows the mechanism works, not how often.",
     "Answers used as the model wrote them: for the old path the code changed nothing; for the new path the claims passed every check (the words are code's).",
-    "The new path can be partial: it has no claim for an order count and caps a set at three claims."
+    "The new path can be partial: it has no claim for an order count and limits the number of claims in a set.",
+    "The committed answers were made under ask claim rules 1.0.0; the rules in force now are 1.1.0."
   ],
   "command": "python ml-service/scripts/compare_ask_paths.py",
   "currentVersions": {
@@ -16,8 +17,12 @@
   "liveCallsUsed": 48,
   "madeUnder": {
     "account": "demo-moderate",
-    "askClaimRulesVersion": "1.0.0",
-    "askPromptVersion": "2.0.0",
+    "askClaimRulesVersions": [
+      "1.0.0"
+    ],
+    "askPromptVersions": [
+      "2.0.0"
+    ],
     "models": [
       "groq/qwen/qwen3.8-27b"
     ]
