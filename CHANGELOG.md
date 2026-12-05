@@ -3,7 +3,7 @@
 All notable changes. FillScore grades past execution quality; entries describe what the product now does, with the commands that show it.
 The product's own dated history is on the site at `/changelog`; the per-milestone record is in `docs/milestones/` and `docs/PROGRESS.md`.
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-05)
 
 ### Developer platform
 - OpenAPI 3.1 description of every route at `GET /api/openapi.json` and an interactive reference at `/docs/api` (Scalar, loaded only on that page).
