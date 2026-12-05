@@ -169,6 +169,11 @@ Generated from the app (`npm run docs:routes`).
 | POST | `/api/check/sample` |
 | POST | `/api/connect/` |
 | GET | `/api/health` |
+| GET | `/api/webhooks/` |
+| POST | `/api/webhooks/` |
+| GET | `/api/webhooks/deliveries` |
+| DELETE | `/api/webhooks/:id` |
+| POST | `/api/webhooks/:id/test` |
 | POST | `/api/jobs/review` |
 | GET | `/api/jobs/:id` |
 | GET | `/api/jobs/:id/events` |
@@ -256,7 +261,7 @@ Pages report their header with `AppPage` (`appshell/shellContext.tsx`) and own t
 the demo; a Vaul Menu sheet on phones) and `SiteFooter` (Product, Docs, Trust, Legal). Old addresses answer 308 from
 `frontend/legacyRedirects.mjs` (imported by `next.config.mjs`, tested). The feature code stays in its folders:
 `app/dashboard/` (`DashboardContent` and the server half `DashboardRoute`/`demoInitial.ts`, Home's `AskHome` and tiles, `CostsView`, `OrdersView`, `RulesView` (Flagged
-orders), `RankingsView` (Comparisons), `ScoreRecord`), `app/trades/` (the Fills ledger), `app/check/`, `app/settings/` (Settings with its left list of six sections,
+orders), `RankingsView` (Comparisons), `ScoreRecord`), `app/trades/` (the Fills ledger), `app/check/`, `app/settings/` (Settings with its left list of seven sections,
 `ConfirmDialog` for destructive actions, `usageView.ts`), `app/onboarding/` (Connect). Primitives in `app/ui/` (ValueState, GradeChip as a small stamp, GradeStamp, Button,
 Panel and Card, EmptyState, Fold, ConfirmDialog, PenMarks and the seeded strokes of `pen.ts`, `hash.ts`, charts in `app/ui/charts/`: AppCharts (Recharts), CompareBars,
 RankPlot, `ticks.ts` for round axis ticks); shadcn/ui components in `components/ui/`. The v4 overview, month tape, home figures, Patterns, whale and markout views were
@@ -275,6 +280,7 @@ iPhone 15 in real WebKit), `e2e-shots/lighthouse5.mjs` (Lighthouse mobile, media
 | `/how-it-works` | The three printed objects (the tape, the receipt, the stamp), the landing's former pinned section |
 | `/demo` | The choice of trader: three cards (name, line, total cost, orders, period, the synthetic line, an Open button) |
 | `/docs`, `/docs/mcp`, `/docs/package` | Docs hub; the MCP client runbook and the metrics package README, rendered from copies in `app/docs/content/` (drift-tested) |
+| `/docs/webhooks` | The webhook guide (C2, 2026-12-05): events, the request, the signature check; the Node and Python verify programs shown are the files in `app/docs/webhooks/examples` (tested against a signature made by Python's `hmac`) |
 | `/signup`, `/login`, `/forgot-password`, `/reset-password`, `/verify-email` | Account flows |
 | `/app` | Home, "Ask FillScore": a demo account plays recorded answers of the Ask agent (labelled, no input); a signed-in account with measured orders asks live (2 budget units a question); without measured orders Ask is disabled. Key figures under it: the total and the small grade stamp |
 | `/app/costs` | Costs: four KPI tiles, where the cost came from, the costliest orders, the cost by order type, the grade card (with the locked v1 grade), against the cost estimate, what it covers |
@@ -284,7 +290,7 @@ iPhone 15 in real WebKit), `e2e-shots/lighthouse5.mjs` (Lighthouse mobile, media
 | `/app/reports` | Signed reports (a demo account gets one line and no stamp; a real account a list with Download and Verify), the record behind the grade, the rule-based (v1) details |
 | `/app/fills` | The fills (filters, CSV export, notes); one page, no Patterns tab |
 | `/app/check` | Check an exchange export; opens signed out and in demo mode, runs for a signed-in account |
-| `/app/settings` | Settings with its own shell and a left list (`?section=`: Account, Exchanges, API keys, Usage, Data and privacy, About); a destructive action is confirmed in a dialog; Usage prints the AI review allowance |
+| `/app/settings` | Settings with its own shell and a left list (`?section=`: Account, Exchanges, API keys, Webhooks, Usage, Data and privacy, About); a destructive action is confirmed in a dialog; Usage prints the AI review allowance |
 | `/app/connect` | Connect Binance, Bybit or OKX with a read-only key, then sync |
 | `/dashboard`, `/trades`, `/analytics`, `/check`, `/settings`, `/onboarding`, `/app/overview`, `/app/rules`, `/app/rankings`, `/app/council`, `/app/evidence` | Permanent 308 redirects, one hop to the final page above, the rest of the query kept (`legacyRedirects.mjs`, no chains, tested) |
 | `/verify` | Check a signed report (evidence pack) in the browser, one drop zone (WebCrypto Ed25519, `@noble/ed25519` fallback); nothing is uploaded |
@@ -377,7 +383,16 @@ renewed every 20 s); a worker that dies leaves it leased and any worker takes it
 counted); a failure retries after 30 s, 60 s, 120 s... (cap 15 minutes) and the last allowed attempt ends the job `dead`;
 an `Idempotency-Key` makes a repeated POST return the first job; one job per account and type runs at a time (a unique
 partial index on the leased slot). Handlers are safe to repeat (the sync upserts; a repeated review reuses the Council's
-content-hash cache). The worker starts in `index.ts` (not in tests; a route also kicks it right after enqueueing). GDPR export
+content-hash cache). The worker starts in `index.ts` (not in tests; a route also kicks it right after enqueueing).
+Webhooks (C2) ride the same queue as `webhook` jobs: `backend/src/webhooks/` (`signature.ts` HMAC-SHA256 over `<t>.<body>`
+in `FillScore-Signature: t=<unix>,v1=<hex>` with a 5-minute tolerance, `urlGuard.ts` SSRF checks, `deliver.ts` transport and
+handler, `service.ts` events, `secrets.ts`), models `WebhookEndpoint` (signing secret AES-256-GCM, bound to account and
+endpoint, shown once) and `WebhookDelivery` (body sent plus an attempt log of time, HTTP status, duration; the receiver's
+answer is never stored), routes `/api/webhooks/*` (login token only), events `sync.completed` (from the sync job's own
+result) and `audit.ready` (a full review's run id). An endpoint must be https, carry no credentials and resolve only to
+public addresses; this is checked when it is saved, at every attempt, and again when the socket connects (`guardedLookup`,
+against DNS rebinding); a redirect is never followed. Settings > Webhooks and `/docs/webhooks` are the UI and the guide.
+GDPR export
 and erasure are `GET /api/account/export` and `DELETE /api/account/`.
 
 - **Scoring v1 is rule-based and partly inaccurate** (1-minute arrival proxy, high–low spread

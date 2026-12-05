@@ -8,6 +8,8 @@ import { acquireSyncLock } from '../services/SyncJobService';
 import { runSyncAndMeasure } from '../services/syncPipeline';
 import { callMlInternal, mlServiceSecret } from '../services/measureTrigger';
 import { Handlers, JobContext, NonRetryable, runOnce, startWorker } from './worker';
+import { webhookHandler } from '../webhooks/deliver';
+import { emitEvent } from '../webhooks/service';
 
 export const REVIEW_TIMEOUT_MS = 10 * 60_000;
 
@@ -30,6 +32,12 @@ export async function syncHandler(ctx: JobContext): Promise<unknown> {
     await runSyncAndMeasure(accountId, syncId);
     const st = await SyncJob.findOne({ accountId, syncId }).lean();
     if (st?.state === 'failed') throw new Error('sync_failed');     // the queue retries with backoff; the name only is stored
+    if (st) {
+        // webhook event (C2): the sync's own outcome, copied from its stored result (deterministic code produced every value)
+        const r = (st.result ?? {}) as Record<string, unknown>;
+        const pick = (k: string) => (typeof r[k] === 'number' || typeof r[k] === 'string' ? { [k]: r[k] } : {});
+        await emitEvent(accountId, 'sync.completed', { syncId, jobId: String(ctx.job._id), state: st.state, ...pick('tradesIngested'), ...pick('tradesScored'), ...pick('fillScore'), ...pick('grade') });
+    }
     return { syncId, state: st?.state ?? 'superseded' };
 }
 
@@ -50,10 +58,12 @@ export async function reviewHandler(ctx: JobContext): Promise<unknown> {
         throw new Error(`ml_http_${res.status}`);
     }
     const out = await res.json() as { runId?: string | null; mode?: string };
-    return { runId: out.runId ?? null, mode: out.mode ?? mode, symbol };
+    const result = { runId: out.runId ?? null, mode: out.mode ?? mode, symbol };
+    await emitEvent(accountId, 'audit.ready', { jobId: String(ctx.job._id), ...result });      // webhook event (C2)
+    return result;
 }
 
-export const handlers: Handlers = { sync: syncHandler, review: reviewHandler };
+export const handlers: Handlers = { sync: syncHandler, review: reviewHandler, webhook: webhookHandler };
 
 export const runOnceWithHandlers = () => runOnce(handlers);
 export const startJobWorker = () => startWorker(handlers);

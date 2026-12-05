@@ -9,6 +9,7 @@ import { AuditHistory } from '../models/AuditHistory';
 import { ExchangeConnection } from '../models/ExchangeConnection';
 import { SyncJob } from '../models/SyncJob';
 import { Job } from '../models/Job';
+import { WebhookDelivery, WebhookEndpoint } from '../models/Webhook';
 import { RefreshToken } from '../models/RefreshToken';
 import { PasswordResetToken } from '../models/PasswordResetToken';
 import { EmailVerificationToken } from '../models/EmailVerificationToken';
@@ -125,6 +126,9 @@ accountRouter.get('/export', accountLimiter, requireAuth, async (req: Request, r
         ]);
         const savedViews = (await SavedView.find({ accountId: id }, { page: 1, name: 1, params: 1, createdAt: 1 }).sort({ createdAt: 1, _id: 1 }).lean());   // ties on the time keep the order they were stored in
         const usageCounts = (await UsageCounter.find({ accountId: id }, { kind: 1, day: 1, count: 1, _id: 0 }).sort({ day: 1, kind: 1 }).lean());
+        // C2 (2026-12-05): webhook endpoints (the URL and events; never the signing secret) and the delivery log (no body, no receiver answer)
+        const webhooks = (await WebhookEndpoint.find({ accountId: id }, { url: 1, events: 1, createdAt: 1, _id: 0 }).sort({ createdAt: 1 }).lean());
+        const webhookDeliveries = (await WebhookDelivery.find({ accountId: id }, { event: 1, state: 1, attempts: 1, createdAt: 1, _id: 0 }).sort({ createdAt: 1 }).lean());
 
         const body = {
             exportedAt: new Date().toISOString(),
@@ -146,6 +150,8 @@ accountRouter.get('/export', accountLimiter, requireAuth, async (req: Request, r
             exceptionReviews,
             savedViews,
             usageCounts,
+            webhooks,
+            webhookDeliveries,
             notes: trades.filter(t => t.note).map(t => ({ tradeId: t.tradeId, note: t.note })),
         };
 
@@ -192,6 +198,8 @@ accountRouter.delete('/', accountLimiter, requireAuth, async (req: Request, res:
         await UsageCounter.deleteMany({ accountId: id });
         await deleteAccountAggregates(id);                   // phase A (2026-12-05): derived order aggregates, their meta and marks
         await Job.deleteMany({ accountId: id });             // phase C (2026-12-05): queued and finished jobs (review results hold a run id only)
+        await WebhookEndpoint.deleteMany({ accountId: id });  // C2: endpoints (with their encrypted secrets) and the delivery log
+        await WebhookDelivery.deleteMany({ accountId: id });
         await User.deleteOne({ _id: oid });
 
         const [trades, audits, history, connections, refreshTokens, resetTokens, verifyTokens, oauthCodes, apiKeys, orders, orderMeasurements, feeSnapshots, scoresV2, exceptionReviews] = results.map(r => r.deletedCount);

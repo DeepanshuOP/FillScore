@@ -10,6 +10,7 @@ import { EXCHANGES, ExchangeId } from '../utils/exchanges';
 import { apiBase } from '../lib/apiBase';
 import { listApiKeys, createApiKey, revokeApiKey, keyStatus, mcpApiUrl, mcpConfigSnippet, KEY_SCOPES, DEFAULT_SCOPES, scopeSummary, type ApiKeyView } from '../lib/apiKeys';
 import { KeyRequests } from './KeyRequests';
+import { Webhooks } from './Webhooks';
 import { Banner } from '../ui/Banner';
 import { Button } from '../ui/Button';
 import { buttonClass } from '../ui/buttonClass';
@@ -38,6 +39,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'account', label: 'Account' },
   { id: 'exchanges', label: 'Exchanges' },
   { id: 'api-keys', label: 'API keys' },
+  { id: 'webhooks', label: 'Webhooks' },
   { id: 'usage', label: 'Usage' },
   { id: 'data', label: 'Data and privacy' },
   { id: 'about', label: 'About' },
@@ -263,6 +265,14 @@ export default function SettingsPage({ versions }: { versions?: { scoring: strin
                 </div>
               </div>
             </div>
+          </Card>
+        )}
+
+        {section === 'webhooks' && (
+          <Card id="settings-webhooks" title="Webhooks"
+            sentence="FillScore posts a signed message to your address when a sync or an AI review finishes."
+            info="A webhook endpoint receives a signed message when one of your syncs or full AI reviews finishes. The message holds ids and counts only, never keys or trade rows. Each request is signed with HMAC-SHA256 and the time it was sent, so a receiver can check it and refuse a replay. A failed delivery is tried again after 30 seconds, 1, 2 and 4 minutes, so a receiver can see one event twice; the event id in the body identifies it. FillScore calls https addresses on the public internet only.">
+            <Webhooks auth={auth} />
           </Card>
         )}
 

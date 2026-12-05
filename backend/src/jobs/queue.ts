@@ -48,7 +48,7 @@ export async function activeJob(accountId: string, type: JobType): Promise<JobLe
 }
 
 export async function appendEvent(id: Id, type: string, data?: unknown, now = new Date()): Promise<void> {
-    const j = await Job.findByIdAndUpdate(id, { $inc: { eventSeq: 1 } }, { new: true, projection: { eventSeq: 1 } }).lean();
+    const j = await Job.findByIdAndUpdate(id, { $inc: { eventSeq: 1 } }, { returnDocument: 'after', projection: { eventSeq: 1 } }).lean();
     if (!j) return;
     await Job.updateOne({ _id: id }, { $push: { events: { $each: [{ seq: j.eventSeq, type, data: data ?? null, at: now }], $slice: -EVENTS_KEPT } }, $set: { updatedAt: now } });
 }
@@ -71,7 +71,7 @@ export async function claim(owner: string, opts: ClaimOptions, now = new Date())
         if (candidate.state === 'leased' && candidate.attempts >= candidate.maxAttempts) {
             const dead = await Job.findOneAndUpdate(
                 { _id: candidate._id, state: 'leased', leaseExpiresAt: { $lt: now } },
-                { $set: { state: 'dead', slot: null, leaseOwner: null, leaseExpiresAt: null, lastError: 'lease_expired_after_max_attempts', updatedAt: now } }, { new: true });
+                { $set: { state: 'dead', slot: null, leaseOwner: null, leaseExpiresAt: null, lastError: 'lease_expired_after_max_attempts', updatedAt: now } }, { returnDocument: 'after' });
             if (dead) await appendEvent(candidate._id, 'dead', { reason: 'lease_expired_after_max_attempts' }, now);
             continue;
         }
@@ -80,8 +80,8 @@ export async function claim(owner: string, opts: ClaimOptions, now = new Date())
                 const won = await Job.findOneAndUpdate(
                     { _id: candidate._id, $or: [{ state: 'queued', runAt: { $lte: now } }, { state: 'leased', leaseExpiresAt: { $lt: now } }] },
                     { $set: { state: 'leased', slot, leaseOwner: owner, leaseExpiresAt: new Date(now.getTime() + opts.leaseMs), updatedAt: now }, $inc: { attempts: 1 } },
-                    { new: true });
-                if (!won) break;                  // someone else took this very job: look at the next candidate
+                    { returnDocument: 'after' });
+                if (!won) break;                 // someone else took this very job: look at the next candidate
                 await appendEvent(won._id, 'leased', { attempt: won.attempts, owner }, now);
                 return won.toObject() as JobLean;
             } catch (e: any) {
@@ -116,7 +116,7 @@ export async function fail(id: Id, owner: string, error: string, opts: { maxAtte
     const set = dead
         ? { state: 'dead', slot: null, leaseOwner: null, leaseExpiresAt: null, lastError: error, updatedAt: now }
         : { state: 'queued', slot: null, leaseOwner: null, leaseExpiresAt: null, lastError: error, runAt: new Date(now.getTime() + backoffMs(cur.attempts)), updatedAt: now };
-    const out = await Job.findOneAndUpdate({ _id: id, state: 'leased', leaseOwner: owner }, { $set: set }, { new: true });
+    const out = await Job.findOneAndUpdate({ _id: id, state: 'leased', leaseOwner: owner }, { $set: set }, { returnDocument: 'after' });
     if (!out) return null;
     await appendEvent(id, dead ? 'dead' : 'retry', { error, attempt: cur.attempts, ...(dead ? {} : { runAt: set.runAt }) }, now);
     return out.toObject() as JobLean;

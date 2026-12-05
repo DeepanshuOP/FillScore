@@ -18,12 +18,12 @@ test('Reports for a demo account is one line, with no NOT ISSUED stamp, and the 
 // (The list for a signed-in account with synced orders is asserted in app/components/EvidencePanel.test.tsx: a fresh e2e account has no
 // trades, so its Reports page shows "No trades yet" instead.)
 
-test('Settings has the left list of six sections and a destructive action is confirmed in a dialog that can be cancelled', async ({ page }) => {
+test('Settings has the left list of seven sections and a destructive action is confirmed in a dialog that can be cancelled', async ({ page }) => {   // 2026-12-05: Webhooks added
   await signUpFresh(page)
   await page.goto('/app/settings')
   const nav = page.getByRole('navigation', { name: 'Settings sections' })
   await expect(nav).toBeVisible({ timeout: 30_000 })
-  for (const label of ['Account', 'Exchanges', 'API keys', 'Usage', 'Data and privacy', 'About']) await expect(nav.getByRole('link', { name: label })).toBeVisible()
+  for (const label of ['Account', 'Exchanges', 'API keys', 'Webhooks', 'Usage', 'Data and privacy', 'About']) await expect(nav.getByRole('link', { name: label })).toBeVisible()
   await expect(nav.getByRole('link', { name: 'Account' })).toHaveAttribute('aria-current', 'page')
 
   await nav.getByRole('link', { name: 'Data and privacy' }).click()
