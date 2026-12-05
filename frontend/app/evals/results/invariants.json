@@ -20,10 +20,18 @@
   "dateBasis": "docs/EVALUATION.md records that the offline evaluation was run on this date; the recordings carry no timestamp",
   "id": "invariants",
   "madeUnder": {
+    "claimRulesVersions": [
+      "1.0.0",
+      "1.1.0"
+    ],
     "promptVersions": [
       "1.2.0",
       "1.5.0",
       "1.7.0"
+    ],
+    "singlePromptVersions": [
+      "1.2.0",
+      "1.5.0"
     ]
   },
   "recordingsAtCurrentPromptVersion": 0,

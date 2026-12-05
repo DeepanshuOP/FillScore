@@ -89,7 +89,13 @@ def _invariants() -> dict:
         "rows": [arms["council"], arms["single"]],
         "currentVersions": CURRENT,
         "claimRulesMeasured": {"flaggedRules120": "1.2.0", "flaggedRules130": "1.3.0"},   # the versions run_offline applies to every recording (claim_rules_1_2_0, claim_rules_1_3_0)
-        "madeUnder": {"promptVersions": prompt_versions},
+        "madeUnder": {
+            "promptVersions": prompt_versions,
+            "singlePromptVersions": sorted({r["council_result"]["prompt_version"] for r in recs
+                                            if r["council_result"].get("arm") == "single_call" and r["council_result"].get("prompt_version")}),
+            # a result with no stamp was made under claim rules 1.0.0 (agents/schemas.py)
+            "claimRulesVersions": sorted({r["council_result"].get("claim_rules_version") or "1.0.0" for r in recs}),
+        },
         "recordingsTotal": len(recs),
         "recordingsAtCurrentPromptVersion": sum(1 for r in recs if r["council_result"].get("prompt_version") == V.PROMPT_VERSION),
     }

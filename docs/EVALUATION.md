@@ -3,6 +3,13 @@
 Moved from the README on 2026-12-04 (order 2026-12-03, D1) without changes to its figures. The README's "Engineering highlights" quote the
 numbers in it with their sources; this page is the full record, with its caveats.
 
+**Public page (2026-12-05, order D1/D2).** The tables below are also published at `/evals`, rendered from `ml-service/evals/results/*.json`, which
+`python -m evals.export_results` computes from the stored recordings with the same code as the commands named here (CI runs it with `--check`).
+The page types no number: a test scans its text against those files. `python -m evals.check_versions` (CI) fails when a prompt or claim-rules
+version in `ml-service/config/versions.py` changes without a committed result made under it (`ml-service/evals/results/VERSIONS.json`). The
+versions in force on 2026-12-05 that no recording was made under (prompt 1.8.0, claim rules 1.4.0, ask claim rules 1.1.0) are excused as they
+stand, never for a bump.
+
 What the offline evaluation of the Agent Council found, and what it did not. `python ml-service/evals/run_offline.py` judges every stored recording against six invariants; `python ml-service/evals/ablation.py --check` confirms that the committed tables (`ml-service/evals/ablation_results_v3.md`) equal what the recordings produce (exit 0, no output). Both were run on 2026-11-22.
 
 | Arm | Runs | Invariants per run | Gated violations | `evidence_cited` misses (measured) | Flagged by claim rules 1.2.0 | Flagged by claim rules 1.3.0 |
