@@ -360,7 +360,12 @@ Canonical v1 demo scores (the frozen, published audits): `demo-disciplined` 95.8
 
 Deployed: Render Frankfurt (backend and ml-service) and Vercel (frontend); see `docs/DEPLOY.md`.
 Binance reachability from the host is checked by `scripts/smoke_prod.sh`. Error tracking (Sentry on
-all three tiers) and Council tracing (Langfuse) are in place; see `docs/OBSERVABILITY.md`. GDPR export
+all three tiers) and Council tracing (Langfuse) are in place; see `docs/OBSERVABILITY.md`. OpenTelemetry
+tracing (order of 2026-12-05) is in all three tiers and **off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set**:
+W3C `traceparent` continues frontend server -> backend -> ml-service -> model and database calls,
+`x-request-id` goes backend -> ml-service, and every exported span passes a redacting exporter
+(`backend/src/observability/{tracing,otelRedact,requestContext}.ts`, `frontend/instrumentation.ts` +
+`frontend/lib/{serverTracing,otelRedact}.ts`, `ml-service/observability/{otel,request_log}.py`). GDPR export
 and erasure are `GET /api/account/export` and `DELETE /api/account/`.
 
 - **Scoring v1 is rule-based and partly inaccurate** (1-minute arrival proxy, high–low spread

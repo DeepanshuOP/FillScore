@@ -54,6 +54,23 @@ describe('initSentry', () => {
         const opts = init.mock.calls[0][0];
         expect(opts.sendDefaultPii).toBe(false);
         expect(opts.beforeSend).toBe(beforeSend);
+        expect(opts.tracesSampleRate).toBe(0);                      // unchanged while tracing is off
+        expect(opts.enableOpenTelemetrySetup).toBeUndefined();
+    });
+
+    it('with our own OpenTelemetry provider on, Sentry sets none up and leaves the sample rate unset (v11 custom-setup docs)', async () => {
+        const init = vi.fn();
+        const integration = { name: 'OpenTelemetry' };
+        vi.doMock('@sentry/node', () => ({ init, withScope: vi.fn(), captureException: vi.fn(), openTelemetryIntegration: () => integration }));
+        const { initSentry } = await import('../sentry');
+        expect(initSentry({ SENTRY_DSN: 'https://k@o0.ingest.sentry.io/1' }, true)).toBe(true);
+        const opts = init.mock.calls[0][0];
+        expect(opts.enableOpenTelemetrySetup).toBe(false);
+        expect(opts.integrations).toEqual([integration]);
+        expect(opts.tracesSampleRate).toBeUndefined();
+        expect(opts.sendDefaultPii).toBe(false);                    // the PII and scrub settings are the same either way
+        // (the scrubber is a fresh module instance after vi.resetModules, so compare what it does, not its identity)
+        expect(opts.beforeSend({ user: { id: 'u' }, request: { data: 'x' } })).toEqual({ request: {} });
     });
 });
 

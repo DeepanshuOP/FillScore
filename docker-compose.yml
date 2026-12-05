@@ -42,3 +42,16 @@ services:
       timeout: 5s
       retries: 3
       start_period: 5s
+
+  # Tracing UI (order of 2026-12-05, phase B). Not started by `docker compose up`: only with `--profile tracing`
+  #   docker compose --profile tracing up jaeger
+  # then point a tier at it, e.g. OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 (OTLP over HTTP), and open http://localhost:16686.
+  # The image is pinned (Jaeger 2.23.0, the version the getting-started page showed on 2026-12-05). In-memory storage: nothing is kept
+  # when the container stops. See docs/OBSERVABILITY.md.
+  jaeger:
+    profiles: ["tracing"]
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    ports:
+      - "16686:16686"   # UI
+      - "4318:4318"     # OTLP over HTTP
+    restart: "no"

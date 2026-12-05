@@ -126,6 +126,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     print(f"[tracing] langfuse export: {'on' if tracing.init_tracing() else 'off'}")
     yield
     tracing.shutdown_tracing()
+    from observability import otel
+    otel.shutdown_otel()
     global _mongo_client
     if _mongo_client is not None:
         _mongo_client.close()
@@ -145,9 +147,15 @@ app = FastAPI(
 _allowed_origins_raw = os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
 _allowed_origins = [o.strip() for o in _allowed_origins_raw.split(",") if o.strip()]
 
-from observability.request_log import install_request_log
+from observability.request_log import install_error_handlers, install_request_log
 
+install_error_handlers(app)   # every error body carries requestId (order of 2026-12-05); the 422 rule below is kept inside it
 install_request_log(app)
+
+from observability.otel import init_otel
+
+# OpenTelemetry tracing (FastAPI, httpx, pymongo): a no-op unless OTEL_EXPORTER_OTLP_ENDPOINT is set. Before the first Mongo client is made.
+init_otel(app)
 
 app.add_middleware(
     CORSMiddleware,
@@ -166,10 +174,8 @@ app.add_middleware(BodyLimitMiddleware, path="/ml/csv/check", limit=400_000)
 from fastapi.exceptions import RequestValidationError
 
 
-@app.exception_handler(RequestValidationError)
-async def _validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
-    """A 422 names the field and the rule, never the value: the default body echoes the whole input (a CSV file would come back in full)."""
-    return JSONResponse(status_code=422, content={"detail": [{"loc": list(e.get("loc", ())), "msg": e.get("msg", ""), "type": e.get("type", "")} for e in exc.errors()]})
+# The 422 handler (the field and the rule, never the value: the default body echoes the whole input, a CSV file would come back in full)
+# lives in observability/request_log.py `install_error_handlers`, with the requestId added.
 
 
 # ---------------------------------------------------------------------------

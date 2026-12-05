@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import * as Sentry from '@sentry/node';
+import { outboundRequestHeaders } from '../observability/requestContext';
 
 /**
  * After a sync, ask the ml-service to measure the account's pending fills and orders (measurement v2, M1 Part B).
@@ -68,7 +69,7 @@ export async function callMlInternal(path: string, accountId: string, opts: { ba
     if (!opts.baseUrl || !opts.secret) throw new Error('ml_not_configured');
     return (opts.fetchImpl ?? fetch)(`${opts.baseUrl.replace(/\/+$/, '')}${path}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mintMeasureToken(accountId, opts.secret)}` },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mintMeasureToken(accountId, opts.secret)}`, ...outboundRequestHeaders() },
         body: JSON.stringify({ accountId }),
     });
 }
@@ -115,7 +116,7 @@ export async function requestMeasurement(accountId: string, opts: MeasureOptions
                 calls++;
                 const res = await doFetch(url, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mintMeasureToken(accountId, secret)}` },
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mintMeasureToken(accountId, secret)}`, ...outboundRequestHeaders() },
                     body: JSON.stringify({ accountId }),
                 });
                 if (!res.ok) throw new Error(`ml_http_${res.status}`);

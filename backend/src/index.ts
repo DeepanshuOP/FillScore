@@ -1,5 +1,6 @@
+import { tracingHandle } from './observability/tracingEntry'; // FIRST: patches http/express/mongodb before they load; a no-op without an OTLP endpoint
 import { initSentry } from './observability/sentry';
-initSentry(); // no-op unless SENTRY_DSN is set
+initSentry(process.env, tracingHandle !== null); // no-op unless SENTRY_DSN is set
 
 import { loadEnv, env } from './config/env';
 import { connectDatabase } from './config/database';

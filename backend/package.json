@@ -21,6 +21,15 @@
     "aggregates:rebuild": "ts-node src/scripts/rebuildAggregates.ts"
   },
   "dependencies": {
+    "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
+    "@opentelemetry/instrumentation-express": "^0.74.1",
+    "@opentelemetry/instrumentation-http": "^0.302.0",
+    "@opentelemetry/instrumentation-mongodb": "^0.79.1",
+    "@opentelemetry/instrumentation-undici": "^0.36.1",
+    "@opentelemetry/resources": "^3.1.2",
+    "@opentelemetry/sdk-node": "^0.302.0",
+    "@opentelemetry/sdk-trace": "^3.1.2",
+    "@opentelemetry/semantic-conventions": "^1.45.0",
     "@sentry/node": "^11.23.0",
     "@types/cookie-parser": "^1.4.10",
     "adm-zip": "^0.6.1",

@@ -171,6 +171,12 @@ def finish_run(outcome: str = "ok") -> None:
 def emit_attempt(*, role: str, provider: str, model: str, attempt: int, latency_ms: float,
                  prompt_tokens: int, completion_tokens: int, outcome: str, paced_wait_s: float = 0.0,
                  system: str | None = None, user: str | None = None, output: str | None = None) -> None:
+    try:   # the generic OTLP trace (observability/otel.py, off unless an endpoint is set): metadata only, a child of the request span
+        from observability import otel
+        otel.emit_llm_attempt(role=role, provider=provider, model=model, attempt=attempt, latency_ms=latency_ms,
+                              prompt_tokens=prompt_tokens, completion_tokens=completion_tokens, outcome=outcome, paced_wait_s=paced_wait_s)
+    except Exception:
+        pass
     run = _run.get()
     tracer = _get_tracer()
     if run is None or tracer is None:

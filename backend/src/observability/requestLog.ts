@@ -1,5 +1,9 @@
 import crypto from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
+import { installRequestIdLogging, requestStore } from './requestContext';
+
+// Every console line written while a request is handled carries its id (order of 2026-12-05, phase B). Idempotent; wraps the console once.
+installRequestIdLogging();
 
 // A stable, non-reversible tag for an account id; never the email or the raw id.
 export function hashAccountId(id: string | undefined | null): string | undefined {
@@ -23,5 +27,5 @@ export function requestLog(req: Request, res: Response, next: NextFunction): voi
             account: hashAccountId((req as Request & { accountId?: string }).accountId),
         }));
     });
-    next();
+    requestStore.run({ requestId }, next);   // handlers, and everything they await, see this id (AsyncLocalStorage)
 }
