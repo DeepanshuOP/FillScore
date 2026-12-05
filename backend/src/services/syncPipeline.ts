@@ -12,6 +12,9 @@ import { INGEST_DAYS_BACK } from '../config/ingestion';
 import { mlServiceSecret, requestMeasurement, requestScore } from './measureTrigger';
 import { flushPending } from './orderAggregates/pending';
 import { refreshAccount } from './orderAggregates/store';
+import { enqueue } from '../jobs/queue';
+import { kickWorker } from '../jobs/kick';
+import { Job } from '../models/Job';
 
 /** The slow part of a sync, run in-process after the lock is taken. */
 export async function performSync(accountId: string, ctl: JobControl): Promise<JobOutcome> {
@@ -46,13 +49,11 @@ export async function performSync(accountId: string, ctl: JobControl): Promise<J
 }
 
 /**
- * Take the account's sync lock and run the sync in the background. Returns null when a sync with a live lease is already running.
- * Never rejects after the lock is taken; the result is read from the sync status.
+ * One sync run for a lock this process (a job worker) holds: the sync itself, then measurement, scoring v2 and the aggregate refresh.
+ * Never rejects; the sync's own outcome is in the SyncJob (status route). Safe to run again for the same syncId (everything upserts).
  */
-export async function startBackgroundSync(accountId: string, lookbackDays: number | undefined): Promise<{ syncId: string } | null> {
-    const lock = await acquireSyncLock(accountId, lookbackDays);
-    if (!lock) return null;
-    runSyncJob(accountId, lock.syncId, ctl => performSync(accountId, ctl))
+export async function runSyncAndMeasure(accountId: string, syncId: string): Promise<void> {
+    await runSyncJob(accountId, syncId, ctl => performSync(accountId, ctl))
         // M1: measure the new fills (measurement v2). Never rejects; pending trades are retried by the next sync.
         .then(() => requestMeasurement(accountId, { baseUrl: process.env.ML_SERVICE_URL, secret: mlServiceSecret() }))
         .then(async r => {
@@ -63,5 +64,21 @@ export async function startBackgroundSync(accountId: string, lookbackDays: numbe
         // Order aggregates (phase A, 2026-12-05): fold the sync's and the measurement job's marks into the stored buckets. Never rejects.
         .then(async () => { await flushPending(accountId); await refreshAccount(accountId); })
         .catch(e => console.error('[SyncJob] unexpected:', e?.name));
-    return { syncId: lock.syncId };
+}
+
+/**
+ * Take the account's sync lock and queue the sync as a job (jobs/queue.ts, at-least-once, retried with backoff, recovered after a crash).
+ * Returns null when a sync with a live lease is already running. A repeated `idempotencyKey` returns the first job and takes no lock.
+ * Never rejects after the job is queued; the outcome is read from the sync status or the job.
+ */
+export async function startBackgroundSync(accountId: string, lookbackDays: number | undefined, opts: { idempotencyKey?: string } = {}): Promise<{ syncId: string; jobId: string; replay?: boolean } | null> {
+    if (opts.idempotencyKey) {
+        const prior = await Job.findOne({ accountId, type: 'sync', idempotencyKey: opts.idempotencyKey }).lean();
+        if (prior) return { syncId: (prior.payload as { syncId: string }).syncId, jobId: String(prior._id), replay: true };
+    }
+    const lock = await acquireSyncLock(accountId, lookbackDays);
+    if (!lock) return null;
+    const { job, created } = await enqueue({ accountId, type: 'sync', idempotencyKey: opts.idempotencyKey ?? `sync:${lock.syncId}`, payload: { syncId: lock.syncId, lookbackDays: lookbackDays ?? null } });
+    if (created) kickWorker();
+    return { syncId: (job.payload as { syncId: string }).syncId, jobId: String(job._id), ...(created ? {} : { replay: true }) };
 }

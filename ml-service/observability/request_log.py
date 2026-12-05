@@ -104,6 +104,9 @@ def install_error_handlers(app) -> None:
         rid = _request_id_of(request)
         headers = dict(getattr(exc, "headers", None) or {})
         headers["x-request-id"] = rid
+        if exc.status_code in (204, 304):                       # these statuses carry no body
+            from fastapi.responses import Response
+            return Response(status_code=exc.status_code, headers=headers)
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail, "requestId": rid}, headers=headers)
 
     @app.exception_handler(RequestValidationError)

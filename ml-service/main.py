@@ -292,6 +292,35 @@ async def internal_verify_v2(body: MeasureRequest, request: Request) -> dict:
     return out
 
 
+class ReviewRequest(MeasureRequest):
+    symbol: str
+    mode: Literal["quick", "deep"] = "deep"
+
+
+@app.post("/internal/review")
+async def internal_review(body: ReviewRequest, request: Request) -> dict:
+    """The background full AI review (backend job queue, order of 2026-12-05 C1). Service token only; a demo account is refused; the
+    account is the token's. Runs the same council_flow as the interactive endpoints and returns only the run id (the result is read from
+    the stored run). A job that runs twice reuses council_flow's content-hash cache, so a finished first attempt is not charged again."""
+    account_id = _service_account(body, request)
+    if not council_enabled():
+        raise HTTPException(status_code=503, detail={"code": "COUNCIL_DISABLED", "message": "The AI review is switched off."})
+    from agents.council_service import council_flow
+    try:
+        result = await council_flow(account_id, body.symbol, mode=body.mode)
+    except Exception as e:
+        code = classify_exception(e)
+        print(f"[review] failed code={code} type={type(e).__name__}")
+        headers = {"Retry-After": str(e.retry_after_s)} if getattr(e, "retry_after_s", None) else None
+        quick_available = getattr(e, "quick_available", None)
+        detail = {"code": code, "message": refusal_message(code, quick_available)}
+        if quick_available is not None:
+            detail["quick_available"] = quick_available
+        raise HTTPException(status_code=_HTTP_STATUS_FOR_CODE.get(code, 500), detail=detail, headers=headers)
+    run_id = result.get("run_id") if isinstance(result, dict) else getattr(result, "run_id", None)
+    return {"runId": run_id, "mode": body.mode}
+
+
 @app.post("/internal/delete-account-data")
 async def internal_delete_account_data(body: MeasureRequest, request: Request) -> dict:
     """Delete the account's Council runs and traces (keyed by `accountId`) when the backend deletes the account (GDPR erasure; security

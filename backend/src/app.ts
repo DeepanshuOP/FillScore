@@ -13,6 +13,7 @@ import { analyticsRouter } from './routes/analytics';
 import { attributionRouter } from './routes/attribution';
 import { authRouter } from './routes/auth';
 import { onboardingRouter } from './routes/onboarding';
+import { jobsRouter } from './routes/jobs';
 import { preflightRouter } from './routes/preflight';
 import { healthRouter } from './routes/health';
 import { accountRouter } from './routes/account';
@@ -58,6 +59,7 @@ export function createApp(): Application {
     app.use('/api/attribution', attributionRouter);
     app.use('/api/auth', authRouter);
     app.use('/api/onboarding', onboardingRouter);
+    app.use('/api/jobs', jobsRouter);                              // C1 (2026-12-05): queue a review, read a job, follow its events (SSE)
     app.use('/api/account', accountRouter);
     app.use('/api/keys', apiKeysRouter);                           // item 15: personal API keys for the MCP server
     app.use('/api/views', viewsRouter);                            // server features 2: saved views of Orders and Fills, owner-scoped

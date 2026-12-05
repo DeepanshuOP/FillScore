@@ -16,7 +16,7 @@ export const onboardingRouter = Router();
  * Writes for an account need the account to still exist: an access token issued before the
  * account was deleted stays valid for up to 15 minutes and must not recreate keys or trades (F-13).
  */
-async function accountExists(req: Request, res: Response, next: () => void) {
+export async function accountExists(req: Request, res: Response, next: () => void) {
     const id = req.userId;
     if (!id || !mongoose.isValidObjectId(id) || !(await User.exists({ _id: id }))) {
         res.status(401).json({ error: 'account_not_found' });
@@ -128,9 +128,12 @@ onboardingRouter.post('/sync', requireAuth, accountExists, async (req: Request, 
 
         const lookbackDays = (await getSyncStatus(accountId)).lookbackDays;
         // The same lock and steps as the scheduled re-sync (services/syncPipeline.ts).
-        const started = await startBackgroundSync(accountId, lookbackDays);
+        // Queued as a job (jobs/queue.ts). An Idempotency-Key header makes a repeated POST return the first job instead of a second sync.
+        const key = req.header('Idempotency-Key');
+        if (key !== undefined && !/^[A-Za-z0-9_.:-]{8,128}$/.test(key)) return res.status(400).json({ error: 'invalid_idempotency_key' });
+        const started = await startBackgroundSync(accountId, lookbackDays, key ? { idempotencyKey: key } : {});
         if (!started) return res.status(409).json({ error: 'sync_in_progress', status: await getSyncStatus(accountId) });
-        return res.status(202).json({ syncId: started.syncId });
+        return res.status(202).json({ syncId: started.syncId, jobId: started.jobId, ...(started.replay ? { replay: true } : {}) });
     } catch (error: any) {
         console.error('Error starting sync in onboarding:', error);
         return res.status(500).json({ error: 'Internal server error while syncing' });

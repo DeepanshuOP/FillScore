@@ -141,6 +141,33 @@ def test_continues_the_callers_trace_forwards_traceparent_and_exports_nothing_se
     assert "dl=" not in dump
 
 
+def test_error_text_never_leaves_only_the_exception_type_does():
+    """Phase B review (2026-12-05): the scrubber only knows secret SHAPES, and an error message can hold any value (a duplicate-key error
+    holds the key's value). An unhandled error's exception event keeps `exception.type`; message, stack trace and the status description are
+    not exported. db parameter attributes (`db.query.parameter.<key>`) are dropped by prefix."""
+    mem = Memory()
+    app = FastAPI()
+    t = token()
+
+    @app.get("/boom")
+    def boom():
+        raise ValueError(f"note: my api secret is {t} for acct")
+
+    assert otel.init_otel(app, env={"OTEL_EXPORTER_OTLP_ENDPOINT": "http://127.0.0.1:1"}, exporter=mem) is True
+    TestClient(app, raise_server_exceptions=False).get("/boom")
+    otel.force_flush()
+    spans = [s for s in mem.spans if "/boom" in s.name]
+    assert spans, "the request span was exported"
+    events = [e for s in spans for e in s.events if e.name == "exception"]
+    assert events and all(e.attributes.get("exception.type") == "ValueError" for e in events)
+    assert all("exception.message" not in e.attributes and "exception.stacktrace" not in e.attributes for e in events)
+    assert all((s.status.description or "") == "" for s in spans)
+    dump = json.dumps([{"n": s.name, "a": {k: str(v) for k, v in (s.attributes or {}).items()}, "e": [str(e.attributes) for e in s.events],
+                        "s": str(s.status.description)} for s in mem.spans])
+    assert t not in dump
+    assert redact_attributes({"db.query.parameter.user": t, "db.operation.parameter.x": t, "db.system": "mongodb"}) == {"db.system": "mongodb"}
+
+
 def test_an_llm_attempt_becomes_a_child_span_with_metadata_only():
     """emit_attempt (the Council router) adds a span to the OTLP trace under the active request span: model, provider, tokens, latency,
     outcome; never the prompt or the response."""

@@ -96,6 +96,26 @@ def test_error_bodies_carry_the_request_id_and_no_error_text():
     assert "secret-ish" not in r.text
 
 
+def test_a_204_or_304_keeps_an_empty_body(monkeypatch):
+    """Phase B review: a status that must have no body (204, 304) is not given a JSON one (it would be a Content-Length error)."""
+    app = FastAPI()
+    install_error_handlers(app)
+    install_request_log(app)
+
+    @app.get("/gone")
+    def gone():
+        raise HTTPException(status_code=304, headers={"x-extra": "1"})
+
+    @app.get("/none")
+    def none():
+        raise HTTPException(status_code=204)
+
+    client = TestClient(app, raise_server_exceptions=False)
+    for path, code in (("/gone", 304), ("/none", 204)):
+        r = client.get(path, headers={"x-request-id": ID})
+        assert r.status_code == code and r.content == b"" and r.headers["x-request-id"] == ID
+
+
 def test_the_real_app_answers_errors_with_the_id():
     import main
     client = TestClient(main.app, raise_server_exceptions=False)

@@ -61,8 +61,25 @@ describe('redactSpan and RedactingExporter', () => {
     expect(JSON.stringify({ n: red.name, a: red.attributes, e: red.events })).not.toContain(t)
     expect(red.name).toBe('GET https://h.example/x')
     expect(red.attributes).toEqual({ 'url.full': 'https://h.example/x', 'http.method': 'GET' })
-    expect(red.events[0].attributes).toEqual({ 'exception.message': 'failed [Filtered]' })
+    expect(red.events[0].attributes).toEqual({}) // phase B review: was { 'exception.message': 'failed [Filtered]' }; the message is now dropped outright (next test)
     expect(JSON.stringify(span)).toContain(t)
+  })
+  // Phase B review (2026-12-05): the scrubber only knows secret SHAPES; error text can carry any value, so exception text, the status
+  // message and db parameter values are never exported.
+  it('exports an exception event with its type only, an empty status message, redacted links, and no db parameter', () => {
+    const t = secret()
+    const span = {
+      name: 'GET /x', attributes: {},
+      events: [{ name: 'exception', attributes: { 'exception.type': 'TypeError', 'exception.message': `my pw is ${t}`, 'exception.stacktrace': `Error: my pw is ${t}\n  at f`, 'exception.escaped': true } }],
+      status: { code: 2, message: `my pw is ${t}` },
+      links: [{ context: {}, attributes: { 'app.api_key': t, 'url.full': `https://h.example/l?token=${t}` } }],
+    }
+    const red = redactSpan(span)
+    expect(red.events[0].attributes).toEqual({ 'exception.type': 'TypeError', 'exception.escaped': true })
+    expect(red.status).toEqual({ code: 2, message: '' })
+    expect(red.links![0].attributes).toEqual({ 'app.api_key': '[Filtered]', 'url.full': 'https://h.example/l' })
+    expect(JSON.stringify({ e: red.events, s: red.status, l: red.links })).not.toContain(t)
+    expect(redactAttributes({ 'db.query.parameter.user': t, 'db.operation.parameter.x': t, 'db.system': 'mongodb' })).toEqual({ 'db.system': 'mongodb' })
   })
   it('the exporter hands only redacted spans to the inner exporter', async () => {
     const t = secret()

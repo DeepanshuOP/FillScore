@@ -21,7 +21,9 @@ import time
 from observability.scrub import SENSITIVE_KEY, scrub_value
 
 _HEADER_KEY = re.compile(r"(^|\.)(request|response)\.headers?(\.|$)|^http\.(request|response)\.header\.", re.I)
-_DROPPED_KEYS = {"url.query", "http.query", "db.query.text", "db.statement", "db.query.parameter"}
+_DROPPED_KEYS = {"url.query", "http.query", "db.query.text", "db.statement", "exception.message", "exception.stacktrace"}
+# db.query.parameter.<key> and db.operation.parameter.<key>: the convention names each parameter, and its value is data
+_DROPPED_PREFIX = re.compile(r"^db\.(query|operation)\.parameter")
 _URL_KEYS = {"url.full", "url.original", "http.url", "http.target", "http.request.target"}
 _CREDS = re.compile(r"^([a-z][a-z0-9+.-]*://)[^/@\s]*@", re.I)
 
@@ -51,7 +53,7 @@ def redact_url(value: str) -> str:
 def redact_attributes(attrs) -> dict:
     out: dict = {}
     for k, v in (attrs or {}).items():
-        if _HEADER_KEY.search(k) or k in _DROPPED_KEYS:
+        if _HEADER_KEY.search(k) or k in _DROPPED_KEYS or _DROPPED_PREFIX.search(k):
             continue
         if k in _URL_KEYS and isinstance(v, str):
             out[k] = redact_url(v)
@@ -65,12 +67,16 @@ def redact_attributes(attrs) -> dict:
 
 
 def _redact_span(span):
+    """A redacted copy: name, attributes, event attributes, link attributes and status. Error text is never exported (exception.message,
+    exception.stacktrace, the status description): it can hold any value and the scrubber only knows secret shapes. exception.type stays."""
+    from opentelemetry.trace import Link, Status
     from opentelemetry.sdk.trace import Event, ReadableSpan
+    status = Status(span.status.status_code) if span.status is not None else None
     return ReadableSpan(
         name=str(scrub_value(redact_url(span.name))), context=span.context, parent=span.parent, resource=span.resource,
         attributes=redact_attributes(span.attributes), events=[Event(e.name, redact_attributes(e.attributes), e.timestamp) for e in span.events],
-        links=span.links, kind=span.kind, status=span.status, start_time=span.start_time, end_time=span.end_time,
-        instrumentation_scope=span.instrumentation_scope)
+        links=[Link(l.context, redact_attributes(l.attributes)) for l in (span.links or ())], kind=span.kind, status=status,
+        start_time=span.start_time, end_time=span.end_time, instrumentation_scope=span.instrumentation_scope)
 
 
 class RedactingExporter:

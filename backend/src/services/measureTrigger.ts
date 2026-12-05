@@ -65,12 +65,13 @@ export type MeasureResult =
 
 /** One POST to an ml-service /internal/* route for `accountId`, with a fresh measure token. Throws when not
  *  configured (`ml_not_configured`) or unreachable; returns the Response otherwise. */
-export async function callMlInternal(path: string, accountId: string, opts: { baseUrl?: string; secret?: string; fetchImpl?: typeof fetch }): Promise<Response> {
+export async function callMlInternal(path: string, accountId: string, opts: { baseUrl?: string; secret?: string; fetchImpl?: typeof fetch; extraBody?: Record<string, unknown>; signal?: AbortSignal }): Promise<Response> {
     if (!opts.baseUrl || !opts.secret) throw new Error('ml_not_configured');
     return (opts.fetchImpl ?? fetch)(`${opts.baseUrl.replace(/\/+$/, '')}${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mintMeasureToken(accountId, opts.secret)}`, ...outboundRequestHeaders() },
-        body: JSON.stringify({ accountId }),
+        body: JSON.stringify({ ...opts.extraBody, accountId }),   // accountId last: a caller's extra field can never name another account
+        ...(opts.signal ? { signal: opts.signal } : {}),
     });
 }
 

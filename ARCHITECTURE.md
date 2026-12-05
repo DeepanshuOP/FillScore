@@ -169,6 +169,9 @@ Generated from the app (`npm run docs:routes`).
 | POST | `/api/check/sample` |
 | POST | `/api/connect/` |
 | GET | `/api/health` |
+| POST | `/api/jobs/review` |
+| GET | `/api/jobs/:id` |
+| GET | `/api/jobs/:id/events` |
 | POST | `/api/onboarding/connect` |
 | DELETE | `/api/onboarding/connections/:exchange` |
 | POST | `/api/onboarding/sync` |
@@ -365,7 +368,16 @@ tracing (order of 2026-12-05) is in all three tiers and **off unless `OTEL_EXPOR
 W3C `traceparent` continues frontend server -> backend -> ml-service -> model and database calls,
 `x-request-id` goes backend -> ml-service, and every exported span passes a redacting exporter
 (`backend/src/observability/{tracing,otelRedact,requestContext}.ts`, `frontend/instrumentation.ts` +
-`frontend/lib/{serverTracing,otelRedact}.ts`, `ml-service/observability/{otel,request_log}.py`). GDPR export
+`frontend/lib/{serverTracing,otelRedact}.ts`, `ml-service/observability/{otel,request_log}.py`). Background work (order of 2026-12-05, C1) is a
+Mongo-backed job queue in `backend/src/jobs/` (`queue.ts` operations, `worker.ts` loop, `handlers.ts` per type) over the
+`jobs` collection (`models/Job.ts`): the sync (`POST /api/onboarding/sync`, 202 `{syncId, jobId}`) and the full AI review
+(`POST /api/jobs/review`, 202 `{jobId}`, the ml-service runs `/internal/review`) are jobs; `GET /api/jobs/:id` and the SSE
+`GET /api/jobs/:id/events` (`Last-Event-ID` resumes) read them. **At-least-once**: a job is claimed with a lease (60 s,
+renewed every 20 s); a worker that dies leaves it leased and any worker takes it over once the lease runs out (attempt
+counted); a failure retries after 30 s, 60 s, 120 s... (cap 15 minutes) and the last allowed attempt ends the job `dead`;
+an `Idempotency-Key` makes a repeated POST return the first job; one job per account and type runs at a time (a unique
+partial index on the leased slot). Handlers are safe to repeat (the sync upserts; a repeated review reuses the Council's
+content-hash cache). The worker starts in `index.ts` (not in tests; a route also kicks it right after enqueueing). GDPR export
 and erasure are `GET /api/account/export` and `DELETE /api/account/`.
 
 - **Scoring v1 is rule-based and partly inaccurate** (1-minute arrival proxy, high–low spread

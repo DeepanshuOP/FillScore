@@ -53,14 +53,17 @@ backend call it makes, the backend's call to the ml-service and the model calls 
 `/api` go through the Next.js rewrite proxy, which forwards what the browser sent (nothing): those requests start at the backend.
 
 **One request id.** The backend honours a safe incoming `x-request-id` (or makes one), forwards it to the ml-service
-(`callMlInternal`, `requestMeasurement`), and the ml-service honours it. Inside a request every `console.log`/`print`/`logging` line carries
-it (`requestId`, and `traceId` while tracing is on), the response has the `x-request-id` header, and every error body has `requestId`
+(`callMlInternal`, `requestMeasurement`), and the ml-service honours it. Inside a request every backend `console.*` line and every ml-service `print` line carries
+it (`requestId`, and `traceId` while tracing is on; the ml-service also sets `request_id` on each `logging` record, but no log formatter prints it, so
+uvicorn's and libraries' own log lines do not show it), the response has the `x-request-id` header, and every error body has `requestId`
 (backend: already; ml-service: new). The Next.js server does not send an id of its own: a unique header on a server-side `fetch` would change
 Next's data-cache key and defeat `revalidate`; use the trace id to follow a page render.
 
 **What a span never holds.** Every tier exports through a redacting exporter (`backend/src/observability/otelRedact.ts`,
-`frontend/lib/otelRedact.ts`, `ml-service/observability/otel.py`; each unit-tested with secrets made at run time): header attributes, `url.query`
-and database statements are dropped; URL attributes lose their query string, fragment and credentials; any other string passes through the
+`frontend/lib/otelRedact.ts`, `ml-service/observability/otel.py`; each unit-tested with secrets made at run time): header attributes, `url.query`,
+database statements and `db.query.parameter.*` / `db.operation.parameter.*` values are dropped; **error text is never exported** (an exception event keeps
+`exception.type` only: `exception.message`, `exception.stacktrace` and the span's status message are removed, because a driver or parser error can quote
+any value and the scrubber only knows secret shapes); link attributes are redacted like span attributes; URL attributes lose their query string, fragment and credentials; any other string passes through the
 same scrubber as Sentry; an attribute named like a key, secret, token, password, uri, cookie or credential keeps its name and loses its value
 (a number is kept: a token *count* is not a credential). Prompt and response text is not put on these spans at all (the Langfuse spans above
 are unchanged and still carry it for demo accounts only). Resource attributes come from `OTEL_RESOURCE_ATTRIBUTES` only (the default process

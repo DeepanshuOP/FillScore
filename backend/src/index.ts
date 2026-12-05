@@ -9,6 +9,7 @@ import { logSigningKeyStatus } from './services/signingKey';
 import { startResyncScheduler } from './services/resyncScheduler';
 import { startBackgroundSync } from './services/syncPipeline';
 import { startAggregateSweeper } from './services/orderAggregates/sweeper';
+import { startJobWorker } from './jobs/handlers';
 import { getSyncStatus } from './services/SyncJobService';
 import { binanceGovernor, binanceDataGovernor } from './services/binanceGovernor';
 import { mongoPauseStore } from './services/binancePauseStore';
@@ -35,6 +36,8 @@ const startServer = async () => {
         }
         // Folds leftover dirty marks of the order aggregates into the stored buckets (phase A, 2026-12-05).
         if (process.env.NODE_ENV !== 'test') startAggregateSweeper();
+        // The job worker (C1): runs queued jobs, retries failed ones with backoff and takes over jobs whose worker died (lease ran out).
+        if (process.env.NODE_ENV !== 'test') startJobWorker();
     } catch (error) {
         console.error('Server failed to start', error);
         process.exit(1);

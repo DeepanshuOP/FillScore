@@ -79,7 +79,10 @@ export const OPS: Op[] = [
     { m: 'post', p: '/api/connect/', tag: 'Exchanges', summary: 'Removed: always answers 410 Gone; use POST /api/onboarding/connect', auth: 'public', body: true },
     { m: 'post', p: '/api/onboarding/connect', tag: 'Exchanges', summary: 'Connect an exchange (a key that can trade or withdraw is refused)', auth: 'jwt', body: true },
     { m: 'delete', p: '/api/onboarding/connections/:exchange', tag: 'Exchanges', summary: 'Remove a connection and its stored key', auth: 'jwt' },
-    { m: 'post', p: '/api/onboarding/sync', tag: 'Exchanges', summary: 'Start a sync of the account\'s history', auth: 'jwt', body: true },
+    { m: 'post', p: '/api/onboarding/sync', tag: 'Exchanges', summary: 'Queue a sync of the account\'s history as a job: 202 with syncId and jobId (an Idempotency-Key header returns the first job again); 409 while one runs', auth: 'jwt', body: true },
+    { m: 'post', p: '/api/jobs/review', tag: 'Jobs', summary: 'Queue a full AI review as a job: 202 with jobId (an Idempotency-Key header returns the first job again; without one, a review of the same symbol and mode already queued or running is joined)', auth: 'jwt', body: true },
+    { m: 'get', p: '/api/jobs/:id', tag: 'Jobs', summary: 'One job of the account: state (queued, leased, succeeded, dead), attempts, result or error', auth: 'jwt' },
+    { m: 'get', p: '/api/jobs/:id/events', tag: 'Jobs', summary: 'Server-sent events of one job, each with an id; Last-Event-ID resumes after the last id seen; ends with an `end` event', auth: 'jwt' },
     { m: 'get', p: '/api/onboarding/sync/status', tag: 'Exchanges', summary: 'The state of the latest sync', auth: 'jwt' },
     // authentication
     { m: 'post', p: '/api/auth/register', tag: 'Authentication', summary: 'Create an account', auth: 'public', body: true },

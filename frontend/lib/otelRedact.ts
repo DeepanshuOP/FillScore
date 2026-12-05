@@ -11,7 +11,9 @@
 import { SENSITIVE_KEY, scrubValue } from './sentryScrub'
 
 const HEADER_KEY = /(^|\.)(request|response)\.headers?(\.|$)|^http\.(request|response)\.header\./i
-const DROPPED_KEYS = new Set(['url.query', 'http.query', 'db.query.text', 'db.statement', 'db.query.parameter'])
+const DROPPED_KEYS = new Set(['url.query', 'http.query', 'db.query.text', 'db.statement', 'exception.message', 'exception.stacktrace'])
+// db.query.parameter.<key> and db.operation.parameter.<key>: the convention names each parameter, and its value is data
+const DROPPED_PREFIX = /^db\.(query|operation)\.parameter/
 const URL_KEYS = new Set(['url.full', 'url.original', 'http.url', 'http.target', 'http.request.target'])
 
 export function redactUrl(value: string): string {
@@ -23,7 +25,7 @@ export function redactUrl(value: string): string {
 export function redactAttributes(attrs: Record<string, unknown> | undefined): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(attrs ?? {})) {
-    if (HEADER_KEY.test(k) || DROPPED_KEYS.has(k)) continue
+    if (HEADER_KEY.test(k) || DROPPED_KEYS.has(k) || DROPPED_PREFIX.test(k)) continue
     if (URL_KEYS.has(k) && typeof v === 'string') { out[k] = redactUrl(v); continue }
     if (typeof v === 'number' || typeof v === 'boolean') { out[k] = v; continue }
     out[k] = SENSITIVE_KEY.test(k) ? '[Filtered]' : scrubValue(v)
@@ -35,14 +37,22 @@ interface SpanLike {
   name: string
   attributes: Record<string, unknown>
   events: Array<{ name: string; attributes?: Record<string, unknown> } & Record<string, unknown>>
+  status?: { code: number; message?: string }
+  links?: Array<{ attributes?: Record<string, unknown> } & Record<string, unknown>>
 }
 
-/** A view of a finished span with name, attributes and event attributes redacted; the original object is not changed. */
+/**
+ * A view of a finished span with name, attributes, event attributes, link attributes and status redacted; the original object is not
+ * changed. Error text is never exported (`exception.message`, `exception.stacktrace`, the status message): it can hold any value and the
+ * scrubber only knows secret shapes. `exception.type` stays.
+ */
 export function redactSpan<T extends SpanLike>(span: T): T {
   return Object.create(span, {
     name: { value: String(scrubValue(redactUrl(span.name))), enumerable: true },
     attributes: { value: redactAttributes(span.attributes), enumerable: true },
     events: { value: span.events.map((e) => ({ ...e, attributes: redactAttributes(e.attributes) })), enumerable: true },
+    ...(span.status ? { status: { value: { ...span.status, message: '' }, enumerable: true } } : {}),
+    ...(span.links ? { links: { value: span.links.map((l) => ({ ...l, attributes: redactAttributes(l.attributes) })), enumerable: true } } : {}),
   }) as T
 }
 

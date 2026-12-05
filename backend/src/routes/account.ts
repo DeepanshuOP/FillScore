@@ -8,6 +8,7 @@ import { Audit } from '../models/Audit';
 import { AuditHistory } from '../models/AuditHistory';
 import { ExchangeConnection } from '../models/ExchangeConnection';
 import { SyncJob } from '../models/SyncJob';
+import { Job } from '../models/Job';
 import { RefreshToken } from '../models/RefreshToken';
 import { PasswordResetToken } from '../models/PasswordResetToken';
 import { EmailVerificationToken } from '../models/EmailVerificationToken';
@@ -190,6 +191,7 @@ accountRouter.delete('/', accountLimiter, requireAuth, async (req: Request, res:
         await SavedView.deleteMany({ accountId: id });      // server features 2: the account's saved views and usage counts go with it
         await UsageCounter.deleteMany({ accountId: id });
         await deleteAccountAggregates(id);                   // phase A (2026-12-05): derived order aggregates, their meta and marks
+        await Job.deleteMany({ accountId: id });             // phase C (2026-12-05): queued and finished jobs (review results hold a run id only)
         await User.deleteOne({ _id: oid });
 
         const [trades, audits, history, connections, refreshTokens, resetTokens, verifyTokens, oauthCodes, apiKeys, orders, orderMeasurements, feeSnapshots, scoresV2, exceptionReviews] = results.map(r => r.deletedCount);

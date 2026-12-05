@@ -79,8 +79,29 @@ describe('redactSpan and RedactingExporter', () => {
         expect(JSON.stringify({ n: red.name, a: red.attributes, e: red.events })).not.toContain(t);
         expect(red.name).toBe('GET https://h.example/x');
         expect(red.attributes).toEqual({ 'url.full': 'https://h.example/x', 'http.method': 'GET' });
-        expect(red.events[0].attributes).toEqual({ 'exception.message': 'failed [Filtered]' });
+        expect(red.events[0].attributes).toEqual({});      // phase B review: was { 'exception.message': 'failed [Filtered]' }; the message is now dropped outright (see the test below)
         expect(JSON.stringify(span)).toContain(t);          // the original span object is untouched
+    });
+
+    // Phase B review (2026-12-05): the scrubber only knows secret SHAPES. Error text can carry any value (a duplicate-key message holds the
+    // key's value, a body-parser error holds the first bytes of the body), so exception text and the status message are never exported.
+    it('exports an exception event with its type only, never its message or stack, and an empty status message', () => {
+        const t = secret();
+        const span = {
+            name: 'POST /api/x', attributes: {},
+            events: [{ name: 'exception', attributes: { 'exception.type': 'MongoServerError', 'exception.message': `dup key: { note: "my pw is ${t}" }`, 'exception.stacktrace': `Error: my pw is ${t}\n    at f (x.js:1:1)`, 'exception.escaped': true } }],
+            status: { code: 2, message: `my pw is ${t}` },
+            links: [{ context: {}, attributes: { 'app.api_key': t, 'url.full': `https://h.example/l?token=${t}` } }],
+        };
+        const red = redactSpan(span);
+        expect(red.events[0].attributes).toEqual({ 'exception.type': 'MongoServerError', 'exception.escaped': true });
+        expect(red.status).toEqual({ code: 2, message: '' });
+        expect(red.links![0].attributes).toEqual({ 'app.api_key': '[Filtered]', 'url.full': 'https://h.example/l' });
+        expect(JSON.stringify({ e: red.events, s: red.status, l: red.links })).not.toContain(t);
+    });
+    it('drops every db parameter attribute (the convention names them db.query.parameter.<key>)', () => {
+        const t = secret();
+        expect(redactAttributes({ 'db.query.parameter.user': t, 'db.operation.parameter.x': t, 'db.query.parameter': t, 'db.system': 'mongodb' })).toEqual({ 'db.system': 'mongodb' });
     });
 
     it('the exporter hands only redacted spans to the inner exporter', async () => {
