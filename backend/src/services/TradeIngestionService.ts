@@ -7,6 +7,7 @@ import crypto from 'crypto';
 import { VALID_DEMO_USERS } from '../middleware/resolveAccount';
 import { MarketDataService } from './MarketDataService';
 import { computeFeeUsd } from '../scoring/fees';
+import { queueFill } from './orderAggregates/pending';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -20,7 +21,15 @@ export type StoreOutcome = 'inserted' | 'existing' | 'raced';
 export async function storeTradeIfAbsent(filter: Record<string, unknown>, doc: Record<string, unknown>): Promise<StoreOutcome> {
     try {
         const r = await Trade.updateOne(filter, { $setOnInsert: doc }, { upsert: true });
-        return r.upsertedCount > 0 ? 'inserted' : 'existing';
+        if (r.upsertedCount > 0) {
+            // Order aggregates (phase A, 2026-12-05): the fill changed the day it executed and the day of the order it follows. Data first, mark at the flush.
+            const accountId = String(doc.accountId ?? '');
+            if (accountId && doc.executedAt) {
+                queueFill(accountId, doc.executedAt as Date, doc.orderId ? { exchange: doc.exchange as string | undefined, symbol: String(doc.symbol), orderId: String(doc.orderId) } : undefined);
+            }
+            return 'inserted';
+        }
+        return 'existing';
     } catch (e: any) {
         if (e?.code === 11000) return 'raced';
         throw e;

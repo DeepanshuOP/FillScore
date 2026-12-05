@@ -23,8 +23,9 @@ import { auditRunLimiter } from '../middleware/security';
 import { ScoreV2 } from '../models/ScoreV2';
 import { Order } from '../models/Order';
 import { OrderMeasurement } from '../models/OrderMeasurement';
-import { summaryFigures, summariseOrders } from '../services/orderSummary';
-import { costByDay } from '../services/costByDay';
+import { summariseOrders } from '../services/orderSummary';
+import { legacyCostByDay, legacyOrdersSummary, SUMMARY_MEASUREMENT_FIELDS, LEDGER_FILL_FIELDS } from '../services/orderSummaryLegacy';
+import { aggregateCostByDay, aggregateOrdersSummary } from '../services/orderAggregates/read';
 import { fillVsPublicCoverage, fillVsPublicOf, isDemoArtifact } from '../services/fillVsPublic';
 import { parseWindow, selectWindow, windowEcho, previousOf, previousStatus, isClosed, monthsWithOrders } from '../services/window';
 import { buildOrderLedger, orderCounts } from '../services/orderLedger';
@@ -309,33 +310,9 @@ auditRouter.get('/orders-summary', resolveAccount, async (req: Request, res: Res
         const accountId = req.accountId!;
         const q = parseOrReject(windowQuerySchema, req.query, res);
         if (!q) return;
-        const w = parseWindow(q);
-        const orders = await Order.find({ accountId }).lean();
-        if (orders.length === 0) return res.status(200).json({ available: false, reason: 'no_orders' });
-        // Only what the window (and, when compared, the window before it) can select, and only the measurement fields the figures read
-        // (not marketDataRefs or expectedCost, the large parts); selectWindow below still makes the exact cut (services/windowedReads.ts, B3).
-        const range = coveringRange(w, q.compare === 'previous');
-        const ids = orderIdsIn(orders as any[], range);
-        const [measurements, fills] = await Promise.all([
-            OrderMeasurement.find(measurementQuery(accountId, range, ids), SUMMARY_MEASUREMENT_FIELDS).lean(),
-            Trade.find(fillQuery(accountId, range, ids), LEDGER_FILL_FIELDS).lean(),
-        ]);
-        // The figures (summaryFigures, orderSummary.ts): counts (the function the orders ledger also returns, so the overview and
-        // the ledger agree), byType (design v3 fixes B2), unfilledCost (v3.1 fixes A1: cost, not paid) and the cost strip (v3.1 F1).
-        // A window (2026-12-03) selects orders by placement time; the previous window is computed the same way by the server.
-        const cur = selectWindow(orders as any[], fills as any[], measurements as any[], w);
-        const echo = windowEcho(w);
-        if (cur.orders.length === 0) return res.status(200).json({ available: false, reason: 'no_orders_in_window', window: echo });
-        const body: Record<string, unknown> = { available: true, ...summaryFigures(cur.orders as any, cur.fills, cur.measurements as any), window: echo };
-        if (q.compare === 'previous' && isClosed(w)) {
-            const prevW = previousOf(w);
-            const status = previousStatus(orders as any[], w);
-            body.previous = status.available
-                ? { window: windowEcho(prevW), ...status,
-                    figures: (() => { const p = selectWindow(orders as any[], fills as any[], measurements as any[], prevW);
-                        return summaryFigures(p.orders as any, p.fills, p.measurements as any); })() }
-                : { window: windowEcho(prevW), ...status };
-        }
+        // Phase A (2026-12-05): from the stored aggregates when the account has a current build; otherwise the read-time computation,
+        // which is the same code as before (orderSummaryLegacy.ts) and the oracle of the equality test.
+        const body = (await aggregateOrdersSummary(accountId, q)) ?? (await legacyOrdersSummary(accountId, q));
         return res.status(200).json(body);
     } catch (error: any) {
         console.error('Error fetching orders summary:', error?.name);
@@ -353,24 +330,7 @@ auditRouter.get('/cost-by-day', resolveAccount, async (req: Request, res: Respon
         const accountId = req.accountId!;
         const q = parseOrReject(windowQuerySchema, req.query, res);
         if (!q) return;
-        const w = parseWindow(q);
-        const range = coveringRange(w, q.compare === 'previous');
-        const orders = await Order.find({ accountId }, { exchange: 1, symbol: 1, orderId: 1, type: 1, status: 1, origQty: 1, executedQty: 1, createdAt: 1 }).lean();
-        const ids = orderIdsIn(orders as any[], range);
-        const [measurements] = await Promise.all([
-            OrderMeasurement.find(measurementQuery(accountId, range, ids), { exchange: 1, symbol: 1, orderId: 1, 'shortfall.totalBps': 1, 'shortfall.feesBps': 1, 'shortfall.intendedNotional': 1, unmeasuredReason: 1 }).lean(),
-        ]);
-        if (orders.length === 0) return res.status(200).json({ available: false, reason: 'no_orders' });
-        const echo = windowEcho(w);
-        const cur = selectWindow(orders as any[], [], measurements as any[], w);
-        if (echo && cur.orders.length === 0) return res.status(200).json({ available: false, reason: 'no_orders_in_window', window: echo });
-        const body: Record<string, unknown> = { available: true, window: echo, days: costByDay(cur.orders as any, cur.measurements as any, isClosed(w) ? w : null) };
-        if (q.compare === 'previous' && isClosed(w)) {
-            const prevW = previousOf(w);
-            const status = previousStatus(orders as any[], w);
-            const p = selectWindow(orders as any[], [], measurements as any[], prevW);
-            body.previous = { window: windowEcho(prevW), ...status, ...(status.available ? { days: costByDay(p.orders as any, p.measurements as any, prevW) } : {}) };
-        }
+        const body = (await aggregateCostByDay(accountId, q)) ?? (await legacyCostByDay(accountId, q));
         return res.status(200).json(body);
     } catch (error: any) {
         console.error('Error fetching cost by day:', error?.name);
@@ -389,9 +349,6 @@ auditRouter.get('/order-months', resolveAccount, async (req: Request, res: Respo
     }
 });
 
-/** What the order summary reads of a measurement: the key, the shortfall and the reason it has none (B3: the rest, such as marketDataRefs, is large). */
-const SUMMARY_MEASUREMENT_FIELDS = { exchange: 1, symbol: 1, orderId: 1, shortfall: 1, unmeasuredReason: 1 };
-const LEDGER_FILL_FIELDS = { exchange: 1, tradeId: 1, symbol: 1, orderId: 1, side: 1, orderType: 1, quantity: 1, executionPrice: 1, notional: 1, feeUsd: 1, isMaker: 1, executedAt: 1 };
 
 /**
  * The orders ledger (design v3 fixes A1): every stored order, filled or not, with its fills summed on the server, and

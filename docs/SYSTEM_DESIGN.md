@@ -61,9 +61,13 @@ figure for the hosted service.
 - The **fills page** went from 2.1 to 29.9 requests/s at 10 connections after compound indexes and removing a full read for the coverage count and an in-memory sort (the keyset cursor is a separate row: 29.0 requests/s)
   (p50 4,206 ms to 326 ms). It then stayed at about 30 requests/s from 10 to 100 connections; what caps it was not profiled.
 - The **whole-history order summary and ledger** read an account's entire history into the server and sum it in JavaScript. At this size one
-  answer took about 15 to 20 s and 50 simultaneous requests exhausted the 2 GB heap and ended the process. **This did not change.** A fix is an
-  aggregation in the database or stored totals, a redesign of `orderSummary.ts`, not an index.
+  answer took about 15 to 20 s and 50 simultaneous requests exhausted the 2 GB heap and ended the process. Phase B left this unchanged.
+  **Changed 2026-12-05 for the summary** (not the ledger): precomputed per-day aggregates (`ARCHITECTURE.md`, "Order aggregates"). Same machine and data,
+  re-measured: the whole-history summary went from 0.1 requests/s (one answer in 17 s, process dead at 50 connections) to 10.6 to 11.5 requests/s with
+  the process alive at 10, 50 and 100 connections, though p50 is still 3.1 to 3.6 s at 50 and 100 connections. The ledger is unchanged and still
+  gives no answer in 20 s at 50 connections (`PERFORMANCE.md`, "Order aggregates").
 - The **windowed** summaries (a month) stayed alive where they had died, at about 1 to 4 requests/s with p95 of 16 to 19 s at 50 and 100 connections.
+  After the aggregates they run at 81 to 151 requests/s on the same machine (month summary 115, with compare 88, cost-by-day 131 to 151), p95 under 1.7 s.
 - Not measured: Atlas network latency, the frontend, the ml-service, production traffic.
 
 **By design, per instance** (`ARCHITECTURE.md` §7): rate limiters, the API-key limiter, the CSV-check budget and the Council run budget live in
@@ -87,5 +91,5 @@ are synced, their orders are not measured yet); no real user has been scored yet
 | Council replay | runs are persisted, not replayable (`ARCHITECTURE.md` §7) |
 | Encryption-key rotation tooling | ROADMAP G4 |
 | A shared store for limiters and budgets | one free instance today (ROADMAP G1) |
-| Database-side aggregation of whole-history summaries | the measured limit above; a redesign, left for a decision |
+| Aggregated whole-history orders ledger | the summary reads aggregates since 2026-12-05; the ledger still builds one row per order (`PERFORMANCE.md`) |
 | Writes through API keys | a key is read-only by design; routes that read a login token refuse it, and the three write routes that go through `resolveAccount` are tested to answer 403 |

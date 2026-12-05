@@ -136,5 +136,26 @@
     "day": {"type": "string", "nullable": false, "owner": "backend/src/routes/analytics.ts"},
     "event": {"type": "string", "nullable": false, "owner": "backend/src/routes/analytics.ts"},
     "count": {"type": "number", "nullable": false, "owner": "backend/src/routes/analytics.ts"}
+  },
+  "OrderAggregate": {
+    "accountId": {"type": "string", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"},
+    "buildId": {"type": "string", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"},
+    "day": {"type": "string", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"},
+    "part": {"type": "number", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"},
+    "schemaVersion": {"type": "number", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"},
+    "bucket": {"type": "object", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"}
+  },
+  "OrderAggregateMeta": {
+    "accountId": {"type": "string", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"},
+    "buildId": {"type": "string", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"},
+    "schemaVersion": {"type": "number", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"},
+    "builtAt": {"type": "datetime", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"},
+    "days": {"type": "number", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts"}
+  },
+  "OrderAggregateDirty": {
+    "accountId": {"type": "string", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts", "coOwners": ["ml-service/measure/aggregate_marks.py"]},
+    "day": {"type": "string", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts", "coOwners": ["ml-service/measure/aggregate_marks.py"]},
+    "seq": {"type": "number", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts", "coOwners": ["ml-service/measure/aggregate_marks.py"]},
+    "markedAt": {"type": "datetime", "nullable": false, "owner": "backend/src/services/orderAggregates/store.ts", "coOwners": ["ml-service/measure/aggregate_marks.py"]}
   }
 }

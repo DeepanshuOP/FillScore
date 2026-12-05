@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "sentry:smoke": "ts-node src/scripts/sentrySmoke.ts",
-    "docs:routes": "ts-node src/scripts/printRoutes.ts"
+    "docs:routes": "ts-node src/scripts/printRoutes.ts",
+    "aggregates:rebuild": "ts-node src/scripts/rebuildAggregates.ts"
   },
   "dependencies": {
     "@sentry/node": "^11.23.0",

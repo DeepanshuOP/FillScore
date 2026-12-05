@@ -7,6 +7,7 @@ import { createApp } from './app';
 import { logSigningKeyStatus } from './services/signingKey';
 import { startResyncScheduler } from './services/resyncScheduler';
 import { startBackgroundSync } from './services/syncPipeline';
+import { startAggregateSweeper } from './services/orderAggregates/sweeper';
 import { getSyncStatus } from './services/SyncJobService';
 import { binanceGovernor, binanceDataGovernor } from './services/binanceGovernor';
 import { mongoPauseStore } from './services/binancePauseStore';
@@ -31,6 +32,8 @@ const startServer = async () => {
         if (process.env.RESYNC_ENABLED !== 'false' && process.env.NODE_ENV !== 'test') {
             startResyncScheduler(async (id) => startBackgroundSync(id, (await getSyncStatus(id)).lookbackDays));
         }
+        // Folds leftover dirty marks of the order aggregates into the stored buckets (phase A, 2026-12-05).
+        if (process.env.NODE_ENV !== 'test') startAggregateSweeper();
     } catch (error) {
         console.error('Server failed to start', error);
         process.exit(1);

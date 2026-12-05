@@ -1,6 +1,7 @@
 import { Order, OrderDocument, FINAL_STATUSES } from '../../models/Order';
 import { FeeSnapshot, FeeSnapshotDocument, CommissionParts } from '../../models/FeeSnapshot';
 import { Trade } from '../../models/Trade';
+import { queueOrder } from '../orderAggregates/pending';
 
 /**
  * Binance spot orders and commission snapshots (M1 Part B, Tasks 7 and 8). Docs read 2026-11-11:
@@ -108,11 +109,17 @@ export async function syncBinanceOrders(call: SignedCall, accountId: string, sym
             const first = await Trade.findOne({ accountId, exchange: 'binance', symbol, orderId: o.orderId }, { executedAt: 1 }, { sort: { executedAt: 1 } }).lean();
             const doc = { ...o, restingMs: restingMs(o.type, raw.time, first ? new Date(first.executedAt).getTime() : null) };
             const { accountId: _a, exchange: _e, symbol: _s, orderId: _o, dataSource, ...mutable } = doc;
-            await Order.updateOne(
+            const r = await Order.updateOne(
                 { accountId, exchange: 'binance', symbol, orderId: o.orderId },
                 { $set: mutable, $setOnInsert: { accountId, exchange: 'binance', symbol, orderId: o.orderId, dataSource } },
                 { upsert: true },
             );
+            // Order aggregates (phase A, 2026-12-05): the order's day changed. A NEW order also takes over its fills, which were counted as
+            // orders-without-a-stored-order on the days they executed, so those days change too.
+            queueOrder(accountId, o.createdAt);
+            if (r.upsertedCount > 0) {
+                for (const f of await Trade.find({ accountId, exchange: 'binance', symbol, orderId: o.orderId }, { executedAt: 1 }).lean()) queueOrder(accountId, f.executedAt);
+            }
             upserted++;
         }
         from = page.length < ALL_ORDERS_LIMIT ? null : Math.max(...page.map(p => p.orderId)) + 1;

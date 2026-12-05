@@ -10,6 +10,8 @@ import { MarketDataService } from './MarketDataService';
 import { executeAuditPipeline, NoScorableTradesError } from '../routes/audit';
 import { INGEST_DAYS_BACK } from '../config/ingestion';
 import { mlServiceSecret, requestMeasurement, requestScore } from './measureTrigger';
+import { flushPending } from './orderAggregates/pending';
+import { refreshAccount } from './orderAggregates/store';
 
 /** The slow part of a sync, run in-process after the lock is taken. */
 export async function performSync(accountId: string, ctl: JobControl): Promise<JobOutcome> {
@@ -58,6 +60,8 @@ export async function startBackgroundSync(accountId: string, lookbackDays: numbe
             console.log(`[measure_v2] ${r.status} calls=${r.calls}`);
             if (r.status === 'done') console.log(`[score_v2] ${await requestScore(accountId, { baseUrl: process.env.ML_SERVICE_URL, secret: mlServiceSecret() })}`);
         })
+        // Order aggregates (phase A, 2026-12-05): fold the sync's and the measurement job's marks into the stored buckets. Never rejects.
+        .then(async () => { await flushPending(accountId); await refreshAccount(accountId); })
         .catch(e => console.error('[SyncJob] unexpected:', e?.name));
     return { syncId: lock.syncId };
 }

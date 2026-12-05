@@ -74,6 +74,16 @@ describe('applyDemoSeed', () => {
         ]);
     });
 
+    it('rebuilds the order aggregates of a demo after its four collections are replaced (phase A, 2026-12-05)', async () => {
+        const calls: string[] = [];
+        const io = {
+            replace: async (collection: string, accountId: string) => { calls.push(`${collection}:${accountId}`); },
+            rebuildAggregates: async (accountId: string) => { calls.push(`aggregates:${accountId}`); },
+        };
+        await applyDemoSeed(planDemoSeed({ 'demo-moderate': files('demo-moderate') }), io);
+        expect(calls).toEqual(['trades:demo-moderate', 'orders:demo-moderate', 'fee_snapshots:demo-moderate', 'order_measurements:demo-moderate', 'aggregates:demo-moderate']);
+    });
+
     it('refuses a plan for any account outside the rebuilt demos even if built by hand', async () => {
         const io = { replace: async () => { throw new Error('must not be called'); } };
         await expect(applyDemoSeed({ 'acct-1': { trades: [], orders: [], feeSnapshots: [], orderMeasurements: [], counts: { trades: 0, orders: 0, feeSnapshots: 0, orderMeasurements: 0 } } } as any, io)).rejects.toThrow();

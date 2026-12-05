@@ -3,6 +3,7 @@ import { TradeIngestionService } from './TradeIngestionService';
 import { readConnectionSecrets } from './keyEnvelope';
 import { INGEST_SYMBOLS } from '../config/ingestion';
 import { BinanceHistorySync } from './BinanceHistorySync';
+import { flushPending } from './orderAggregates/pending';
 import { validateBinanceKey, validateBybitKey, validateOKXKey } from './keyValidation';
 
 /** Bybit/OKX still use the fixed symbol list and 24h windows; cap their window so a sync stays bounded. */
@@ -42,6 +43,15 @@ export interface SyncProgress { symbolsDone: number; symbolsTotal: number; trade
 export interface SyncOptions { onProgress?: (p: SyncProgress) => void; deadlineMs?: number }
 
 export async function syncAccountTrades(accountId: string, daysBack: number, options: SyncOptions = {}): Promise<SyncReport> {
+    try {
+        return await syncAccountTradesInner(accountId, daysBack, options);
+    } finally {
+        // Order aggregates (phase A, 2026-12-05): the days this sync wrote are marked once it is over, also when it threw part-way.
+        await flushPending(accountId);
+    }
+}
+
+async function syncAccountTradesInner(accountId: string, daysBack: number, options: SyncOptions): Promise<SyncReport> {
     const connections = await ExchangeConnection.find({ accountId });
     if (connections.length === 0) {
         throw new Error('no_exchange_connections');

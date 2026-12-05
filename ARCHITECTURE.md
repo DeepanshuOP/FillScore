@@ -305,6 +305,7 @@ iPhone 15 in real WebKit), `e2e-shots/lighthouse5.mjs` (Lighthouse mobile, media
 | `order_measurements` | One measurement per order (shortfall terms, `expectedCost`, lineage refs), written by the ml-service |
 | `scores_v2` | Scoring v2 results with `costVsExpected` beside them, written by the ml-service |
 | `exceptionreviews`, `analyticsdailies`, `syncjobs`, `api_keys` | Review states; anonymous daily counters; the sync lock and status; personal API keys (hash only) |
+| `order_aggregates`, `order_aggregate_meta`, `order_aggregate_dirty` | Derived, rebuildable order aggregates per account and UTC day (schema version 1), the build readers use, and "this day changed" marks (see below) |
 | `marketcaches` | Kline cache, 24 hour TTL |
 | `council_runs` | Persisted Council runs (written by ml-service; `created_at` is an ISO string) |
 
@@ -325,6 +326,18 @@ measured). The Orders ledger and the overview's month tape read it. Size for dem
 20,482 gzip. `/api/audit/orders-summary` also returns `byType` {all, market, limit, other} (`totalsByType()`, the
 shortfall totals per order type family; LIMIT_MAKER counts as limit; the families add up to `all` in dollars and
 orders), read by the overview's All / Market / Limit switch. `summariseOrders()` (also in the evidence pack) is unchanged.
+
+Order aggregates (order of 2026-12-05, `backend/src/services/orderAggregates/`): `GET /api/audit/orders-summary` (whole history,
+a window, `compare=previous`) and `GET /api/audit/cost-by-day` read stored aggregates instead of summing every fill and
+measurement on read. One bucket per account and UTC day of order placement holds the mergeable inputs of every figure (counts by
+status, term sums, the per-order values the medians need, the ledger counts); a window is the merge of its days. A UTC day the
+window cuts, and a day marked dirty, are computed from the raw documents with the same `contribution.ts`. An account with no
+current build is answered by the read-time code (`services/orderSummaryLegacy.ts`, unchanged), which is also the oracle of the
+property test. Writers write data first and mark the affected days second (sync via `queueFill`/`queueOrder` and a flush at the
+end of `syncAccountTrades`; the measurement job via `ml-service/measure/aggregate_marks.py`); a refresh recomputes a marked day
+and deletes the mark only if its sequence number is unchanged; a sweeper (60 s) folds leftover marks. A full rebuild writes a new
+build, flips `order_aggregate_meta`, then deletes the old build (`npm run aggregates:rebuild`, refuses a non-local database unless
+`--i-understand`). The aggregates are derived data: not in the account export, removed with the account.
 
 Canonical v1 demo scores (the frozen, published audits): `demo-disciplined` 95.885 (A), `demo-moderate` 84.809 (B),
 `demo-aggressive` 60.675 (C).

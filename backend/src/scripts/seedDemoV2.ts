@@ -68,7 +68,12 @@ export function planDemoSeed(byDemo: Record<string, DemoFiles>): SeedPlan {
 }
 
 type Collection = 'trades' | 'orders' | 'fee_snapshots' | 'order_measurements';
-export interface SeedIO { replace: (collection: Collection, accountId: string, docs: Doc[]) => Promise<void> }
+export interface SeedIO {
+    replace: (collection: Collection, accountId: string, docs: Doc[]) => Promise<void>;
+    /** Called once per demo account after its four collections are replaced: rebuilds the derived order aggregates (phase A, 2026-12-05),
+     *  which would otherwise describe the old orders. */
+    rebuildAggregates?: (accountId: string) => Promise<unknown>;
+}
 
 export async function applyDemoSeed(plan: SeedPlan, io: SeedIO): Promise<void> {
     const demos = Object.keys(plan).sort();
@@ -78,6 +83,7 @@ export async function applyDemoSeed(plan: SeedPlan, io: SeedIO): Promise<void> {
         await io.replace('orders', demo, plan[demo].orders);
         await io.replace('fee_snapshots', demo, plan[demo].feeSnapshots);
         await io.replace('order_measurements', demo, plan[demo].orderMeasurements);
+        if (io.rebuildAggregates) await io.rebuildAggregates(demo);
     }
 }
 
@@ -157,6 +163,11 @@ async function run() {
         replace: async (collection, accountId, docs) => {
             await replace(collection, accountId, docs);
             console.log(`${collection}: ${accountId} replaced with ${docs.length}`);
+        },
+        rebuildAggregates: async (accountId) => {
+            const { rebuildAccount } = await import('../services/orderAggregates/store');
+            const r = await rebuildAccount(accountId);
+            console.log(`order aggregates: ${accountId} rebuilt (${r.days} day buckets)`);
         },
     });
     await mongoose.disconnect();

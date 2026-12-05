@@ -22,6 +22,7 @@ from typing import Callable, Iterable
 
 from config.versions import MEASURE_VERSION
 
+from .aggregate_marks import mark_order_day_dirty
 from .benchmarks import MAX_QUOTE_AGE_MS, quote_at
 from .data.aggtrades import AggTradeWindow
 from .data.ticks import tick_from_prints
@@ -325,5 +326,7 @@ def _measure_orders(db, account_id: str, source: MarketSource, now_ms: int, touc
         db.order_measurements.update_one(
             {"accountId": account_id, "exchange": "binance", "symbol": p["symbol"], "orderId": p["orderId"]},
             {"$set": doc}, upsert=True)
+        # The order's UTC day changed in the backend's order aggregates: mark it after the data write (measure/aggregate_marks.py).
+        mark_order_day_dirty(db, account_id, p["order"]["createdAt"] if p["order"] is not None else None)
         n += 1
     return n

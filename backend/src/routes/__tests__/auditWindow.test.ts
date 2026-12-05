@@ -6,6 +6,7 @@ import { Trade } from '../../models/Trade';
 import { Order } from '../../models/Order';
 import { OrderMeasurement } from '../../models/OrderMeasurement';
 import { loadEnv } from '../../config/env';
+import { deleteAccountAggregates, rebuildAccount } from '../../services/orderAggregates/store';
 
 // Server windowing (orders of 2026-12-03, step 1): GET /audit/orders-summary, /orders-ledger, /trades and /v2 accept
 // from (inclusive) and to (exclusive), UTC. Window W = [2024-01-10, 2024-01-20) (10 days); previous window = [2023-12-31, 2024-01-10).
@@ -44,10 +45,13 @@ const specs: Spec[] = [
 const W = 'from=2024-01-10&to=2024-01-20';
 const get = (path: string) => request(app).get(`/api/audit/${path}${path.includes('?') ? '&' : '?'}userId=${ACC}`);
 
-describe('server windowing', () => {
+// Phase A (2026-12-05): the same hand-valued cases run twice, once on the read-time computation (no aggregate build) and once with the
+// account's order aggregates built; both must give the hand values.
+describe.each([[false], [true]])('server windowing (aggregates built: %s)', (built) => {
     beforeAll(async () => {
         await mongoose.connect(process.env.MONGODB_URI!);
         for (const m of [Trade, Order, OrderMeasurement]) await (m as any).deleteMany({ accountId: ACC });
+        await deleteAccountAggregates(ACC);
         await Order.collection.insertMany(specs.map(s => ({ accountId: ACC, exchange: 'binance', symbol: 'BTCUSDT', orderId: s.id, side: 'BUY', type: 'MARKET',
             origQty: 1, executedQty: 1, status: 'FILLED', restingMs: null, createdAt: T(s.at), updatedAt: T(s.at), dataSource: 'synthetic-demo' })) as any);
         await Trade.collection.insertMany(specs.map(s => ({ accountId: ACC, userId: ACC, dataSource: 'synthetic-demo', exchange: 'binance', symbol: 'BTCUSDT',
@@ -55,9 +59,11 @@ describe('server windowing', () => {
             fee: 0.01, feeAsset: 'USDT', feeUsd: 0.01, executedAt: s.fillAt ? T(s.fillAt) : new Date(T(s.at).getTime() + 1000) })) as any);
         await OrderMeasurement.collection.insertMany(specs.map(s => ({ accountId: ACC, exchange: 'binance', symbol: 'BTCUSDT', orderId: s.id, version: '1.0.0', side: 1,
             arrivalMs: 1, shortfall: { ...s.sf, intendedNotional: s.notional }, unmeasuredReason: null, measuredAt: T('2024-03-01') })) as any);
+        if (built) await rebuildAccount(ACC);
     });
     afterAll(async () => {
         for (const m of [Trade, Order, OrderMeasurement]) await (m as any).deleteMany({ accountId: ACC });
+        await deleteAccountAggregates(ACC);
     });
 
     describe('orders-summary', () => {
