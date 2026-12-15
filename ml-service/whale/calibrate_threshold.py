@@ -15,9 +15,11 @@ from pymongo import MongoClient
 try:
     from whale.aggtrades_window import fetch_aggtrades_window
     from whale.whale_score import score_whale_window
+    from whale.timeutil import executed_at_ms
 except ImportError:
     from aggtrades_window import fetch_aggtrades_window
     from whale_score import score_whale_window
+    from timeutil import executed_at_ms
 
 # MongoDB connection
 import os
@@ -57,7 +59,7 @@ def calibrate(symbol: str, user_ids: list[str], sample_size: int = 60) -> dict:
 
     for i, t in enumerate(sampled_trades):
         executed_at = t["executedAt"]
-        ts_ms = int(executed_at.timestamp() * 1000)
+        ts_ms = executed_at_ms(executed_at)  # naive Mongo datetimes are UTC (audit F-04)
         side = t["side"]
 
         try:

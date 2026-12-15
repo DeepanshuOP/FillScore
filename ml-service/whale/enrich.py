@@ -15,9 +15,11 @@ from pymongo import MongoClient
 try:
     from whale.aggtrades_window import fetch_aggtrades_window
     from whale.whale_score import score_whale_window
+    from whale.timeutil import executed_at_ms
 except ImportError:
     from aggtrades_window import fetch_aggtrades_window
     from whale_score import score_whale_window
+    from timeutil import executed_at_ms
 
 
 import os
@@ -62,7 +64,7 @@ def enrich_symbol(symbol: str, user_ids: list[str], whale_notional_usd: float = 
     for i, t in enumerate(trades):
         doc_id = t["_id"]
         executed_at = t["executedAt"]
-        ts_ms = int(executed_at.timestamp() * 1000)
+        ts_ms = executed_at_ms(executed_at)  # naive Mongo datetimes are UTC (audit F-04)
         side = t["side"]
 
         print(f"[{i+1}/{total_trades}] Enriching trade {t['tradeId']} at {executed_at}...", end="", flush=True)
