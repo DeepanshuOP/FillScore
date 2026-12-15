@@ -5,6 +5,7 @@ initSentry(process.env, tracingHandle !== null); // no-op unless SENTRY_DSN is s
 import { loadEnv, env } from './config/env';
 import { connectDatabase } from './config/database';
 import { createApp } from './app';
+import { installProcessHandlers } from './observability/processHandlers';
 import { logSigningKeyStatus } from './services/signingKey';
 import { startResyncScheduler } from './services/resyncScheduler';
 import { startBackgroundSync } from './services/syncPipeline';
@@ -16,6 +17,7 @@ import { mongoPauseStore } from './services/binancePauseStore';
 
 // Validate environment variables early
 loadEnv();
+installProcessHandlers(); // a missed promise rejection is logged by name, not a reason to drop every account's requests
 logSigningKeyStatus(process.env.EVIDENCE_SIGNING_KEY); // one line, never the value
 
 const app = createApp();

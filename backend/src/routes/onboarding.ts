@@ -17,9 +17,16 @@ export const onboardingRouter = Router();
  * account was deleted stays valid for up to 15 minutes and must not recreate keys or trades (F-13).
  */
 export async function accountExists(req: Request, res: Response, next: () => void) {
-    const id = req.userId;
-    if (!id || !mongoose.isValidObjectId(id) || !(await User.exists({ _id: id }))) {
-        res.status(401).json({ error: 'account_not_found' });
+    // Express 4 does not catch a rejection from an async middleware, and Node ends the process on one: answer 500 here (audit 2026-12, F-02)
+    try {
+        const id = req.userId;
+        if (!id || !mongoose.isValidObjectId(id) || !(await User.exists({ _id: id }))) {
+            res.status(401).json({ error: 'account_not_found' });
+            return;
+        }
+    } catch (err) {
+        console.error('[onboarding] account check failed', (err as Error)?.name);
+        res.status(500).json({ error: 'internal_error' });
         return;
     }
     next();
