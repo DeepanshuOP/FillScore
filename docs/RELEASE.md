@@ -62,12 +62,17 @@ Then `npx fillscore-mcp` should run the server (the `bin` entry is `server.mjs`;
 
 ## Cut v1.0.0
 
-The repository has no tags yet (`git tag` prints nothing on 2026-12-04). `CHANGELOG.md` has the 1.0.0 entry at its top, written as unreleased.
+The repository has no tags yet (`git tag` prints nothing on 2026-12-04). `CHANGELOG.md` now dates the 1.0.0 entry 2026-12-05, and an
+"Unreleased" entry above it lists the work of 2026-12-15 (local commits). Decide whether that work goes into 1.0.0 (rename "Unreleased"
+into the 1.0.0 entry and redate it) or into a later version (tag the commit of 2026-12-05 instead, or keep "Unreleased" for 1.0.1).
+
+**Release notes must say** that the MCP server package `fillscore-mcp` is versioned separately from the product: it is 0.1.0 while the
+product and `fillscore-metrics` are 1.0.0. The CHANGELOG's 1.0.0 entry says so under "Packaging".
 
 ```bash
 cd ~/FillScore
 git status --short                                  # clean, on main
-# in CHANGELOG.md change "## 1.0.0 (unreleased)" to "## 1.0.0 (YYYY-MM-DD)" with today's date, then:
+# edit CHANGELOG.md as decided above, then:
 git add CHANGELOG.md && git commit -m "Changelog for 1.0.0"
 git tag -a v1.0.0 -m "FillScore 1.0.0"
 git push origin main                                # a push to main deploys to production through CI

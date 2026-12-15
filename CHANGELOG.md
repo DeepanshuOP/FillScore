@@ -3,6 +3,21 @@
 All notable changes. FillScore grades past execution quality; entries describe what the product now does, with the commands that show it.
 The product's own dated history is on the site at `/changelog`; the per-milestone record is in `docs/milestones/` and `docs/PROGRESS.md`.
 
+## Unreleased (after 1.0.0, local commits of 2026-12-15)
+
+### Background jobs
+- A background AI review sends its job id as `chargeKey` on every attempt, and the ml-service charges one key once per account: a review job
+  that fails twice and then succeeds costs one Deep audit (9 units), not three (27) (`ml-service/tests/test_review_charge_once.py`,
+  `backend/src/jobs/__tests__/reviewCharge.test.ts`).
+- A finished job carries `finishedAt` and is deleted 30 days later by a TTL index; webhook delivery records expire 30 days after they were
+  created. A sync job that ends dead releases the account's sync lock at once (`failed: lease_expired`) instead of after the lock's 15-minute
+  lease (`backend/src/jobs/__tests__/retention.test.ts`). The indexes build on the first start after a deploy.
+
+### Tooling
+- `npm run aggregates:rebuild -- --help` explains where the database address comes from: `MONGODB_URI` through the backend's environment loader
+  (`src/config/env.ts`), never the command line. An address typed as an argument is refused and not repeated in the error.
+- Frontend: `minimatch` 11.0.13 (low-severity GHSA-3924-r96c-gp9w), without `npm audit fix --force`.
+
 ## 1.0.0 (2026-12-05)
 
 ### Developer platform
@@ -24,6 +39,8 @@ The product's own dated history is on the site at `/changelog`; the per-mileston
 ### Packaging
 - `scripts/release_check.sh`: builds `fillscore-metrics` (wheel and sdist), installs each into a clean venv and runs its tests; packs `fillscore-mcp`,
   installs the tarball and answers `initialize`. Publishing commands: `docs/RELEASE.md`.
+- Versions: the product and `fillscore-metrics` are 1.0.0; the MCP server package `fillscore-mcp` is versioned separately and starts at
+  0.1.0. Neither package is published yet.
 
 ### Interface
 - Screens checked at 1440 and 390 px with orders in the demo data; period picker, saved views, onboarding checklist, Usage, Status and the share card

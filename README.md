@@ -1,9 +1,11 @@
 # FillScore: Execution Quality Auditing
 
-![CI](https://github.com/DeepanshuOP/FillScore/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/DeepanshuOP/FillScore/actions/workflows/ci.yml/badge.svg)](https://github.com/DeepanshuOP/FillScore/actions/workflows/ci.yml)
+[![PyPI: fillscore-metrics](https://img.shields.io/pypi/v/fillscore-metrics?label=PyPI%20fillscore-metrics)](https://pypi.org/project/fillscore-metrics/)
+[![npm: fillscore-mcp](https://img.shields.io/npm/v/fillscore-mcp?label=npm%20fillscore-mcp)](https://www.npmjs.com/package/fillscore-mcp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.11+-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-26-blue)
-![License](https://img.shields.io/badge/License-MIT-yellow)
 
 **FillScore grades how well your past crypto orders were executed, against real public market data. It audits the past; it never predicts, signals or advises.**
 
@@ -13,13 +15,25 @@
 
 *The public score card of `demo-moderate` (synthetic trader behaviour on real January 2024 Binance prints). Provenance of this and the other QA images: [`docs/design/v5/built/release/README.md`](docs/design/v5/built/release/README.md).*
 
+## Install the open-source parts
+
+```bash
+pip install fillscore-metrics     # the measurement formulas as a dependency-free Python package (1.0.0)
+npx fillscore-mcp                 # the read-only MCP server for AI clients (0.1.0); needs FILLSCORE_API_URL and FILLSCORE_API_KEY
+```
+
+The two packages are built and checked (`scripts/release_check.sh`) but **not yet published**: until Deepanshu publishes them
+([`docs/RELEASE.md`](docs/RELEASE.md)), both lines fail and the PyPI and npm badges above read "not found". The MCP server is versioned on
+its own (0.1.0); the product and `fillscore-metrics` are 1.0.0. Details: [`packages/fillscore-metrics/`](packages/fillscore-metrics/),
+[`mcp-server/`](mcp-server/).
+
 ## Engineering highlights
 
 Every number has its source next to it. Nothing here is a claim about production traffic or about real users: none has been scored yet.
 
 - **Typed claims instead of sentences (the Ask answer).** The model returns claim types and ids of measured values, never a digit; code validates them and writes the sentence. On 12 fixed questions over one demo account, one model, one run each: claims accepted by every code check on **12 of 12**, against placeholder sentences used unchanged on **5 of 12** for the old path (different things counted: in the typed path code writes the words; the typed path can also be partial). Small and descriptive, not a rate; recorded under the Ask claim rules 1.0.0, since tightened to 1.1.0. Source: `ml-service/evals/ask_claims_runs/summary.json` (made by `compare_ask_paths.py`, which makes live free-tier calls and overwrites those files), caveats in [`docs/EVALUATION.md`](docs/EVALUATION.md).
 - **No LLM-originated number.** Numbers come from deterministic TypeScript and Python; a number outside a placeholder is overwritten or dropped. The offline judge found **0 gated violations** across 36 recorded runs of 6 invariants each (`python ml-service/evals/run_offline.py`; [`docs/EVALUATION.md`](docs/EVALUATION.md)). The same page reports what it does not show: 18 of 18 runs miss `evidence_cited` in both arms.
-- **Performance measured on one laptop, with the limit stated.** A seeded synthetic account of 40,000 orders and 100,000 fills on a local MongoDB; autocannon against a production build. After compound indexes, removing a full read used for the coverage count and an in-memory sort, the fills page (page 1) went from **2.1 to 29.9 requests/s** at 10 connections (p50 4,206 ms to 326 ms). The whole-history order summary still takes 15 to 20 s and exhausts the heap at 50 connections; that is in the document too. Source: [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) (machine, commands, before and after, `explain` plans).
+- **Performance measured on one laptop, with the limit stated.** Machine: a 12th-gen Intel Core i5-1235U laptop (12 GiB, WSL2), with the load tool (autocannon), the production build and a local MongoDB on the same machine; data: a seeded synthetic account of 40,000 orders and 100,000 fills. Per-account, per-UTC-day order aggregates (the old read-time path kept as the oracle of a property test) took the **whole-history order summary from one answer in 17,140 ms to 10.6 requests/s** at 10 connections (p50 888 ms), where 50 connections had killed the process before; the month-window summary went from 1.7 to 115.4 requests/s (measured 2026-12-05). Earlier, indexes took the fills page from 2.1 to 29.9 requests/s. Still slow: the orders ledger (one answer in 18.5 s). Not a production figure. Source: [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md), "Order aggregates" (machine, commands, before and after, `explain` plans).
 - **Verifiable results.** Signed evidence packs (Ed25519 over a manifest of SHA-256 hashes) check offline with Node's built-in crypto only (`node scripts/verify_evidence_pack.mjs`); the live key fingerprint answered `ba11aa53c4961be4` on 2026-11-22 (see "Check it yourself").
 - **Frozen scoring.** Scoring v1 is unchanged and three locked demo grades (95.885 A, 84.809 B, 60.675 C) are asserted by `backend/src/scoring/__tests__/gradeInvariance.test.ts`; a new score is a separate, versioned score beside it.
 - **Tests, run on 2026-12-04 after the last code change (raw summaries in `docs/PROGRESS.md`).** Backend vitest 1441 passed (163 files), `tsc` clean; frontend vitest 1181 passed (117 files), `tsc` clean, lint 0 errors, build ok; end-to-end 129 passed (`npm run test:e2e`); ml-service pytest 1949 passed (10 deselected); MCP server 26 passed; guard table 214 passed; dependency audit gate ok for backend, frontend and MCP server. The route table in `ARCHITECTURE.md` and the OpenAPI description are checked against the code by tests.
