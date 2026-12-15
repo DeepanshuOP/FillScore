@@ -2,6 +2,44 @@
 
 This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A new session reads the brief, then this file, then `docs/HANDOFF.md`, and continues from "Next concrete action".
 
+## Order of 2026-12-07 (worked 2026-12-15): close the follow-ups (F1-F5) and prepare the launch pack (L1-L6)
+
+- **Next concrete action: F3 (the saved-views flake): find the cause from full e2e runs, fix it, run the spec 20 times; then the final checks.**
+- **F1 done (`370ef4a`).** A review job sends its job id as `chargeKey` on every attempt; the ml-service budget (`config/budget.py`) charges a
+  key once per account (kept 24 h, in memory like the rest of the budget). `ml-service/tests/test_review_charge_once.py` (5, red first:
+  `assert 27 == 9`): a job that fails twice then succeeds is charged 9 units; another job pays again; no key pays as before; a key is per
+  account; a refusal records no key. `backend/src/jobs/__tests__/reviewCharge.test.ts` (2, red first: `[undefined, undefined, undefined]`):
+  a local server answers 502, 502, 200 and every attempt carries the job id. `jobsRoute.test.ts` now expects the key in the body.
+- **F2 done (`370ef4a`, same commit as F1: both changed `handlers.ts`).** `jobs.finishedAt` (set on succeeded and dead, never on queued or
+  leased) with a TTL index of 2,592,000 s; `webhook_deliveries` TTL on `createdAt`, the same. A job marked dead (by claim after repeated
+  lease expiry, or by a failed last attempt) calls `onDead`; for a sync job `releaseSyncLockOfDeadJob` sets its lock (the payload's syncId
+  or one it re-took, recorded in `sync_started`) `failed: lease_expired` at once, and leaves a newer sync of another job alone.
+  `retention.test.ts` (9, red first, 8 failing): both indexes exist with 30 days; `finishedAt` per state; the lock is free 4 s after it was
+  taken (lease 900,000 ms); the production worker passes the hook; a review job leaves the lock. Docs: `ARCHITECTURE.md`, `/docs/webhooks`.
+  **For Deepanshu:** the TTL indexes build on the first start after a deploy (mongoose `autoIndex`); jobs finished before this change have no
+  `finishedAt` and are not expired by it.
+- **F4 done (`cff8946`).** It already read the address only from `process.env.MONGODB_URI` (never argv), but it did not use the
+  environment loader, had no `--help`, and echoed an unknown argument (so a URI typed as an argument would have been printed). Now the entry
+  script imports `src/config/env.ts` first; `--help`/`-h` prints the rule and connects to nothing; an argument that looks like an address
+  (`://`, `--uri`, ...) is refused with "never read from the command line", and no argument value is echoed. `rebuildCli.test.ts` (4 new,
+  red first). The perf lab command (`MONGODB_URI=mongodb://127.0.0.1:27019/... npm run aggregates:rebuild`) still works: a variable set in
+  the environment wins over `backend/.env`.
+- **F5 done (`c8dd23f`).** GHSA-3924-r96c-gp9w (minimatch 11.0.6 to 11.0.9, low). `npm audit fix` (no `--force`) moved the root copy to
+  11.0.13; the copy nested under `@typescript-eslint/typescript-estree` stayed on 11.0.8 because the lockfile pinned it, so the override was
+  raised to `^11.0.10` and that one stale lock entry removed; npm then deduplicated it onto 11.0.13. `npm audit`: `found 0 vulnerabilities`;
+  `npm ci --dry-run` consistent.
+- **L1 done (`fe690fe`).** README: CI, PyPI, npm and license badges; install lines (`pip install fillscore-metrics`, `npx fillscore-mcp`)
+  stating that neither is published yet; the performance highlight now leads with the aggregates result (machine named, 2026-12-05).
+  CHANGELOG: an "Unreleased" entry for this order, and the 1.0.0 entry says the MCP package is 0.1.0, versioned apart from the product
+  (1.0.0); `docs/RELEASE.md` says the release notes must say so. The test-count line is updated with the final checks below.
+- **L2 done (`0cc5376`).** `docs/launch/RESUME.md` rewritten: 3 bullets for each of AI engineer, backend, data, web, product, one sourced
+  number each; "facts I can say in an interview"; "do not claim".
+- **L3 done (`c491c8d`).** `docs/launch/POST_TYPED_CLAIMS.md` (about 1,260 words with code) and `docs/launch/POST_AGGREGATES.md` (about 1,310).
+- **L4 done (`8890fe6`).** `docs/launch/VIDEO_SCRIPT.md`: 11 shots in 2:00 with the exact labels (file named for each), and the 60-second summary.
+- **L5 done (`02af1ce`).** `docs/launch/LAUNCH_POSTS.md`: LinkedIn, Show HN title and first comment, X thread, ten communities with the rule
+  found on 2026-12-15 and its source; for five the rule was found only through a mirror or not at all, and the file says so.
+- **L6 done (`4bef03f`).** `docs/launch/REAL_ACCOUNT_RUNBOOK.md`.
+
 ## Order of 2026-12-05: aggregates, tracing, background jobs and webhooks, AI evaluation page. Plan: `docs/plans/ORDER-2026-12-05.md`
 
 - **Next concrete action: Order 2026-12-05 done: ready for Deepanshu's review.** Local commits only, nothing pushed (`d390a8b` .. `c2efdd9`, then this file). Phases A, C and D are done; phase B is done except the two trace screenshots, which are BLOCKED (below). Waiting for Deepanshu: the Atlas steps in the "Waiting for Deepanshu" item below, a decision on the BLOCKED screenshots, and a push.
