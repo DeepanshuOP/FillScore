@@ -1,5 +1,5 @@
 import { ExchangeConnection, ExchangeConnectionDocument } from '../models/ExchangeConnection';
-import { decryptApiKey, encryptApiKey, isLegacyPayload, type EncryptedPayload, type KeyField } from '../utils/encryption';
+import { decryptApiKeyReporting, encryptApiKey, isLegacyPayload, type EncryptedPayload, type KeyField } from '../utils/encryption';
 
 type Fields = Pick<ExchangeConnectionDocument, 'accountId' | 'exchange' | 'encryptedApiKey' | 'encryptedApiSecret' | 'encryptedPassphrase'>;
 
@@ -28,8 +28,10 @@ export function openConnection(conn: Fields): { secrets: Omit<ConnectionSecrets,
     for (const [field, prop] of FIELDS) {
         const blob = conn[prop];
         if (!blob) continue;
-        out[field] = decryptApiKey(plain(blob), { userId: conn.accountId, exchange: conn.exchange, field });
-        if (isLegacyPayload(blob)) anyLegacy = true;
+        const r = decryptApiKeyReporting(plain(blob), { userId: conn.accountId, exchange: conn.exchange, field });
+        out[field] = r.value;
+        // A blob read with ENCRYPTION_KEY_PREVIOUS is stored again under the current key, like a legacy blob (key rotation).
+        if (isLegacyPayload(blob) || r.usedPreviousKey) anyLegacy = true;
     }
     let replacement: Record<string, EncryptedPayload> | null = null;
     if (anyLegacy) {

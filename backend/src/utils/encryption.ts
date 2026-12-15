@@ -37,15 +37,21 @@ export const isLegacyPayload = (payload: EncryptedPayload): boolean => payload.v
  *   Without it the payload is the legacy form (tests and the migration's old-blob fixtures only; a test fails on a production call without it).
  * @returns An object containing the initialization vector (iv), the encrypted string, and the authentication tag (authTag). All values are hex encoded.
  */
-export const encryptApiKey = (plaintext: string, ctx?: KeyContext): EncryptedPayload => {
-    // Generate a random 12-byte initialization vector. 
+export const encryptApiKey = (plaintext: string, ctx?: KeyContext): EncryptedPayload => encryptWithKey(plaintext, ctx, env.ENCRYPTION_KEY);
+
+/**
+ * Encrypts under an explicit key (64 hex characters). Production code calls encryptApiKey, which uses ENCRYPTION_KEY;
+ * this exists so a test can make a blob under an old key (key rotation, keyRotation.test.ts).
+ */
+export const encryptWithKey = (plaintext: string, ctx: KeyContext | undefined, keyHex: string): EncryptedPayload => {
+    // Generate a random 12-byte initialization vector.
     // 12 bytes is the recommended length for GCM mode for performance and security.
     // Using a random IV ensures that identical plaintexts encrypt to different ciphertexts.
     const iv = crypto.randomBytes(12);
 
-    // The ENCRYPTION_KEY must be exactly 32 bytes (256 bits) for AES-256.
-    // It is parsed from the environment variable hex string into a Buffer.
-    const keyBuffer = Buffer.from(env.ENCRYPTION_KEY, 'hex');
+    // The key must be exactly 32 bytes (256 bits) for AES-256.
+    // It is parsed from the hex string into a Buffer.
+    const keyBuffer = Buffer.from(keyHex, 'hex');
 
     const cipher = crypto.createCipheriv(ALGORITHM, keyBuffer, iv);
     if (ctx) cipher.setAAD(aadFor(ctx));
@@ -71,9 +77,32 @@ export const encryptApiKey = (plaintext: string, ctx?: KeyContext): EncryptedPay
  * @returns The original plaintext string.
  * @throws Will throw an error if the authTag doesn't match or decryption fails (e.g., if the data was tampered with).
  */
-export const decryptApiKey = (payload: EncryptedPayload, ctx?: KeyContext): string => {
+export const decryptApiKey = (payload: EncryptedPayload, ctx?: KeyContext): string => decryptApiKeyReporting(payload, ctx).value;
+
+/**
+ * Key rotation. Reads with ENCRYPTION_KEY; if that fails and ENCRYPTION_KEY_PREVIOUS is set, reads with the previous key and says so
+ * (`usedPreviousKey`), so the caller can store the value again under the current key. The context (AAD) still has to match either way.
+ * Rotation procedure: SECURITY.md. The previous key is read from the environment on each call and is never logged or returned.
+ */
+export const decryptApiKeyReporting = (payload: EncryptedPayload, ctx?: KeyContext): { value: string; usedPreviousKey: boolean } => {
     try {
-        const keyBuffer = Buffer.from(env.ENCRYPTION_KEY, 'hex');
+        return { value: decryptWithKey(payload, ctx, env.ENCRYPTION_KEY), usedPreviousKey: false };
+    } catch (currentError) {
+        const previous = (process.env.ENCRYPTION_KEY_PREVIOUS ?? '').trim();
+        if (previous) {
+            try {
+                return { value: decryptWithKey(payload, ctx, previous), usedPreviousKey: true };
+            } catch {
+                // fall through to the single error below: the caller learns nothing about which key was tried
+            }
+        }
+        throw currentError;
+    }
+};
+
+const decryptWithKey = (payload: EncryptedPayload, ctx: KeyContext | undefined, keyHex: string): string => {
+    try {
+        const keyBuffer = Buffer.from(keyHex, 'hex');
         const ivBuffer = Buffer.from(payload.iv, 'hex');
         const authTagBuffer = Buffer.from(payload.authTag, 'hex');
 

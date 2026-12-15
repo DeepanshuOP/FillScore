@@ -83,6 +83,14 @@ export function loadEnv(warn: (message: string) => void = console.warn, options:
         throw new Error('ENCRYPTION_KEY must be 64 hex characters (32 bytes)');
     }
 
+    // Key rotation: the old key may stay as ENCRYPTION_KEY_PREVIOUS while stored credentials are written again under the new one.
+    // Validated the same way, and never echoed. Empty or unset means no rotation is in progress.
+    const previousKey = (process.env.ENCRYPTION_KEY_PREVIOUS ?? '').trim();
+    if (previousKey) {
+        if (!/^[0-9a-fA-F]{64}$/.test(previousKey)) throw new Error('ENCRYPTION_KEY_PREVIOUS must be 64 hex characters (32 bytes)');
+        if (previousKey.toLowerCase() === (process.env.ENCRYPTION_KEY as string).toLowerCase()) throw new Error('ENCRYPTION_KEY_PREVIOUS must differ from ENCRYPTION_KEY');
+    }
+
     // F-17: a deployed process must run with NODE_ENV=production (secure cookies, no debug output).
     // Render sets RENDER / RENDER_SERVICE_ID; the backend Docker image sets FILLSCORE_DEPLOY=1.
     const deployMarker = DEPLOY_MARKERS.find(name => (process.env[name] || '').trim() !== '');
