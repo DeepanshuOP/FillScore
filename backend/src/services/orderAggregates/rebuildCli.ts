@@ -1,8 +1,10 @@
 /**
  * `npm run aggregates:rebuild` (phase A, 2026-12-05): build the order aggregates of one account or of every account that has orders.
- * It reads the address of the database from the environment variable MONGODB_URI only (no .env file is read here), refuses an address that is
- * not one local host unless `--i-understand` is given, and never prints the address. Deepanshu runs it on Atlas himself:
- *   MONGODB_URI=<atlas address> npm run aggregates:rebuild -- --i-understand [--account <id>] [--dry-run]
+ * It reads the address of the database from MONGODB_URI as the backend's environment loader leaves it (src/config/env.ts, imported first by
+ * the entry script: the process environment, then backend/.env when run from backend/), never from the command line (F4, order of
+ * 2026-12-07: an address typed as an argument is refused without being echoed). It refuses an address that is not one local host unless
+ * `--i-understand` is given, and never prints the address. Deepanshu runs it on Atlas himself, from backend/ with the address in backend/.env:
+ *   npm run aggregates:rebuild -- --i-understand [--account <id>] [--dry-run]
  * A rebuild writes only `order_aggregates` and `order_aggregate_meta`: it does not touch orders, trades or measurements, and it never
  * deletes dirty marks. It is safe to run again; each run makes a new build and then removes the older one.
  */
@@ -11,16 +13,35 @@ import { assertLocalUri } from '../../perf/perfData';
 import { Order } from '../../models/Order';
 import { rebuildAccount } from './store';
 
-export interface RebuildArgs { account: string | null; dryRun: boolean; iUnderstand: boolean }
+export interface RebuildArgs { account: string | null; dryRun: boolean; iUnderstand: boolean; help: boolean }
+
+export const HELP = [
+    'npm run aggregates:rebuild -- [--account <id>] [--dry-run] [--i-understand] [--help]',
+    '',
+    'Builds the order aggregates (order_aggregates, order_aggregate_meta) of one account, or of every account that has orders.',
+    '',
+    'Database address: MONGODB_URI, as the backend\'s environment loader (src/config/env.ts) leaves it: the process environment first,',
+    'then backend/.env when the command runs from backend/. The address is never read from the command line, and it is never printed.',
+    '',
+    '  --account <id>   rebuild this account only',
+    '  --dry-run        count the accounts and their orders; write nothing',
+    '  --i-understand   allow an address that is not one local host (this writes order_aggregates and order_aggregate_meta there)',
+    '  --help, -h       print this text; connect to nothing',
+];
+
+const NO_ADDRESS_ARGS = 'a database address is never read from the command line: set MONGODB_URI in backend/.env or the environment (see --help)';
 
 export function parseArgs(argv: string[]): RebuildArgs {
-    const out: RebuildArgs = { account: null, dryRun: false, iUnderstand: false };
+    const out: RebuildArgs = { account: null, dryRun: false, iUnderstand: false, help: false };
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
-        if (a === '--dry-run') out.dryRun = true;
+        if (a === '--help' || a === '-h') out.help = true;
+        else if (a === '--dry-run') out.dryRun = true;
         else if (a === '--i-understand') out.iUnderstand = true;
         else if (a === '--account') { const v = argv[++i]; if (!v || v.startsWith('--')) throw new Error('--account needs an account id'); out.account = v; }
-        else throw new Error(`unknown argument: ${a}`);
+        // an address (or an option meant to carry one) on the command line would sit in the shell history: refuse it, and do not repeat it
+        else if (/:\/\/|^--(uri|mongodb-uri|mongo-uri|db|database)(=|$)/i.test(a)) throw new Error(NO_ADDRESS_ARGS);
+        else throw new Error(`unknown argument (argument ${i + 1}; its value is not repeated): see --help`);
     }
     return out;
 }
@@ -35,6 +56,7 @@ export function checkTarget(uri: string | undefined, iUnderstand: boolean): void
 
 export async function runRebuild(argv: string[], env: Record<string, string | undefined>, log: (line: string) => void): Promise<{ accounts: number; rebuilt: number }> {
     const args = parseArgs(argv);
+    if (args.help) { HELP.forEach(l => log(l)); return { accounts: 0, rebuilt: 0 }; }
     checkTarget(env.MONGODB_URI, args.iUnderstand);
     const opened = mongoose.connection.readyState === 0;   // close only a connection this run opened (a test shares one)
     if (opened) await mongoose.connect(env.MONGODB_URI!);

@@ -7,8 +7,8 @@ import { deleteAccountAggregates, markDirty, rebuildAccount } from '../store';
 
 describe('rebuild command: arguments and the target it refuses', () => {
     it('reads the flags', () => {
-        expect(parseArgs([])).toEqual({ account: null, dryRun: false, iUnderstand: false });
-        expect(parseArgs(['--account', 'abc', '--dry-run', '--i-understand'])).toEqual({ account: 'abc', dryRun: true, iUnderstand: true });
+        expect(parseArgs([])).toEqual({ account: null, dryRun: false, iUnderstand: false, help: false });
+        expect(parseArgs(['--account', 'abc', '--dry-run', '--i-understand'])).toEqual({ account: 'abc', dryRun: true, iUnderstand: true, help: false });
     });
     it('refuses an unknown flag and a missing account value', () => {
         expect(() => parseArgs(['--apply'])).toThrow(/unknown/i);
@@ -29,6 +29,53 @@ describe('rebuild command: arguments and the target it refuses', () => {
         const scheme = 'mongodb' + '+srv';      // joined here so no connection string with a password is written out in this file (the secret scan reads text)
         const pw = 'pw-' + Math.random().toString(36).slice(2, 10);
         try { checkTarget(`${scheme}://user:${pw}@cluster0.example.mongodb.net/x`, false); } catch (e: any) { expect(String(e.message)).not.toMatch(new RegExp(`${pw}|cluster0|user:`)); }
+    });
+});
+
+// F4 (order of 2026-12-07): the address comes only from the environment loader (src/config/env.ts: the process environment, then backend/.env),
+// never from the command line; --help says so; an address typed as an argument is refused without being echoed.
+describe('rebuild command: where the database address comes from', () => {
+    const scheme = 'mongodb' + '+srv';
+    it('reads the flags, with --help', () => {
+        expect(parseArgs(['--help']).help).toBe(true);
+        expect(parseArgs(['-h']).help).toBe(true);
+        expect(parseArgs([]).help).toBe(false);
+    });
+    it('--help prints where the address is read from, and connects to nothing', async () => {
+        const lines: string[] = [];
+        const state = mongoose.connection.readyState;
+        const out = await runRebuild(['--help'], {}, (l) => lines.push(l));
+        const text = lines.join('\n');
+        expect(out).toEqual({ accounts: 0, rebuilt: 0 });
+        expect(text).toMatch(/MONGODB_URI/);
+        expect(text).toMatch(/environment loader/i);
+        expect(text).toMatch(/src\/config\/env\.ts/);
+        expect(text).toMatch(/never read from the command line/i);
+        expect(text).toMatch(/--i-understand/);
+        expect(mongoose.connection.readyState).toBe(state);
+    });
+    it('an address given as an argument is refused, and the error does not repeat it', () => {
+        const pw = 'pw-' + Math.random().toString(36).slice(2, 10);
+        for (const arg of [`${scheme}://user:${pw}@cluster9.example/x`, `mongodb://user:${pw}@10.0.0.9/x`, `--uri=mongodb://127.0.0.1/${pw}`]) {
+            let msg = '';
+            try { parseArgs([arg]); } catch (e: any) { msg = String(e.message); }
+            expect(msg, arg).toMatch(/never read from the command line/i);
+            expect(msg, arg).not.toContain(pw);
+            expect(msg, arg).not.toMatch(/cluster9|user:/);
+        }
+        let msg = '';
+        try { parseArgs(['--account', 'x', `stray-${pw}`]); } catch (e: any) { msg = String(e.message); }
+        expect(msg).toMatch(/unknown argument/i);
+        expect(msg).not.toContain(pw);                                   // no argument value is echoed at all
+    });
+    it('the entry script loads the environment through src/config/env.ts before it runs', async () => {
+        const fs = await import('fs');
+        const path = await import('path');
+        const src = fs.readFileSync(path.resolve(__dirname, '../../../scripts/rebuildAggregates.ts'), 'utf8');
+        const loader = src.indexOf("import '../config/env'");
+        expect(loader).toBeGreaterThanOrEqual(0);
+        expect(loader).toBeLessThan(src.indexOf('runRebuild('));
+        expect(src).toMatch(/runRebuild\(process\.argv\.slice\(2\), process\.env,/);
     });
 });
 
