@@ -13,7 +13,7 @@ FillScore grades **past** crypto execution quality. It never predicts, signals o
 | Backend (:3001) | Node 26, Express, Mongoose, zod | accounts and sessions, exchange sync, v1 scoring, the audit and explain read routes, evidence packs, API keys, PDF and CSV | Render |
 | ml-service (:8000) | Python 3.11, FastAPI, numpy | measurement v2, scoring v2, expected cost, the Council and Ask, the broker-file check, the evaluation harness | Render |
 | MCP server | Node 26, MCP SDK, stdio | six read-only tools over the API, a scorecard MCP App | the user's machine |
-| `fillscore-metrics` | Python, no dependencies | the measurement formulas, generated from the ml-service code | PyPI (not yet published: `docs/RELEASE.md`) |
+| `fillscore-metrics` | Python, no dependencies | the measurement formulas, generated from the ml-service code | PyPI (1.0.0, read 2026-12-15: `https://pypi.org/pypi/fillscore-metrics/json`; release steps in `docs/RELEASE.md`) |
 | Database | MongoDB Atlas, database `fillscore` | everything persisted | Atlas free tier |
 
 Source: `ARCHITECTURE.md` §1, §2, §3, `docs/DEPLOY.md`. The diagram is at the top of the README.

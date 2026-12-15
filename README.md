@@ -22,10 +22,10 @@ pip install fillscore-metrics     # the measurement formulas as a dependency-fre
 npx fillscore-mcp                 # the read-only MCP server for AI clients (0.1.0); needs FILLSCORE_API_URL and FILLSCORE_API_KEY
 ```
 
-The two packages are built and checked (`scripts/release_check.sh`) but **not yet published**: until Deepanshu publishes them
-([`docs/RELEASE.md`](docs/RELEASE.md)), both lines fail and the PyPI and npm badges above read "not found". The MCP server is versioned on
-its own (0.1.0); the product and `fillscore-metrics` are 1.0.0. Details: [`packages/fillscore-metrics/`](packages/fillscore-metrics/),
-[`mcp-server/`](mcp-server/).
+Both packages are published: `fillscore-metrics` 1.0.0 on PyPI (uploaded 2026-12-05, `https://pypi.org/pypi/fillscore-metrics/json`, read
+2026-12-15) and `fillscore-mcp` 0.1.0 on npm (`npm view fillscore-mcp version`, read 2026-12-15); the git tag `v1.0.0` marks the product release.
+The MCP server is versioned on its own (0.1.0); the product and `fillscore-metrics` are 1.0.0. Release steps: [`docs/RELEASE.md`](docs/RELEASE.md).
+Details: [`packages/fillscore-metrics/`](packages/fillscore-metrics/), [`mcp-server/`](mcp-server/).
 
 ## Engineering highlights
 

@@ -2,6 +2,23 @@
 
 This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A new session reads the brief, then this file, then `docs/HANDOFF.md`, and continues from "Next concrete action".
 
+## Order of 2026-12-16 (worked from 2026-12-15): unblock, SRS, audit, competitors, feature plan, build. Plan: `docs/plans/ORDER-2026-12-16.md`
+
+- **Next concrete action: Phase 1: write `docs/SRS.md`** (then Phase 2 audit, 3 competitors, 4 feature plan, 5 build: RAG first). Local commits only.
+- **0.1 done: the orjson gate is green by an upgrade, with no allowlist entry.** `pip index versions` 2026-12-15: orjson 3.13.0 is still the newest
+  (no fix), but `langgraph` 1.3.3 exists. It brings `langgraph-sdk` 0.4.17 and `langsmith` 0.16.12, which depend on `meteorjson` 3.13.0
+  (Trail of Bits' fork of orjson, first release 2026-12-09; read from the wheel METADATA and its changelog) and no longer on orjson. Pins:
+  `ml-service/requirements.txt` `langgraph==1.3.3`; `requirements.lock` recompiled in place (`uv pip compile ... -P langsmith -P langchain-core`),
+  so only langgraph, langgraph-sdk, langsmith, langchain-core and meteorjson moved and orjson left. Exposure: no FillScore file imports orjson,
+  langsmith or langgraph_sdk (the one langgraph import is `agents/council.py:28`). `audit_gate.py pip requirements.lock`: `ok (0 failing,
+  0 noted)`. ml-service pytest: `2003 passed, 10 deselected, 2 warnings`. Recorded in `SECURITY.md` and `THIRD_PARTY_LICENSES.md`.
+  **Decision for Deepanshu:** meteorjson is a young, temporary fork (maintenance window to 2027-05-31 per its README). The alternative is an
+  expiring allowlist entry on orjson. I chose the upgrade because the order says to pin a fixed version when one exists.
+  The proposal file `.work/proposed/orjson-advisories.md` is now answered by this entry.
+- **0.2 done: README says what is true.** `fillscore-metrics` 1.0.0 on PyPI (upload time 2026-12-05T13:21:36, from the PyPI JSON API),
+  `fillscore-mcp` 0.1.0 on npm (`npm view`, bin `server.mjs`, MIT), tag `v1.0.0` (`git tag`). "Not yet published" removed from README and
+  `docs/SYSTEM_DESIGN.md`; older milestone reports stay as written. Backend doc-reading tests: `Tests 89 passed (89)`.
+
 ## Order of 2026-12-07 (worked 2026-12-15): close the follow-ups (F1-F5) and prepare the launch pack (L1-L6)
 
 - **Next concrete action: Launch pack ready: Deepanshu reviews and runs real-account validation** (`docs/launch/REAL_ACCOUNT_RUNBOOK.md`).
