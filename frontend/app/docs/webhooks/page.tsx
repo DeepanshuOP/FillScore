@@ -49,6 +49,7 @@ export default function WebhooksDoc() {
       <p className={p}>
         The body is JSON with <code className={code}>id</code> (the event id), <code className={code}>event</code>, <code className={code}>createdAt</code> and <code className={code}>data</code>.
         Answer with any 2xx status within 5 seconds. A redirect is not followed and counts as a failed attempt. The answer you send is not kept.
+        A delivery record (the body sent and its attempt log) is deleted 30 days after it was created.
       </p>
 
       <h2 className={h2}>Check the signature</h2>

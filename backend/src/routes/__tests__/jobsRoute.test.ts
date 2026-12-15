@@ -115,7 +115,8 @@ describe('jobs: sync and review run through the queue', () => {
         expect((await jobState(r.body.jobId)).result).toEqual({ runId: 'run-1', mode: 'deep', symbol: 'ETHUSDT' });
         expect(mlCalls).toHaveLength(1);
         expect(mlCalls[0].url).toBe('http://ml.test/internal/review');
-        expect(mlCalls[0].body).toEqual({ symbol: 'ETHUSDT', mode: 'deep', accountId: userId });
+        // F1 (order of 2026-12-07): the job id goes along as chargeKey, so the retries of this job are charged to the Council budget once
+        expect(mlCalls[0].body).toEqual({ symbol: 'ETHUSDT', mode: 'deep', chargeKey: String(r.body.jobId), accountId: userId });
         const claims = jwt.verify(mlCalls[0].auth.replace('Bearer ', ''), secret) as any;
         expect([claims.typ, claims.accountId]).toEqual(['measure', userId]);
     });

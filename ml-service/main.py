@@ -295,19 +295,22 @@ async def internal_verify_v2(body: MeasureRequest, request: Request) -> dict:
 class ReviewRequest(MeasureRequest):
     symbol: str
     mode: Literal["quick", "deep"] = "deep"
+    # the backend job's id, sent on every attempt: the retries of one job are charged to the budget once (F1, order of 2026-12-07)
+    chargeKey: str | None = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
 
 
 @app.post("/internal/review")
 async def internal_review(body: ReviewRequest, request: Request) -> dict:
     """The background full AI review (backend job queue, order of 2026-12-05 C1). Service token only; a demo account is refused; the
     account is the token's. Runs the same council_flow as the interactive endpoints and returns only the run id (the result is read from
-    the stored run). A job that runs twice reuses council_flow's content-hash cache, so a finished first attempt is not charged again."""
+    the stored run). A job that runs twice reuses council_flow's content-hash cache, so a finished first attempt is not charged again;
+    an attempt that failed after its charge is not charged again either, because every attempt carries the job's chargeKey."""
     account_id = _service_account(body, request)
     if not council_enabled():
         raise HTTPException(status_code=503, detail={"code": "COUNCIL_DISABLED", "message": "The AI review is switched off."})
     from agents.council_service import council_flow
     try:
-        result = await council_flow(account_id, body.symbol, mode=body.mode)
+        result = await council_flow(account_id, body.symbol, mode=body.mode, charge_key=body.chargeKey)
     except Exception as e:
         code = classify_exception(e)
         print(f"[review] failed code={code} type={type(e).__name__}")

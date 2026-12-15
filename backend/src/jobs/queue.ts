@@ -63,7 +63,11 @@ export async function appendEvent(id: Id, type: string, data?: unknown, now = ne
     await Job.updateOne({ _id: id }, [{ $set: { ...eventFields(type, lit(data ?? null), now), updatedAt: lit(now) } }], { updatePipeline: true });
 }
 
-export interface ClaimOptions { leaseMs: number; limit?: number; types?: JobType[] }
+export interface ClaimOptions {
+    leaseMs: number; limit?: number; types?: JobType[];
+    /** Called with a job that claim() marked dead (its lease ran out after the last attempt). Its failure never stops the claim. */
+    onDead?: (job: JobLean) => Promise<void>;
+}
 
 /** Claim one job for `owner`, or null. Skips an account whose slots (the limit) are all leased. */
 export async function claim(owner: string, opts: ClaimOptions, now = new Date()): Promise<JobLean | null> {
@@ -79,10 +83,12 @@ export async function claim(owner: string, opts: ClaimOptions, now = new Date())
         if (!candidate) return null;
         // a lease that ran out after the last allowed attempt: the job crashed its workers every time. It ends dead; it is not run again.
         if (candidate.state === 'leased' && candidate.attempts >= candidate.maxAttempts) {
-            await Job.findOneAndUpdate(
+            const dead = await Job.findOneAndUpdate(
                 { _id: candidate._id, state: 'leased', leaseExpiresAt: { $lt: now } },
                 [{ $set: { state: lit('dead'), slot: null, leaseOwner: null, leaseExpiresAt: null, lastError: lit('lease_expired_after_max_attempts'), updatedAt: lit(now),
-                    ...eventFields('dead', lit({ reason: 'lease_expired_after_max_attempts' }), now) } }], { updatePipeline: true });
+                    finishedAt: lit(now), ...eventFields('dead', lit({ reason: 'lease_expired_after_max_attempts' }), now) } }], { returnDocument: 'after', updatePipeline: true });
+            // F2: what the dead job held (a sync lock) is released now, not when that lock's own lease runs out
+            if (dead && opts.onDead) await opts.onDead(dead.toObject() as JobLean).catch((e: any) => console.error('[jobs] onDead failed:', e?.name));
             continue;
         }
         for (let slot = 0; slot < limit; slot++) {
@@ -112,7 +118,7 @@ export async function heartbeat(id: Id, owner: string, leaseMs: number, now = ne
 
 export async function complete(id: Id, owner: string, result: unknown, now = new Date()): Promise<boolean> {
     const r = await Job.updateOne({ _id: id, state: 'leased', leaseOwner: owner },
-        [{ $set: { state: lit('succeeded'), slot: null, leaseOwner: null, leaseExpiresAt: null, result: lit(result ?? null), lastError: null, updatedAt: lit(now),
+        [{ $set: { state: lit('succeeded'), slot: null, leaseOwner: null, leaseExpiresAt: null, result: lit(result ?? null), lastError: null, updatedAt: lit(now), finishedAt: lit(now),
             ...eventFields('succeeded', lit(result ?? null), now) } }], { updatePipeline: true });
     return r.modifiedCount === 1;
 }
@@ -125,7 +131,7 @@ export async function fail(id: Id, owner: string, error: string, opts: { maxAtte
     const dead = opts.retryable === false || cur.attempts >= max;
     const runAt = new Date(now.getTime() + backoffMs(cur.attempts));
     const set = dead
-        ? { state: lit('dead'), slot: null, leaseOwner: null, leaseExpiresAt: null, lastError: lit(error), updatedAt: lit(now) }
+        ? { state: lit('dead'), slot: null, leaseOwner: null, leaseExpiresAt: null, lastError: lit(error), updatedAt: lit(now), finishedAt: lit(now) }
         : { state: lit('queued'), slot: null, leaseOwner: null, leaseExpiresAt: null, lastError: lit(error), runAt: lit(runAt), updatedAt: lit(now) };
     const out = await Job.findOneAndUpdate({ _id: id, state: 'leased', leaseOwner: owner },
         [{ $set: { ...set, ...eventFields(dead ? 'dead' : 'retry', lit({ error, attempt: cur.attempts, ...(dead ? {} : { runAt }) }), now) } }], { returnDocument: 'after', updatePipeline: true });

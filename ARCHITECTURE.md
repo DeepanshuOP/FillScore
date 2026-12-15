@@ -317,6 +317,7 @@ iPhone 15 in real WebKit), `e2e-shots/lighthouse5.mjs` (Lighthouse mobile, media
 | `exceptionreviews`, `analyticsdailies`, `syncjobs`, `api_keys` | Review states; anonymous daily counters; the sync lock and status; personal API keys (hash only) |
 | `order_aggregates`, `order_aggregate_meta`, `order_aggregate_dirty` | Derived, rebuildable order aggregates per account and UTC day (schema version 1), the build readers use, and "this day changed" marks (see below) |
 | `marketcaches` | Kline cache, 24 hour TTL |
+| `jobs`, `webhook_endpoints`, `webhook_deliveries` | Background jobs (TTL: 30 days after `finishedAt`); webhook endpoints; delivery records (TTL: 30 days after `createdAt`) |
 | `council_runs` | Persisted Council runs (written by ml-service; `created_at` is an ISO string) |
 
 `dataSource` (`synthetic-demo` or `real-user`) is set once and enforced at schema level. Demo trader
@@ -347,7 +348,8 @@ property test. Writers write data first and mark the affected days second (sync 
 end of `syncAccountTrades`; the measurement job via `ml-service/measure/aggregate_marks.py`); a refresh recomputes a marked day
 and deletes the mark only if its sequence number is unchanged; a sweeper (60 s) folds leftover marks. A full rebuild writes a new
 build, flips `order_aggregate_meta`, then deletes the old build (`npm run aggregates:rebuild`, refuses a non-local database unless
-`--i-understand`). The aggregates are derived data: not in the account export, removed with the account.
+`--i-understand`; the address comes only from `MONGODB_URI` through the environment loader `src/config/env.ts`, never from
+the command line; `--help` says so). The aggregates are derived data: not in the account export, removed with the account.
 
 Canonical v1 demo scores (the frozen, published audits): `demo-disciplined` 95.885 (A), `demo-moderate` 84.809 (B),
 `demo-aggressive` 60.675 (C).
@@ -384,7 +386,11 @@ renewed every 20 s); a worker that dies leaves it leased and any worker takes it
 counted); a failure retries after 30 s, 60 s, 120 s... (cap 15 minutes) and the last allowed attempt ends the job `dead`;
 an `Idempotency-Key` makes a repeated POST return the first job; one job per account and type runs at a time (a unique
 partial index on the leased slot). Handlers are safe to repeat (the sync upserts; a repeated review reuses the Council's
-content-hash cache). The worker starts in `index.ts` (not in tests; a route also kicks it right after enqueueing).
+content-hash cache, and every attempt of a review job sends the job id as `chargeKey`, which the ml-service budget charges
+once, so a retried review pays for one audit). A job that ends `dead` releases what it held: a sync job's lock is set
+`failed: lease_expired` at once (`releaseSyncLockOfDeadJob`), not after the lock's 15-minute lease. Retention: a finished
+job carries `finishedAt` and a TTL index deletes it 30 days later (queued and leased jobs have no `finishedAt` and never
+expire); `webhook_deliveries` expire 30 days after `createdAt`. The worker starts in `index.ts` (not in tests; a route also kicks it right after enqueueing).
 Webhooks (C2) ride the same queue as `webhook` jobs: `backend/src/webhooks/` (`signature.ts` HMAC-SHA256 over `<t>.<body>`
 in `FillScore-Signature: t=<unix>,v1=<hex>` with a 5-minute tolerance, `urlGuard.ts` SSRF checks, `deliver.ts` transport and
 handler, `service.ts` events, `secrets.ts`), models `WebhookEndpoint` (signing secret AES-256-GCM, bound to account and

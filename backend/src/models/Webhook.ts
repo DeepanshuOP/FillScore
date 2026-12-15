@@ -54,6 +54,9 @@ const DeliverySchema = new Schema<WebhookDeliveryDoc>({
 DeliverySchema.index({ accountId: 1, createdAt: -1 });
 DeliverySchema.index({ endpointId: 1, createdAt: -1 });
 DeliverySchema.index({ endpointId: 1, eventId: 1 }, { unique: true });      // one delivery per event and endpoint (an event raised twice is one event)
+/** F2 (order of 2026-12-07): a delivery record is kept 30 days after it was created, then MongoDB's TTL monitor deletes it. */
+export const DELIVERY_RETENTION_S = 30 * 86_400;
+DeliverySchema.index({ createdAt: 1 }, { expireAfterSeconds: DELIVERY_RETENTION_S });
 
 export const WebhookEndpoint = mongoose.model<WebhookEndpointDoc>('WebhookEndpoint', EndpointSchema);
 export const WebhookDelivery = mongoose.model<WebhookDeliveryDoc>('WebhookDelivery', DeliverySchema);

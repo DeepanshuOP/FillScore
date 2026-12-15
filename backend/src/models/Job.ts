@@ -30,9 +30,14 @@ export interface JobDocument {
     eventSeq: number;
     result?: unknown;
     lastError?: string | null;
+    /** Set when the job succeeds or dies; absent while queued or leased. The TTL index below deletes a finished job 30 days later. */
+    finishedAt?: Date | null;
     createdAt: Date;
     updatedAt: Date;
 }
+
+/** F2 (order of 2026-12-07): a finished job is kept 30 days, then MongoDB's TTL monitor deletes it (it runs about once a minute). */
+export const JOB_RETENTION_S = 30 * 86_400;
 
 const JobSchema = new Schema<JobDocument>({
     accountId: { type: String, required: true },
@@ -50,6 +55,7 @@ const JobSchema = new Schema<JobDocument>({
     eventSeq: { type: Number, required: true, default: 0 },
     result: { type: Schema.Types.Mixed, default: null },
     lastError: { type: String, default: null },
+    finishedAt: { type: Date },
     createdAt: { type: Date, required: true },
     updatedAt: { type: Date, required: true },
 }, { collection: 'jobs', minimize: false });
@@ -61,5 +67,7 @@ JobSchema.index({ accountId: 1, type: 1, slot: 1 }, { unique: true, partialFilte
 // the claim query: due queued jobs, and leased jobs whose lease ran out
 JobSchema.index({ state: 1, runAt: 1 });
 JobSchema.index({ state: 1, leaseExpiresAt: 1 });
+// retention: only finished jobs carry finishedAt, so a queued or leased job never expires
+JobSchema.index({ finishedAt: 1 }, { expireAfterSeconds: JOB_RETENTION_S });
 
 export const Job = mongoose.model<JobDocument>('Job', JobSchema);

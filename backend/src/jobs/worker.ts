@@ -35,6 +35,8 @@ export interface WorkerOptions {
     /** Concurrent jobs per account and type. */
     limit?: number;
     now?: () => Date;
+    /** Called once a job ends dead (a failed last attempt, or a lease that ran out after it): release what it held (F2). */
+    onDead?: (job: JobLean) => Promise<void>;
 }
 
 export const newOwner = () => `w-${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
@@ -44,7 +46,7 @@ export async function runOnce(handlers: Handlers, opts: WorkerOptions = {}): Pro
     const owner = opts.owner ?? newOwner();
     const leaseMs = opts.leaseMs ?? LEASE_MS;
     const now = opts.now ?? (() => new Date());
-    const job = await claim(owner, { leaseMs, limit: opts.limit ?? 1, types: Object.keys(handlers) as JobType[] }, now());
+    const job = await claim(owner, { leaseMs, limit: opts.limit ?? 1, types: Object.keys(handlers) as JobType[], onDead: opts.onDead }, now());
     if (!job) return null;
     const handler = handlers[job.type]!;
     let lostLease = false;
@@ -61,6 +63,7 @@ export async function runOnce(handlers: Handlers, opts: WorkerOptions = {}): Pro
         // the message of a thrown error can hold a URL or a key: only its name and our own NonRetryable text are stored
         const msg = e instanceof NonRetryable ? e.message : (e?.name ?? 'Error');
         const out = await fail(job._id, owner, msg, { retryable: !(e instanceof NonRetryable) }, now());
+        if (out?.state === 'dead' && opts.onDead) await opts.onDead(out).catch((err: any) => console.error('[jobs] onDead failed:', err?.name));
         return out ? (out.state === 'dead' ? 'dead' : 'retry') : 'lost';
     } finally {
         clearInterval(beat);

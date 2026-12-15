@@ -213,11 +213,13 @@ async def _run_quick(account_id, symbol, packets, hashes, trades, llm, on_event)
     return out
 
 
-async def council_flow(account_id: str, symbol: str, on_event: EventSink = None, llm=None, mode: str = "deep"):
+async def council_flow(account_id: str, symbol: str, on_event: EventSink = None, llm=None, mode: str = "deep",
+                       charge_key: Optional[str] = None):
     """One audit of an account's past executions. mode "deep" is the 9-call Council (returns a CouncilResult); "quick" is the
     single-call audit (returns a dict with mode "quick"). Both read the same packets, use the same content-hash cache (a
     run of one mode never serves the other), and draw on the same budget: Deep costs 9 units, Quick 1 (config.budget).
-    A demo account is never run live in either mode: its stored Council run is served."""
+    A demo account is never run live in either mode: its stored Council run is served. `charge_key` (a background job's id, sent
+    on every attempt) makes the retries of one job pay once (config.budget)."""
     from agents import persistence
     from config.budget import DEEP_UNITS, QUICK_UNITS, council_budget
     from config.versions import METRICS_VERSION, PROMPT_VERSION, SINGLE_PROMPT_VERSION
@@ -268,7 +270,7 @@ async def council_flow(account_id: str, symbol: str, on_event: EventSink = None,
         raise CouncilError(MODEL_UNAVAILABLE)
     if problem is not None:
         raise CouncilError(DAILY_BUDGET_EXHAUSTED)
-    decision = council_budget.try_acquire(account_id, QUICK_UNITS if quick else DEEP_UNITS)
+    decision = council_budget.try_acquire(account_id, QUICK_UNITS if quick else DEEP_UNITS, charge_key=charge_key)
     if not decision.allowed:
         code = RATE_LIMIT_EXHAUSTED if decision.reason == "account" else DAILY_BUDGET_EXHAUSTED
         # A refused Deep audit says whether the cheaper Quick audit would still be allowed: never a silent failure.

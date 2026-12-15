@@ -11,6 +11,10 @@ Limits are read from the environment on every call (0 disables a limit):
 
 State is in memory, which is correct for the single-instance deployment this runs in today.
 Moving to several instances needs a shared store (see ROADMAP R5-C8).
+
+A charge key (F1, order of 2026-12-07): a background review job sends its job id on every attempt, and a key is charged once per
+account (remembered CHARGE_KEY_TTL_S), so a job that fails and is retried pays for one audit, not one per attempt. The keys are in
+memory like the rest: a process restart forgets them, together with the hourly use they paid for.
 """
 from __future__ import annotations
 
@@ -28,6 +32,7 @@ DEEP_UNITS = 9
 QUICK_UNITS = 1
 ACCOUNT_WINDOW_S = 3600
 SECONDS_PER_DAY = 86400
+CHARGE_KEY_TTL_S = SECONDS_PER_DAY
 
 
 @dataclass(frozen=True)
@@ -64,6 +69,7 @@ class RunBudget:
         self._day_key = 0
         self._day_count = 0                                            # units
         self._account_day: dict[str, int] = {}                         # units each account took on the current UTC day
+        self._charged: dict[tuple[str, str], float] = {}               # (account, charge key) -> when it was charged
 
     def reset(self) -> None:
         with self._lock:
@@ -71,6 +77,7 @@ class RunBudget:
             self._day_key = 0
             self._day_count = 0
             self._account_day.clear()
+            self._charged.clear()
 
     def _limits(self) -> tuple[int, int]:
         per_account = (
@@ -97,13 +104,18 @@ class RunBudget:
             hits.popleft()
         return hits
 
-    def try_acquire(self, account_id: str, units: int = DEEP_UNITS) -> BudgetDecision:
+    def try_acquire(self, account_id: str, units: int = DEEP_UNITS, charge_key: str | None = None) -> BudgetDecision:
         """Take `units` from the account's hourly allowance and the day's cap, or refuse and say which. The limits are
-        in Deep runs (units of DEEP_UNITS): a Quick audit is QUICK_UNITS. A refusal uses nothing."""
+        in Deep runs (units of DEEP_UNITS): a Quick audit is QUICK_UNITS. A refusal uses nothing and records no key.
+        A `charge_key` this account already paid for (within CHARGE_KEY_TTL_S) is allowed and takes nothing."""
         per_account, daily = self._limits()
         now = self._clock()
 
         with self._lock:
+            for k in [k for k, t in self._charged.items() if t <= now - CHARGE_KEY_TTL_S]:
+                del self._charged[k]
+            if charge_key is not None and (account_id, charge_key) in self._charged:
+                return BudgetDecision(True)
             hits = self._roll(account_id, now)
             used = sum(u for _, u in hits)
             cap = per_account * DEEP_UNITS
@@ -123,6 +135,8 @@ class RunBudget:
             hits.append((now, units))
             self._day_count += units
             self._account_day[account_id] = self._account_day.get(account_id, 0) + units
+            if charge_key is not None:
+                self._charged[(account_id, charge_key)] = now
             return BudgetDecision(True)
 
     def status(self, account_id: str) -> dict:
