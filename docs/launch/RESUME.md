@@ -1,59 +1,91 @@
 # Resume bullets and the 60-second summary
 
-Draft for Deepanshu to edit. Written 2026-11-22. Each bullet holds **one number**, and the source of that number is in brackets: a file in this
-repository, or a command that was run on 2026-11-22. Change the wording to your own; keep the number tied to its source. Every bullet states
-what the project does today. FillScore is a student project; no real user has been scored yet (`docs/STATUS.md`), so none of these bullets
-claims users or revenue.
+Draft for Deepanshu to edit. Rewritten 2026-12-15 from the repository as it stands that day (the 2026-11-22 draft is in git history).
+Each bullet holds **one number**, with its source in brackets: a file in this repository or a command and the date it ran. Every number was
+measured by this repository. Change the wording to your own; keep each number tied to its source. FillScore is a student project; no real
+user has been scored yet, so no bullet claims users, traffic or revenue.
 
 ## AI engineer
 
-- Built a nine-call language-model audit (four specialists, a prosecution and defence debate, a synthesis) in which a model writes placeholders and
-  code inserts every number; checked 36 recorded runs against six invariants with 0 gated violations
-  [`python ml-service/evals/run_offline.py`; table in `README.md`, "Evaluation"].
-- Wrote a versioned claim check that removes causal and advice wording from model text, with five rule versions (1.0.0 to 1.4.0) and 16 hand-written
-  cases for the newest [`ml-service/agents/claims.py`; `ml-service/tests/test_claim_rules_1_4_0.py`, 16 passed].
-- Reported the weak results as results: the evidence-citation check fails on 36 of 36 recorded runs and the cause is in the measure, not the models;
-  the single call against the nine-call Council is stated as small and descriptive, not a win
-  [`README.md` "Evaluation"; `ml-service/evals/ablation_results_v3.md`; `docs/research/LOG.md` §Z].
+- Replaced model-written sentences with typed claims in the Ask feature (the model returns a claim type and the ids of measured values; code
+  validates them and writes the sentence): 12 of 12 answers passed every check, against 5 of 12 placeholder answers used unchanged, on 12 fixed
+  questions, one demo account, one model, one run each [`ml-service/evals/ask_claims_runs/summary.json`, 2026-11-23; caveats in
+  `docs/EVALUATION.md`].
+- Built a nine-call language-model audit (four specialists, a prosecution and defence debate, a synthesis) behind placeholder grounding, a
+  versioned claim check and a counterfactual verifier; an offline judge found 0 gated violations in 36 recorded runs of 6 invariants each
+  [`python ml-service/evals/run_offline.py`, recordings of 2026-11-22; `docs/EVALUATION.md`].
+- Published the evaluation as a page whose every printed number is checked by a test against result files that CI regenerates from the
+  recordings, and made CI fail when any of the prompt and claim-rule versions changes without a result recorded under it: the claim check alone
+  has had 5 rule versions (1.0.0 to 1.4.0) [`frontend/app/evals/EvalsView.test.tsx`; `python -m evals.check_versions`;
+  `ml-service/evals/results/VERSIONS.json`].
 
-## Software developer
+## Software engineer (backend)
 
-- Shipped four services (Next.js on Vercel, Express and FastAPI on Render, a read-only MCP server) over MongoDB Atlas, with an API route table
-  of 75 rows that a test keeps equal to the code [`ARCHITECTURE.md`; `backend/src/__tests__/architectureDocs.test.ts`].
-- Kept 3,655 automated tests passing across the tiers in one session (backend 1,053, ml-service 1,810, frontend 727, end-to-end 39, MCP server 26;
-  the five ml-service tests that were red are named in `docs/PROGRESS.md`) [pytest, vitest, Playwright and `node --test` runs of 2026-11-22].
-- Designed read-only access end to end: exchange keys that can trade or withdraw are refused before storage, and personal API keys for AI clients
-  are read-only, hashed, limited to 60 requests a minute and expire after 90 days unless set otherwise
-  [`mcp-server/README.md`, "Limits, stated plainly"].
+- Replaced read-time summing with per-account, per-day aggregates (the old path kept as the test oracle): the whole-history order summary of a
+  synthetic 40,000-order account went from one answer in 17,140 ms to 10.6 requests per second at 10 connections, on one laptop
+  [`docs/PERFORMANCE.md`, "Order aggregates", 2026-12-05; machine named there; not a production figure].
+- Built a MongoDB-backed job queue (leases, fencing by lease owner, exponential backoff, idempotency keys, per-account concurrency through a
+  unique partial index) with signed webhooks on top; a retried AI review is now charged to the model budget once: 9 units for a job that
+  failed twice and then succeeded, not 27 [`ml-service/tests/test_review_charge_once.py`, `backend/src/jobs/__tests__/reviewCharge.test.ts`,
+  2026-12-15].
+- Kept 1,735 backend tests green with every exchange key read-only by construction: a key that can trade or withdraw is refused before
+  storage, and secrets are AES-256-GCM at rest [backend `npm test`, 186 files, 2026-12-15; `SECURITY.md`].
 
-## Data and analytics
+## Data
 
-- Measured each fill and order against real public Binance prints: the demo account `demo-moderate` has 607 fills in 245 orders scored against
-  January 2024 data, in 119 checksummed market-data files [`docs/STATUS.md`; `ml-service/demo_v2/out/manifest.json`, `tapes`].
-- Built a cost-against-expectation model (a square-root impact model fitted on public prints, with 90% intervals) whose intervals covered 0.894 to 0.948 of held-out cases
-  in all 16 symbol-by-size cells, not tuned to hit the target [`docs/milestones/M3.md`].
-- Made "too few to tell" a first-class result: a group with fewer than 20 orders is not ranked, and an unmeasured value reads "insufficient data",
-  never zero [`mcp-server/README.md`, rankings; `DESIGN.md` section 11].
+- Measured every fill against real public Binance trades that carry the aggressor side (the last buyer- and seller-initiated print before the
+  fill, each at most 5 s old): the demo account `demo-moderate` has 607 fills in 245 orders measured against January 2024 data
+  [`docs/STATUS.md`; `ml-service/demo_v2/out/manifest.json`].
+- Fitted a cost-against-expectation model (square-root impact on public prints, with 90% intervals per order) whose intervals covered 0.894 to
+  0.948 of held-out days in all 16 symbol-by-size cells, without tuning to the target [`docs/milestones/M3.md`].
+- Proved two code paths equal with a property test: 40 random accounts from a seeded generator, random windows cut at the millisecond,
+  dollar sums equal within 1e-6, and a deliberate fault makes it fail
+  [`backend/src/services/orderAggregates/__tests__/orderAggregates.property.test.ts`; `docs/PERFORMANCE.md`].
 
 ## Web developer
 
-- Built a Next.js 16 and React 19 interface in a paper-and-ink design (one idea per screen, margin notes, a printed receipt) with 727 unit tests
-  and 39 browser tests [`npx vitest run` in `frontend/`; `npm run test:e2e`; `DESIGN.md` section 11].
-- Checked 48 screen states at two widths for overflow and accessibility: 0 overflow, and the one remaining automated accessibility report is
-  documented [`frontend/e2e-shots/qa3.ts`, pass `c1`; `docs/milestones/M8.md`].
-- Made the numbers shown in the browser come only from the server: the Council page prints "BTCUSDT only: 344 of the account's 607 fills" from two
-  served counts, and a browser test reads it from the real stream [`frontend/e2e/council-demo.spec.ts`; `docs/research/LOG.md` §AH].
+- Built a Next.js 16 and React 19 interface (receipts per order, a chart of the public trades around each demo order, saved views, a period
+  picker) covered by 1,219 unit tests and 133 browser tests [frontend `npx vitest run` and `npm run test:e2e`, 2026-12-15].
+- Made the browser print only numbers the server computed: the AI review page states its scope from two served counts ("BTCUSDT only: 344 of the
+  account's 607 fills"), and a browser test reads it from the real stream [`frontend/e2e/council-demo.spec.ts`; `docs/research/LOG.md` §AH].
+- Checked signed reports in the browser without uploading them: Ed25519 over a manifest of SHA-256 hashes, and an end-to-end test records
+  every request the page makes and finds 0 that carry the file [`frontend/e2e/verify-pack.spec.ts`].
 
-## Product manager
+## Product
 
-- Defined the product around eight invariants (audit the past, no model-written numbers, read-only keys, immutable provenance, frozen published
-  grades, no fabricated data, correlation not causation, free tier first) and enforced them in tests
-  [`docs/agent/MASTER_BRIEF.md`, "Invariants"].
-- Found and fixed a scope error before launch: the Council audited one symbol while every other screen covered the account, so its notes quoted
-  344 of 607 fills; it now says so on the page and the one-symbol packet no longer carries account-level concentration
-  [`docs/research/LOG.md` §AH].
-- Wrote the launch plan with a stated baseline of 0 real users scored and three launch measures (users scored, audits run, verified packs), and a
-  status table that shows 2 of 10 milestones done and 8 partial [`docs/product/PRD.md`; `docs/STATUS.md`].
+- Defined the product around 8 invariants (audit the past, no model-written numbers, read-only keys, immutable provenance, frozen published
+  grades, no fabricated data, correlation not causation, free tier first) and enforced them in tests and a guard hook
+  [`docs/agent/MASTER_BRIEF.md`, "Invariants"; `CLAUDE.md`].
+- Found and fixed a scope error before launch: the AI review audited one symbol while every other screen covered the account, so its notes
+  quoted 344 of 607 fills; the page now says so [`docs/research/LOG.md` §AH].
+- Wrote the launch pack with a stated baseline of 0 real users scored, and a one-command validation for the first real account that changes
+  only named README lines when it passes [`docs/launch/REAL_ACCOUNT_RUNBOOK.md`; `ml-service/scripts/validate_real_account.py`].
+
+## Facts I can say in an interview
+
+Each is true on 2026-12-15 and has a source; say the limit with the fact.
+
+- The spread is measured, not estimated: Binance's public trades carry the aggressor side (`docs/methodology/`).
+- A language model never writes a number a user sees; in Ask the model returns typed claims and code writes the sentence (ADR-0018,
+  `docs/research/decisions/ADR-0018-structured-claims.md`).
+- 12 of 12 typed answers against 5 of 12 placeholder answers: one account, one model, one run per question, so it shows the mechanism works,
+  not how often (`docs/EVALUATION.md`).
+- The evidence-citation measure misses on 18 of 18 recorded runs in both arms; it is reported, not hidden (`docs/EVALUATION.md`).
+- Scoring v1 is frozen; three locked demo grades (95.885 A, 84.809 B, 60.675 C) are asserted by a test (`gradeInvariance.test.ts`).
+- Signed reports verify offline with Node's built-in crypto only (`scripts/verify_evidence_pack.mjs`).
+- Aggregates: 0.1 to 10.6 requests per second for the whole-history summary on one laptop; the orders ledger is still slow, one answer in
+  18.5 s (`docs/PERFORMANCE.md`).
+- A failed and retried AI review is charged once per job (F1 of the order of 2026-12-07, tests named above).
+
+## Do not claim
+
+- **Real users.** No real user has been scored yet. Change this only after `REAL_ACCOUNT_RUNBOOK.md` passes, and then say "one account, my own".
+- **That the demos are real traders.** The three demo accounts are synthetic trader behaviour on real January 2024 Binance prices.
+- **A general cost model.** The expected-cost model is fitted on one month of data (January 2024) and four symbols.
+- **Production performance.** Every performance number is from one laptop, with the load tool, server and database on the same machine.
+- **That the nine-call Council beats a single call.** That comparison is small, on synthetic users, and its re-recording is parked.
+- **Compliance.** The evidence pack "supports your documentation"; it does not make anyone compliant with MiCA or SEC Rule 605.
+- **Published packages.** `fillscore-metrics` and `fillscore-mcp` are built and checked but not yet on PyPI or npm (`docs/RELEASE.md`).
 
 ## The 60-second spoken summary
 
