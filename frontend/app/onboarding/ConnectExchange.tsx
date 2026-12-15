@@ -17,6 +17,7 @@ import { Button } from '../ui/Button';
 import { Disclosure } from '../ui/Disclosure';
 import { Field } from '../ui/Field';
 import { GradeChip } from '../ui/GradeChip';
+import { toSyncResult, scoreText, type SyncResultView } from './syncResult';
 import { Logo } from '../components/shell/Logo';
 import Link from 'next/link';
 
@@ -146,12 +147,7 @@ export default function OnboardingPage() {
   // Sync state
   const [syncing, setSyncing] = useState(false);
   const [syncStatusText, setSyncStatusText] = useState('');
-  const [syncResult, setSyncResult] = useState<{
-    fillScore: number;
-    grade: string;
-    tradesIngested: number;
-    tradesScored: number;
-  } | null>(null);
+  const [syncResult, setSyncResult] = useState<SyncResultView | null>(null);
   const [noTrades, setNoTrades] = useState(false);
   const [lookbackDays, setLookbackDays] = useState<number>(365);
   const [extraSymbols, setExtraSymbols] = useState('');
@@ -258,7 +254,7 @@ export default function OnboardingPage() {
     if (s.state === 'needs_attention') { fail(r.error || 'key_not_read_only', undefined, undefined, { disable: r.disable, enable: r.enable }); return; }
     if (r.noScorableTrades) { setRefusal(null); setErrorMsg(`None of your trades could be scored: ${skippedNotice(r.skippedTrades) ?? 'no reasons recorded'}.`); return; }
     if (r.noTrades) { setNoTrades(true); return; }
-    setSyncResult({ fillScore: r.fillScore ?? 0, grade: r.grade ?? '-', tradesIngested: r.tradesIngested ?? 0, tradesScored: r.tradesScored ?? 0 });
+    setSyncResult(toSyncResult(r));   // a score the server did not send stays "not computed yet", never 0.0 (audit F-03)
     // A complete sync goes straight to the dashboard; a partial one stays so the note is read first.
     if (s.state === 'done') router.push('/app');
   };
@@ -351,8 +347,11 @@ export default function OnboardingPage() {
           <section className={CARD + ' gap-6 text-center'}>
             <div className="flex flex-col items-center gap-3">
               <p className="text-[13px] text-ui-graphite">Your FillScore</p>
-              <p className="text-[4rem] font-semibold leading-none tracking-[-0.02em] text-ui-ink">{syncResult.fillScore.toFixed(1)}</p>
-              <GradeChip grade={syncResult.grade} size="lg" label={`Grade ${syncResult.grade}`} />
+              {syncResult.fillScore === null
+                ? <p className="text-[1.5rem] font-semibold leading-none text-ui-ink">{scoreText(null)}</p>
+                : <p className="text-[4rem] font-semibold leading-none tracking-[-0.02em] text-ui-ink">{scoreText(syncResult.fillScore)}</p>}
+              {syncResult.grade && <GradeChip grade={syncResult.grade} size="lg" label={`Grade ${syncResult.grade}`} />}
+              <p className="text-[12px] text-ui-graphite">Data source: your connected account (real data, not the demo)</p>
             </div>
             <dl className="grid grid-cols-2 gap-4 border-t border-ui-rule pt-4 text-left">
               <div>
