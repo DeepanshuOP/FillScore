@@ -13,7 +13,7 @@ user has been scored yet, so no bullet claims users, traffic or revenue.
   `docs/EVALUATION.md`].
 - Built a nine-call language-model audit (four specialists, a prosecution and defence debate, a synthesis) behind placeholder grounding, a
   versioned claim check and a counterfactual verifier; an offline judge found 0 gated violations in 36 recorded runs of 6 invariants each
-  [`python ml-service/evals/run_offline.py`, recordings of 2026-11-22; `docs/EVALUATION.md`].
+  [`python ml-service/evals/run_offline.py`, judge run on 2026-11-22 and again on 2026-12-15; `docs/EVALUATION.md`].
 - Published the evaluation as a page whose every printed number is checked by a test against result files that CI regenerates from the
   recordings, and made CI fail when any of the prompt and claim-rule versions changes without a result recorded under it: the claim check alone
   has had 5 rule versions (1.0.0 to 1.4.0) [`frontend/app/evals/EvalsView.test.tsx`; `python -m evals.check_versions`;

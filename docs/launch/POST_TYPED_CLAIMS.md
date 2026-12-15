@@ -25,12 +25,13 @@ Code then replaced each placeholder with the stored value, formatted by code. Ar
 3. **A verifier** that recomputed proposed findings from the stored data.
 
 This worked, in the sense that no model-written number reached a user. The offline judge in the repository found 0 gated violations across
-36 recorded audit runs of six invariants each (`python ml-service/evals/run_offline.py`, recordings of 2026-11-22; table in
+36 recorded audit runs of six invariants each (`python ml-service/evals/run_offline.py`, judge run on 2026-11-22; table in
 `docs/EVALUATION.md`).
 
-But it worked by throwing text away. In the same recordings, the final summary of the nine-call audit reached the user as the model wrote it
-in only 2 of 21 runs; the rest were regenerated or replaced by code (`python ml-service/evals/placeholder_compliance.py`, table in
-`docs/EVALUATION.md`). The model kept writing things the checks had to remove: a date, an order id with digits in it, a "because". The
+But it worked by throwing text away. Over the 36 recordings plus the 3 demo runs, the final summary of the nine-call audit reached the user
+as the model wrote it in only 2 of 21 Council runs; the rest were regenerated or replaced by code
+(`python ml-service/evals/placeholder_compliance.py`, table in `docs/EVALUATION.md`). The model kept writing things the checks had to
+remove: an order id with digits in it, a "because". The
 guardrail held, but the model was doing a job it was bad at, and code was cleaning up after it.
 
 ## The second design: typed claims
@@ -73,7 +74,8 @@ Source: `ml-service/evals/ask_claims_runs/summary.json`, also published on the `
 
 The 7 degraded old-path answers broke down like this (from the same runs): 3 were empty after the checks (each named an order and lost the
 order id to the numeral check), 3 were removed for advice, prediction or a cause, and 1 held a number that was not a measured value. The
-48 live calls stayed inside the 60 I allowed for the experiment.
+comparison used 48 live calls; four answers were then recorded again under the tightened rules, 56 of the 60 live calls I allowed in all
+(`docs/EVALUATION.md`).
 
 ## What this does not show
 

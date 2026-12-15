@@ -1,8 +1,9 @@
 # Real-account runbook
 
 For Deepanshu, after the first sync of his own Binance trades. Written 2026-12-15. It closes M1's open check, "one real account scored
-under v2" (`docs/agent/MASTER_BRIEF.md`, "Real data without real trades"). Nothing in this runbook writes to the database: the pages read,
-and the validation script copies the account into an in-memory database and refuses every write to the real one.
+under v2" (`docs/agent/MASTER_BRIEF.md`, "Real data without real trades"). The sync in step 1 is the app's normal write of
+your own trades; nothing else in this runbook writes. The pages only read, and the validation script copies the account into an in-memory
+database and refuses every write to the real one.
 
 Until this runbook has passed once, every launch text says "no real user has been scored yet". After it passes, only the lines listed in
 step 5 change, and only with the numbers the script printed.

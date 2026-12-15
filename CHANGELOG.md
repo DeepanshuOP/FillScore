@@ -11,7 +11,8 @@ The product's own dated history is on the site at `/changelog`; the per-mileston
   `backend/src/jobs/__tests__/reviewCharge.test.ts`).
 - A finished job carries `finishedAt` and is deleted 30 days later by a TTL index; webhook delivery records expire 30 days after they were
   created. A sync job that ends dead releases the account's sync lock at once (`failed: lease_expired`) instead of after the lock's 15-minute
-  lease (`backend/src/jobs/__tests__/retention.test.ts`). The indexes build on the first start after a deploy.
+  lease (`backend/src/jobs/__tests__/retention.test.ts`). The indexes build on the first start after a deploy. Jobs that finished before
+  this change carry no `finishedAt`, so this index never deletes them.
 
 ### Tooling
 - `npm run aggregates:rebuild -- --help` explains where the database address comes from: `MONGODB_URI` through the backend's environment loader

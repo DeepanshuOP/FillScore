@@ -388,9 +388,11 @@ an `Idempotency-Key` makes a repeated POST return the first job; one job per acc
 partial index on the leased slot). Handlers are safe to repeat (the sync upserts; a repeated review reuses the Council's
 content-hash cache, and every attempt of a review job sends the job id as `chargeKey`, which the ml-service budget charges
 once, so a retried review pays for one audit). A job that ends `dead` releases what it held: a sync job's lock is set
-`failed: lease_expired` at once (`releaseSyncLockOfDeadJob`), not after the lock's 15-minute lease. Retention: a finished
+`failed: lease_expired` at once (`releaseSyncLockOfDeadJob`), not after the lock's 15-minute lease. A worker that hangs
+without heartbeats but is still alive loses its job this way and its sync could overlap a new one; the sync's own writes are
+upserts and its `finish` is filtered on its syncId, so the late result is dropped. Retention: a finished
 job carries `finishedAt` and a TTL index deletes it 30 days later (queued and leased jobs have no `finishedAt` and never
-expire); `webhook_deliveries` expire 30 days after `createdAt`. The worker starts in `index.ts` (not in tests; a route also kicks it right after enqueueing).
+expire; jobs finished before 2026-12-15 have none and are not deleted by it); `webhook_deliveries` expire 30 days after `createdAt`. The worker starts in `index.ts` (not in tests; a route also kicks it right after enqueueing).
 Webhooks (C2) ride the same queue as `webhook` jobs: `backend/src/webhooks/` (`signature.ts` HMAC-SHA256 over `<t>.<body>`
 in `FillScore-Signature: t=<unix>,v1=<hex>` with a 5-minute tolerance, `urlGuard.ts` SSRF checks, `deliver.ts` transport and
 handler, `service.ts` events, `secrets.ts`), models `WebhookEndpoint` (signing secret AES-256-GCM, bound to account and
