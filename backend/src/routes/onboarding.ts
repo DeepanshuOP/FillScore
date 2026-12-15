@@ -65,7 +65,10 @@ onboardingRouter.post('/connect', requireAuth, accountExists, connectLimiter, as
             if (err.message === 'invalid_key') {
                 return res.status(401).json({ error: 'invalid_key' });
             }
-            return res.status(502).json({ error: 'network_error' });
+            if (err?.message === 'network_error') return res.status(502).json({ error: 'network_error' });
+            // Anything else is a fault in our code, not the exchange being unreachable (audit F-17): say so, and log the name only.
+            console.error('[onboarding] key validation failed', (err as Error)?.name);
+            return res.status(500).json({ error: 'internal_error' });
         }
 
         const update: Record<string, unknown> = {

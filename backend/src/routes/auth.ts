@@ -117,6 +117,8 @@ router.post('/forgot-password', authLimiter, async (req: Request, res: Response)
         }
         res.status(200).json({ success: true });
     } catch (err) {
+        // Still 200 (the answer must not say whether the email exists), but a failure is logged by name so an outage is visible (audit F-12)
+        console.error('[auth] forgot-password failed', (err as Error)?.name);
         res.status(200).json({ success: true });
     }
 });

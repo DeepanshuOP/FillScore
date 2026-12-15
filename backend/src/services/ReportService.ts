@@ -1,6 +1,7 @@
 import PDFDocument from 'pdfkit';
 import { formatBps } from '../utils/formatBps';
 import type { MeasuredReport } from './reportMeasured';
+import { periodLabel } from '../utils/periodLabel';
 
 const usd = (v: number) => `${v < 0 ? '-' : ''}$${Math.abs(v).toFixed(2)}`;
 const fmtMs = (ms: number) => ms < 1000 ? `${Math.round(ms)} ms` : ms < 60000 ? `${(ms / 1000).toFixed(1)} s` : `${(ms / 60000).toFixed(1)} min`;
@@ -95,9 +96,7 @@ export class ReportService {
     }
 
     // Period and Exchange
-    const startStr = auditData.period?.start ? new Date(auditData.period.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-    const endStr = auditData.period?.end ? new Date(auditData.period.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-    const periodStr = startStr && endStr ? `${startStr} - ${endStr}` : 'All Time';
+    const periodStr = periodLabel(auditData.period?.start, auditData.period?.end);   // UTC, never the host's zone (audit F-07)
     let exStr = (auditData.exchange || 'ALL').toUpperCase();
     if (exStr === 'MULTI') exStr = 'BINANCE · BYBIT · OKX';
 
@@ -222,11 +221,11 @@ export class ReportService {
     doc.fillColor(grey).font('Courier').fontSize(12);
     const cur = auditData.current;      // set for a rebuilt demo: the stored audit describes earlier trades
     if (cur) {
-      doc.text(`Total Volume    : ${cur.notionalUsd == null ? 'not computed' : '$' + cur.notionalUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })} (all fills)`, 50, cy); cy += 16;
+      doc.text(`Total Volume    : ${cur.notionalUsd == null ? 'not computed' : '$' + cur.notionalUsd.toLocaleString('en-US',{ maximumFractionDigits: 0 })} (all fills)`, 50, cy); cy += 16;
       doc.text(`Fills Analysed  : ${cur.fills} (in ${cur.orders} orders)`, 50, cy); cy += 16;
       doc.text(`Maker Ratio     : ${cur.makerRatio == null ? 'not computed' : Math.round(cur.makerRatio * 100) + '% of fills'}`, 50, cy); cy += 16;
     } else {
-      doc.text(`Total Volume    : $${(auditData.totalNotional || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`, 50, cy); cy += 16;
+      doc.text(`Total Volume    : $${(auditData.totalNotional || 0).toLocaleString('en-US',{ maximumFractionDigits: 0 })}`, 50, cy); cy += 16;
       doc.text(`Trades Analysed : ${auditData.totalTrades || 0}`, 50, cy); cy += 16;
     }
     // Best and worst symbol and hour come from the per-trade v1 scores, which the measured data does not have.

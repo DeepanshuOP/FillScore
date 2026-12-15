@@ -9,6 +9,7 @@ import { hourSummary, describePeriod, describeWindow, buildCoach } from '../scor
 import { scoreTrade, scoreTiming, computeArrivalSlippageBps, computeFeeDragBps } from '../scoring/engine';
 import { aggregateCostAttribution } from '../scoring/attribution';
 import { tradeFeeUsd, tradeFeeUsdOrNull, FEE_USD_EXPR, computeFeeUsd } from '../scoring/fees';
+import { periodLabel } from '../utils/periodLabel';
 
 /**
  * One text cell of the CSV export. A cell with a comma, quote or line break is quoted (quotes doubled); a cell that starts with
@@ -559,9 +560,7 @@ auditRouter.get('/share/:userId', shareLimiter, async (req: Request, res: Respon
             return res.status(404).json({ error: 'This score card is no longer available.' });
         }
 
-        const startStr = latestAudit.period?.start ? new Date(latestAudit.period.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-        const endStr = latestAudit.period?.end ? new Date(latestAudit.period.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-        const periodStr = startStr && endStr ? `${startStr} - ${endStr}` : 'All Time';
+        const periodStr = periodLabel(latestAudit.period?.start, latestAudit.period?.end);   // UTC, never the host's zone (audit F-07)
 
         let exStr = (latestAudit.exchange || 'ALL').toUpperCase();
         if (exStr === 'MULTI') exStr = 'MULTI';
@@ -806,7 +805,7 @@ auditRouter.get('/analytics', resolveAccount, async (req, res) => {
           count: val.count,
           avgScore: val.count > 0
             ? Math.round(val.totalScore / val.count)
-            : 0
+            : null   // no fills in the cell: not computed, never a score of 0 (audit F-09)
         }
       }
     )
@@ -887,7 +886,7 @@ auditRouter.get('/analytics', resolveAccount, async (req, res) => {
       .map(([hour, data]) => ({
         hour: parseInt(hour),
         avgScore: data.count > 0
-          ? Math.round(data.total / data.count) : 0,
+          ? Math.round(data.total / data.count) : null,   // no fills in the hour: not computed, never 0 (audit F-09)
         count: data.count
       }))
 

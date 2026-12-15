@@ -302,6 +302,24 @@ describe('Onboarding Routes', () => {
             expect(count).toBe(0);
         });
 
+        it('returns 500 internal_error, not a network error, when the validator fails for another reason (audit F-17), logs only the name, stores nothing', async () => {
+            // A code fault (a TypeError) is not the exchange being unreachable: it must not read as "network_error", and its message must not be logged.
+            const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            mockValidateBinanceKey.mockRejectedValueOnce(new TypeError('Cannot read properties of undefined (reading secret-detail)'));
+
+            const res = await request(app)
+                .post('/api/onboarding/connect')
+                .set('Authorization', `Bearer ${accessToken}`)
+                .send({ exchange: 'binance', apiKey: 'test_key', apiSecret: 'test_secret' });
+
+            expect(res.status).toBe(500);
+            expect(res.body.error).toBe('internal_error');
+            expect(JSON.stringify(log.mock.calls)).toContain('TypeError');
+            expect(JSON.stringify(log.mock.calls)).not.toContain('secret-detail');
+            log.mockRestore();
+            expect(await ExchangeConnection.countDocuments({ accountId: userId })).toBe(0);
+        });
+
         it('returns 200, stores connection with accountId, asserts plaintext key is NOT in DB', async () => {
             mockValidateBinanceKey.mockResolvedValueOnce(undefined);
 

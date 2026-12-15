@@ -57,6 +57,18 @@ describe('an unpriced fee is not measured, never $0 (audit F-01, F-06)', () => {
         expect(sym('ETHUSDT').feesUnpriced).toBe(0);
     });
 
+    it('GET /audit/analytics: an hour or weekday cell with no fills has avgScore null, not 0 (audit F-09)', async () => {
+        const r = await request(app).get('/api/audit/analytics').set(auth);
+        // 2024-02-01 is a Thursday (getUTCDay 4). Fills at 10:00 (p, score 80), 11:00 (u, 80), 12:00 (v, 80), 13:00 (formula id, 80).
+        const cell = (d: number, h: number) => r.body.heatmapData.find((c: { day: number; hour: number }) => c.day === d && c.hour === h);
+        expect(cell(4, 10)).toEqual({ day: 4, hour: 10, count: 1, avgScore: 80 });
+        expect(cell(4, 9)).toEqual({ day: 4, hour: 9, count: 0, avgScore: null });
+        expect(cell(0, 0)).toEqual({ day: 0, hour: 0, count: 0, avgScore: null });
+        const hour = (h: number) => r.body.hourlyScores.find((c: { hour: number }) => c.hour === h);
+        if (hour(3)) expect(hour(3).avgScore).toBeNull();
+        expect(hour(10)).toEqual({ hour: 10, avgScore: 80, count: 1 });
+    });
+
     it('the CSV leaves the fee cell empty for the unpriced fill, and quotes a text cell that holds a comma or starts with a formula sign', async () => {
         const token = signDownloadToken(ACC, 'export');
         const r = await request(app).get(`/api/audit/trades/export?dl=${token}`);
