@@ -8,7 +8,17 @@ import { recordAuditSnapshot, getAuditHistory } from '../scoring/history';
 import { hourSummary, describePeriod, describeWindow, buildCoach } from '../scoring/coach';
 import { scoreTrade, scoreTiming, computeArrivalSlippageBps, computeFeeDragBps } from '../scoring/engine';
 import { aggregateCostAttribution } from '../scoring/attribution';
-import { tradeFeeUsd, FEE_USD_EXPR, computeFeeUsd } from '../scoring/fees';
+import { tradeFeeUsd, tradeFeeUsdOrNull, FEE_USD_EXPR, computeFeeUsd } from '../scoring/fees';
+
+/**
+ * One text cell of the CSV export. A cell with a comma, quote or line break is quoted (quotes doubled); a cell that starts with
+ * = + - @ or a tab/CR is prefixed with an apostrophe so a spreadsheet reads it as text, never as a formula (OWASP CSV injection).
+ */
+export function csvText(value: unknown): string {
+  let s = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
 import { ReportService } from '../services/ReportService';
 import { summariseMarkouts, MarkoutTrade } from '../analytics/markouts';
 import { descriptiveAudit, withComponentMeans } from '../services/auditText';
@@ -609,9 +619,9 @@ auditRouter.get('/trades/export', resolveDownloadAccount('export'), async (req, 
       const ex = (t.exchange || '').toUpperCase();
       const side = (t.side || '').toUpperCase();
       const orderType = t.isMaker ? 'MAKER' : 'TAKER';
-      const notional = t.notionalValue ?? t.notional ?? 0;
-      const price = t.executionPrice ?? t.price ?? 0;
-      const fee = t.feePaid ?? tradeFeeUsd(t);
+      const notional = t.notionalValue ?? t.notional ?? '';   // a value that was not recorded is an empty cell, never 0 (audit F-06)
+      const price = t.executionPrice ?? t.price ?? '';
+      const fee = t.feePaid ?? tradeFeeUsdOrNull(t) ?? '';    // a fee that could not be priced is an empty cell, never 0 (audit F-01)
       const slippage = t.arrivalSlippageBps ?? '';        // a value that was not computed is an empty cell, never 0
       const fillScore = t.fillScore ?? '';
       const grade = t.fillGrade ?? '';
@@ -619,7 +629,7 @@ auditRouter.get('/trades/export', resolveDownloadAccount('export'), async (req, 
       const vwap = t.vwap5min ?? '';
       const spread = t.spreadBps ?? '';
       
-      return `${t.tradeId || t._id},${dateStr},${timeStr},${t.symbol},${ex},${side},${orderType},${notional},${price},${fee},${slippage},${fillScore},${grade},${arrival},${vwap},${spread}`;
+      return `${csvText(t.tradeId || t._id)},${dateStr},${timeStr},${csvText(t.symbol)},${csvText(ex)},${side},${orderType},${notional},${price},${fee},${slippage},${fillScore},${grade},${arrival},${vwap},${spread}`;
     });
 
     return res.send(header + rows.join('\n'));
@@ -670,7 +680,7 @@ auditRouter.get('/trades', resolveAccount, async (req, res) => {
     const formattedTrades = trades.map((t: any) => ({
       ...t,
       notionalValue: t.notionalValue ?? t.notional,
-      feePaid: t.feePaid ?? tradeFeeUsd(t),
+      feePaid: t.feePaid ?? tradeFeeUsdOrNull(t),   // null = the fee could not be priced, never 0 (audit F-01)
       slippageBps: t.slippageBps ?? t.arrivalSlippageBps ?? t.vwapSlippageBps ?? null,   // null = not computed, never 0
       fillVsPublic: fillVsPublicOf(accountId, t)   // against the public trades: a stored value or a reason, never 0 (step 4)
     }));
@@ -807,6 +817,7 @@ auditRouter.get('/analytics', resolveAccount, async (req, res) => {
       totalScore: number
       totalNotional: number
       totalFees: number
+      feesUnpriced: number
       makerCount: number
     }> = {}
 
@@ -814,7 +825,7 @@ auditRouter.get('/analytics', resolveAccount, async (req, res) => {
       if (!symbolMap[t.symbol]) {
         symbolMap[t.symbol] = {
           count: 0, totalScore: 0,
-          totalNotional: 0, totalFees: 0,
+          totalNotional: 0, totalFees: 0, feesUnpriced: 0,
           makerCount: 0
         }
       }
@@ -822,8 +833,9 @@ auditRouter.get('/analytics', resolveAccount, async (req, res) => {
       symbolMap[t.symbol].totalScore += t.fillScore ?? 0
       symbolMap[t.symbol].totalNotional += 
         (t as any).notionalValue ?? t.notional ?? 0
-      symbolMap[t.symbol].totalFees += 
-        (t as any).feePaid ?? tradeFeeUsd(t)
+      const feeUsdOrNull: number | null = (t as any).feePaid ?? tradeFeeUsdOrNull(t)
+      if (feeUsdOrNull == null) symbolMap[t.symbol].feesUnpriced++    // a fee that could not be priced is counted, never added as $0 (audit F-01)
+      else symbolMap[t.symbol].totalFees += feeUsdOrNull
       if (t.isMaker) symbolMap[t.symbol].makerCount++
     })
 
@@ -834,7 +846,9 @@ auditRouter.get('/analytics', resolveAccount, async (req, res) => {
         avgScore: Math.round(
           data.totalScore / data.count),
         totalNotional: data.totalNotional,
-        totalFees: data.totalFees,
+        // With any unpriced fill the sum is not a total of the symbol's fees, so it is not served (null) and the count says why.
+        totalFees: data.feesUnpriced > 0 ? null : data.totalFees,
+        feesUnpriced: data.feesUnpriced,
         makerRatio: Math.round(
           (data.makerCount / data.count) * 100)
       }))

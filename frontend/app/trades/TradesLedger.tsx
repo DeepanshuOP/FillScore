@@ -46,7 +46,7 @@ interface Trade {
   executionPrice: number
   notionalValue: number
   isMaker: boolean
-  feePaid: number
+  feePaid: number | null   // null = the fee could not be priced (audit F-01), never 0
   /** The fee in USD (the native `feePaid` can be in another asset, so USD math uses this). */
   feeUsd?: number | null
   // The per-trade v1 fields are absent on a rebuilt demo's trades (decision 11): they read "not computed", never 0.
