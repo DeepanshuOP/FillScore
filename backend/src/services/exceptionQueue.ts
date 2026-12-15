@@ -88,7 +88,8 @@ export function buildFullExceptionQueue(orders: ExceptionOrder[]): ExceptionQueu
         }
         if (rules.length) items.push({ orderId: o.orderId, symbol: o.symbol, rules, finding: lines.join(' '), usd: total * notional / 1e4, totalBps: total });
     }
-    items.sort((a, b) => b.usd - a.usd || (a.orderId < b.orderId ? -1 : 1));
+    // Total order: dearest first, then symbol, then order id (an order id is only unique within a symbol), so a page is the same on every request (audit F-05).
+    items.sort((a, b) => b.usd - a.usd || (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : a.orderId < b.orderId ? -1 : a.orderId > b.orderId ? 1 : 0));
     return {
         items, total: items.length, checked: measured.length, skipped,
         thresholds: p90 === null ? null : { minOrders: MIN_QUEUE_ORDERS, p90TotalBps: p90 },

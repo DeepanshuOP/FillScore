@@ -26,6 +26,13 @@ describe('high total cost (the account\'s own 90th percentile, minimum 20 orders
         expect(q.thresholds!.p90TotalBps).toBeCloseTo(18.1, 9);
         expect(q.checked).toBe(20);
     });
+    it('orders with the same cost and the same order id on different symbols list in a fixed order (symbol, then order id), whatever the input order (audit F-05)', () => {
+        // Two orders both cost 25 bps (25 USD on 10,000), above the 90th percentile of the 22 totals (1..20, 25, 25), and share the order id "x".
+        const eth = order('x', 25, { symbol: 'ETHUSDT' }), btc = order('x', 25, { symbol: 'BTCUSDT' });
+        const names = (rows: ExceptionOrder[]) => buildExceptionQueue(rows).items.filter(i => i.orderId === 'x').map(i => i.symbol);
+        expect(names([...base(), eth, btc])).toEqual(['BTCUSDT', 'ETHUSDT']);
+        expect(names([...base(), btc, eth])).toEqual(['BTCUSDT', 'ETHUSDT']);
+    });
     it('an order equal to the 90th percentile is not an exception (the comparison is strict)', () => {
         const same = Array.from({ length: 20 }, (_, i) => order(`s${i}`, 5));                          // all equal: p90 = 5, none above it
         expect(buildExceptionQueue(same).items).toEqual([]);
