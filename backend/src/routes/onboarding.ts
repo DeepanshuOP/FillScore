@@ -86,7 +86,7 @@ onboardingRouter.post('/connect', requireAuth, accountExists, connectLimiter, as
             exchange,
         });
     } catch (error) {
-        console.error('Error connecting API keys in onboarding:', error);
+        console.error('Error connecting API keys in onboarding:', (error as Error)?.name);   // never the error object: the request holds the key and secret
         return res.status(500).json({ error: 'Internal server error while processing API keys' });
     }
 });
@@ -135,7 +135,7 @@ onboardingRouter.post('/sync', requireAuth, accountExists, async (req: Request, 
         if (!started) return res.status(409).json({ error: 'sync_in_progress', status: await getSyncStatus(accountId) });
         return res.status(202).json({ syncId: started.syncId, jobId: started.jobId, ...(started.replay ? { replay: true } : {}) });
     } catch (error: any) {
-        console.error('Error starting sync in onboarding:', error);
+        console.error('Error starting sync in onboarding:', (error as Error)?.name);
         return res.status(500).json({ error: 'Internal server error while syncing' });
     }
 });

@@ -172,7 +172,7 @@ export class MarketDataService {
                     else await this.enrichTrade(trade);
                     batchEnriched++;
                 } catch (error) {
-                    console.error(`Failed to enrich trade ${trade.tradeId}:`, error);
+                    console.error(`Failed to enrich trade ${trade.tradeId}:`, (error as Error)?.name);
                     batchFailed++;
                 }
             }));

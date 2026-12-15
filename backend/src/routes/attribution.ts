@@ -38,7 +38,7 @@ attributionRouter.get('/', resolveAccount, async (req: Request, res: Response) =
         return res.status(200).json(attribution);
 
     } catch (error: any) {
-        console.error('GET /attribution error:', error);
+        console.error('GET /attribution error:', (error as Error)?.name);
         return res.status(500).json({
             error: 'Failed to compute cost attribution',
         });

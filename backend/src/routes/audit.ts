@@ -171,7 +171,7 @@ auditRouter.get('/', resolveAccount, async (req: Request, res: Response) => {
 
         return res.status(200).json(await withComponentMeans(await descriptiveAudit(latestAudit, accountId), accountId));
     } catch (error: any) {
-        console.error('Error fetching audit:', error);
+        console.error('Error fetching audit:', (error as Error)?.name);
         return res.status(500).json({ error: 'Internal Server Error' });
     }
 });
@@ -228,7 +228,7 @@ auditRouter.post('/run', auditRunLimiter, resolveAccount, async (req: Request, r
         }
 
     } catch (error: any) {
-        console.error('Error generating audit:', error);
+        console.error('Error generating audit:', (error as Error)?.name);
         return res.status(500).json({ error: 'Internal Server Error' });
     }
 });
@@ -251,7 +251,7 @@ auditRouter.get('/score', resolveAccount, async (req: Request, res: Response) =>
         return res.status(200).json({ ...body, v1Computed, ...(current ? { current } : {}) });
 
     } catch (error: any) {
-        console.error('Error fetching score:', error);
+        console.error('Error fetching score:', (error as Error)?.name);
         return res.status(500).json({ error: 'Internal Server Error' });
     }
 });
@@ -423,7 +423,7 @@ auditRouter.get('/history', resolveAccount, async (req: Request, res: Response) 
         const points = await getAuditHistory(req.accountId!, query.limit);
         return res.status(200).json({ points });
     } catch (error) {
-        console.error('Error fetching audit history:', error);
+        console.error('Error fetching audit history:', (error as Error)?.name);
         return res.status(500).json({ error: 'Failed to fetch history' });
     }
 });
@@ -528,7 +528,7 @@ auditRouter.get('/report', resolveDownloadAccount('report'), async (req: Request
         
         doc.pipe(res);
     } catch (error: any) {
-        console.error('Error generating report:', error);
+        console.error('Error generating report:', (error as Error)?.name);
         return res.status(500).json({ error: 'Failed to generate report' });
     }
 });
@@ -572,7 +572,7 @@ auditRouter.get('/share/:userId', shareLimiter, async (req: Request, res: Respon
         return res.status(200).json({ ...card, period: periodStr, exchange: exStr, dataSource: 'synthetic-demo' });
 
     } catch (error: any) {
-        console.error('Error fetching share card:', error);
+        console.error('Error fetching share card:', (error as Error)?.name);
         return res.status(500).json({ error: 'Internal Server Error' });
     }
 });
@@ -624,7 +624,7 @@ auditRouter.get('/trades/export', resolveDownloadAccount('export'), async (req, 
 
     return res.send(header + rows.join('\n'));
   } catch (err) {
-    console.error('GET /trades/export error:', err);
+    console.error('GET /trades/export error:', (err as Error)?.name);
     return res.status(500).json({ error: 'Failed to export trades' });
   }
 });
@@ -711,7 +711,7 @@ auditRouter.get('/trades', resolveAccount, async (req, res) => {
       nextCursor
     });
   } catch (err) {
-    console.error('GET /trades error:', err);
+    console.error('GET /trades error:', (err as Error)?.name);
     return res.status(500).json({ 
       error: 'Failed to fetch trades' 
     });
@@ -743,7 +743,7 @@ auditRouter.patch('/trades/:tradeId/note', shareLimiter, resolveAccount, async (
 
     return res.json({ tradeId: trade.tradeId, note: trade.note });
   } catch (err) {
-    console.error('PATCH /trades/:tradeId/note error:', err);
+    console.error('PATCH /trades/:tradeId/note error:', (err as Error)?.name);
     return res.status(500).json({ error: 'Failed to update note' });
   }
 });
@@ -888,7 +888,7 @@ auditRouter.get('/analytics', resolveAccount, async (req, res) => {
     })
 
   } catch (err) {
-    console.error('GET /analytics error:', err)
+    console.error('GET /analytics error:', (err as Error)?.name)
     return res.status(500).json({ 
       error: 'Failed to fetch analytics' 
     })
@@ -1005,7 +1005,7 @@ auditRouter.get('/analytics/exchange-comparison', resolveAccount, async (req, re
       perSymbolRanking
     });
   } catch (err) {
-    console.error('GET /analytics/exchange-comparison error:', err);
+    console.error('GET /analytics/exchange-comparison error:', (err as Error)?.name);
     return res.status(500).json({ error: 'Failed to fetch exchange comparison' });
   }
 });
@@ -1063,7 +1063,7 @@ auditRouter.get('/coach', resolveAccount, async (req: Request, res: Response) =>
             worstWindow: { hour: worstH, reason: b.worstHour != null ? describeWindow(hourSummary(trades, b.worstHour)) : null }
         });
     } catch (err: any) {
-        console.error('Error in Coach endpoint:', err);
+        console.error('Error in Coach endpoint:', (err as Error)?.name);
         return res.status(500).json({ error: 'Internal Server Error' });
     }
 });
@@ -1140,7 +1140,7 @@ auditRouter.get('/analytics/whale-correlation', resolveAccount, async (req: Requ
             trades: formattedTrades
         });
     } catch (err: any) {
-        console.error('Error in /analytics/whale-correlation endpoint:', err);
+        console.error('Error in /analytics/whale-correlation endpoint:', (err as Error)?.name);
         return res.status(500).json({ error: 'Internal Server Error' });
     }
 });
