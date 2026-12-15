@@ -4,7 +4,47 @@ This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A ne
 
 ## Order of 2026-12-07 (worked 2026-12-15): close the follow-ups (F1-F5) and prepare the launch pack (L1-L6)
 
-- **Next concrete action: F3 (the saved-views flake): find the cause from full e2e runs, fix it, run the spec 20 times; then the final checks.**
+- **Next concrete action: Launch pack ready: Deepanshu reviews and runs real-account validation** (`docs/launch/REAL_ACCOUNT_RUNBOOK.md`).
+  Also waiting for him: the orjson decision, the push, and the earlier Atlas steps (all below). Local commits only, nothing pushed
+  (`370ef4a`..`63516b2`, then this file).
+- **F3 BLOCKED: the flake did not reproduce, so its cause was not found and nothing was changed.** Runs on 2026-12-15:
+  `npx playwright test e2e/saved-views.spec.ts --repeat-each=20`: `40 passed (3.7m)` (each of the two tests 20 times in a row); five full
+  e2e runs: `133 passed` each, 0 failed. Ruled out by reading the code: only one `SavedViews` is rendered on Fills
+  (`TradesLedger.tsx:457`) and one on Orders; the Fills filters never write the address (no server round trip on a filter change); the
+  `PopoverTrigger` wrapper renders the trigger once; `AppPage` portals only `actions` (not `SavedViews`); `next.config.mjs` has no
+  `cacheComponents` (so React Activity does not keep old pages mounted); `AppFrame` renders `children` once, in `<main key={pathname}>`.
+  The one failure (2026-12-05) left no trace: its artifacts were overwritten. I did not loosen the locator (`.first()` would hide a real
+  duplicate render). **To finish:** on the next failure, keep `frontend/test-results/*saved-views*/` (Playwright's strict-mode error and
+  `error-context.md` list both elements with their DOM paths; `trace: 'retain-on-failure'` keeps the trace) and read where the second
+  trigger sits. The reason this is BLOCKED and not done: the cause cannot be found without a failure to look at.
+- **Final checks, after the last code change (`c8dd23f`; later commits are docs only, and the two backend tests that read README and
+  ARCHITECTURE were run again after them: `Tests 11 passed (11)`).** Raw summaries, 2026-12-15: backend vitest `Test Files 186 passed (186)`,
+  `Tests 1735 passed (1735)`, `tsc --noEmit` exit 0; frontend vitest `Test Files 122 passed (122)`, `Tests 1219 passed (1219)`, `tsc --noEmit
+  --incremental false` no output (also in a clean `git worktree` of HEAD with `npm ci` in `frontend` only: exit 0; worktree removed), lint
+  `27 problems (0 errors, 27 warnings)`, build `Compiled successfully`; **full e2e `npx playwright test`: `133 passed (2.8m)`** (the last of
+  five full runs after `c8dd23f`, all `133 passed`); ml-service pytest `2003 passed, 10 deselected, 2 warnings`; `evals/run_offline.py`
+  `36 runs x 6 invariants: 0 violation(s)`; `evals/ablation.py --check` exit 0; `python -m evals.export_results --check` exit 0;
+  `python -m evals.check_versions` exit 0; mcp-server `npm test` `tests 26, pass 26, fail 0`; guard table `214 passed, 0 failed`;
+  `check_roadmap_ids.sh` OK; `audit_gate.py npm` backend, frontend, mcp-server each `ok (0 failing, 0 noted)` (frontend was `1 noted` before
+  F5); **`audit_gate.py pip requirements.lock`: `FAIL (4 failing, 0 noted)`** (below); gitleaks 8.30.1 as CI runs it
+  (`gitleaks git --redact --config .gitleaks.toml --exit-code 1 .`): `528 commits scanned`, `no leaks found` (run again before the last
+  commit, below). e2e Mongo temp folders deleted (31, older sessions' included); no server left running.
+- **Waiting for Deepanshu (new): the pip audit gate fails on orjson.** pip-audit is now in the ml-service venv, so the pip gate ran locally
+  for the first time: `orjson==3.13.0` has PYSEC-2026-4403/4404/4405/4406 (GHSA-8w9h-qcf8-jg86, -gxwc-9pfr-x84p, -xx49-6mph-j9xm,
+  -x24x-6cph-g679), no fixed release (3.13.0 is the newest), pulled in by `langgraph-sdk` and `langsmith` under `langgraph`, which
+  `agents/council.py` imports. The allowlist is for build-time advisories only, so adding these is a policy change I did not make. Options
+  and a recommendation: `.work/proposed/orjson-advisories.md`. CI's ml job is expected to fail on the next push until this is decided.
+- **Reviewer (read-only, sonnet, diff `8a6cb8b..HEAD`): no high or medium findings; 5 low, all handled (`63516b2`).** (1) README test line
+  was stale: updated with the summaries above. (2) Sourcing slips in the typed-claims post: "2 of 21" is over the 36 recordings plus the
+  3 demo runs, 2026-11-22 is when the judge ran (not when recordings were made), and 56 of 60 live calls were used in all: corrected (and in
+  RESUME). (3) Jobs finished before this change have no `finishedAt` and never expire: stated in CHANGELOG and ARCHITECTURE (PROGRESS already
+  said so); the reviewer's alternative (a TTL on `updatedAt` with a partial filter on finished states) was not done: it changes code after
+  the final e2e, and old jobs are few; it is a candidate for the next order. (4) The runbook said nothing writes, but step 1 syncs: reworded.
+  (5) A hung but alive worker loses its job when its lease runs out, and the lock is now released, so its sync can overlap a new one:
+  documented in ARCHITECTURE with why the late result is dropped (`finish` is filtered on its own syncId; trade writes are upserts).
+- **Not verified:** the README badges and install lines until the packages are published (they read "not found" now, and the README says
+  so); the community rules of five of the ten places in `LAUNCH_POSTS.md` (found only through mirrors or not at all; the file says which);
+  the video script was written from the code and the e2e specs, not by clicking through the live site.
 - **F1 done (`370ef4a`).** A review job sends its job id as `chargeKey` on every attempt; the ml-service budget (`config/budget.py`) charges a
   key once per account (kept 24 h, in memory like the rest of the budget). `ml-service/tests/test_review_charge_once.py` (5, red first:
   `assert 27 == 9`): a job that fails twice then succeeds is charged 9 units; another job pays again; no key pays as before; a key is per
