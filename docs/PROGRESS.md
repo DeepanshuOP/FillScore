@@ -4,7 +4,8 @@ This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A ne
 
 ## Orders of 2026-12-17, Part A: close out Phases 0 to 4, review, F10, full checks
 
-- **Next concrete action: Part A, item A2 (v1 text note when `feesUnpriced` > 0), then A3, A4, A5, A6.** Local commits only, nothing pushed. Phase 5's F01 and F03 are not part of Part A.
+- **Next concrete action: Part A, item A3 (mark F-04 "compiled by owner"), then A4, A5, A6.** Local commits only, nothing pushed. Phase 5's F01 and F03 are not part of Part A.
+- **A2 done: the v1 text is shown with a note when fees could not be priced.** The only place that renders the v1 recommendation text is the PDF report (no frontend page does; `/audit` and `/audit/score` serve it as JSON). Both routes now serve `feesUnpriced`, and the PDF prints the note above the text when it is above 0. `backend/src/scoring/` untouched. `v1UnpricedNote.test.ts` (7; 5 failed first, the 2 no-note controls passed) and one e2e in `report-download.spec.ts` against the real backend and PDF. Backend `Tests 1817 passed (1817)`, tsc 0.
 - **A1 done: meteorjson kept, `langgraph` 1.3.3 stays pinned, no allowlist entry.** meteorjson 3.13.0, published by the PyPI organisation `trailofbits` (attested from `trailofbits/meteorjson`), `MPL-2.0 AND (Apache-2.0 OR MIT)`. The publisher is not LangChain; LangChain's merged switch to it (`langchain-ai/langgraph` PR 10101) names it as Trail of Bits' fork and links to Trail of Bits' announcement, which is the "account its repo links to" condition. The link is in the PR description; no LangChain file linking to the GitHub account was found. Facts and sources: `THIRD_PARTY_LICENSES.md`, `SECURITY.md`; review by 2027-05-01. `audit_gate.py pip requirements.lock` (venv on PATH): `pip audit gate: ok (0 failing, 0 noted)`.
 
 ## Order of 2026-12-16 (worked from 2026-12-15): unblock, SRS, audit, competitors, feature plan, build. Plan: `docs/plans/ORDER-2026-12-16.md`

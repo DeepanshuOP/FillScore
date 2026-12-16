@@ -2,6 +2,7 @@ import PDFDocument from 'pdfkit';
 import { formatBps } from '../utils/formatBps';
 import type { MeasuredReport } from './reportMeasured';
 import { periodLabel } from '../utils/periodLabel';
+import { unpricedFeeNote } from './auditText';
 
 const usd = (v: number) => `${v < 0 ? '-' : ''}$${Math.abs(v).toFixed(2)}`;
 const fmtMs = (ms: number) => ms < 1000 ? `${Math.round(ms)} ms` : ms < 60000 ? `${(ms / 1000).toFixed(1)} s` : `${(ms / 60000).toFixed(1)} min`;
@@ -418,6 +419,12 @@ export class ReportService {
     }
 
     const recs: string[] = m ? [] : (auditData.recommendations || []);
+    // The v1 text is frozen and counts an unpriced fee as $0 (audit F-11): where it is printed, the served count says for how many fills.
+    const feeNote = recs.length > 0 ? unpricedFeeNote(auditData.feesUnpriced) : null;
+    if (feeNote) {
+      doc.fillColor(grey).font('Courier').fontSize(10).text(feeNote, 50, ry, { width: pageW - 100 });
+      ry = doc.y + 24;
+    }
     recs.forEach((rec: string, idx: number) => {
       doc.fillColor(gold).font('Courier-Bold').fontSize(36).text((idx + 1).toString().padStart(2, '0'), 50, ry);
       ry += 44;

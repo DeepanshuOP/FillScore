@@ -159,6 +159,34 @@ export async function setExtraTrade(accountId: string, present: boolean, uri = p
   })
 }
 
+/**
+ * Local e2e database only. Gives a registered user a stored v1 audit with one recommendation line and three scored fills: one fee in USDT
+ * and two fees in BNB. With `priced` false the two BNB fees have no `feeUsd` (they could not be priced); with `priced` true they have one.
+ */
+export async function seedV1AuditWithFees(email: string, priced: boolean, uri = process.env.MONGODB_URI): Promise<void> {
+  await withDb(uri, async (db) => {
+    const user = await db.collection('users').findOne({ email: email.toLowerCase() })
+    if (!user) throw new Error('e2e: no such user in the local database')
+    const accountId = String(user._id)
+    for (const c of ['trades', 'audits']) await db.collection(c).deleteMany({ accountId })
+    const t = (id: string, fee: number, feeAsset: string, feeUsd?: number) => ({
+      accountId, userId: accountId, exchange: 'binance', symbol: 'BTCUSDT', side: 'BUY', orderType: 'MARKET', isMaker: false,
+      dataSource: 'real-user', quantity: 1, executionPrice: 100, notional: 100, fee, feeAsset, ...(feeUsd === undefined ? {} : { feeUsd }),
+      tradeId: id, orderId: `o-${id}`, executedAt: new Date('2024-02-01T10:00:00Z'), fillScore: 80, fillGrade: 'B',
+    })
+    await db.collection('trades').insertMany([
+      t('e2e-p', 0.1, 'USDT', 0.1), t('e2e-u1', 0.00012, 'BNB', priced ? 0.07 : undefined), t('e2e-u2', 0.0003, 'BNB', priced ? 0.18 : undefined),
+    ])
+    await db.collection('audits').insertOne({
+      accountId, userId: accountId, dataSource: 'real-user', exchange: 'binance',
+      period: { start: new Date('2024-02-01'), end: new Date('2024-02-02') },
+      totalTrades: 3, totalNotional: 300, avgFillScore: 80, fillGrade: 'B', estimatedLossUSD: 1,
+      breakdown: { avgSlippageBps: 25, avgFeeDragBps: 10, makerRatio: 0, bestHour: 10, worstHour: 10, bestSymbol: 'BTCUSDT', worstSymbol: 'BTCUSDT' },
+      recommendations: ['Your average arrival slippage of 25.0 bps over this period.'], createdAt: new Date(), updatedAt: new Date(),
+    })
+  })
+}
+
 export async function isEmailVerified(email: string, uri = process.env.MONGODB_URI): Promise<boolean> {
   return withDb(uri, async (db) => {
     const user = await db.collection('users').findOne({ email: email.toLowerCase() })

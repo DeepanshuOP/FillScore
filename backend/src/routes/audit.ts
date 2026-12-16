@@ -22,7 +22,7 @@ export function csvText(value: unknown): string {
 }
 import { ReportService } from '../services/ReportService';
 import { summariseMarkouts, MarkoutTrade } from '../analytics/markouts';
-import { descriptiveAudit, withComponentMeans } from '../services/auditText';
+import { countV1UnpricedFees, descriptiveAudit, withComponentMeans } from '../services/auditText';
 import { EnrichedTrade } from '../types';
 import rateLimit from 'express-rate-limit';
 import { resolveAccount, resolveDownloadAccount, VALID_DEMO_USERS } from '../middleware/resolveAccount';
@@ -180,7 +180,11 @@ auditRouter.get('/', resolveAccount, async (req: Request, res: Response) => {
             return res.status(404).json({ error: 'No audit found — run an audit first' });
         }
 
-        return res.status(200).json(await withComponentMeans(await descriptiveAudit(latestAudit, accountId), accountId));
+        // feesUnpriced: how many fees the v1 recommendation text counted as $0 (audit F-11); served, so no reader counts them itself.
+        return res.status(200).json({
+            ...(await withComponentMeans(await descriptiveAudit(latestAudit, accountId), accountId)),
+            feesUnpriced: await countV1UnpricedFees(accountId),
+        });
     } catch (error: any) {
         console.error('Error fetching audit:', (error as Error)?.name);
         return res.status(500).json({ error: 'Internal Server Error' });
@@ -259,7 +263,7 @@ auditRouter.get('/score', resolveAccount, async (req: Request, res: Response) =>
         // A rebuilt demo: the stored audit describes the earlier trades, so the header figures come from the current ones.
         const current = v1Computed ? undefined : summariseTrades(
             await Trade.find({ accountId }, { notional: 1, isMaker: 1 }).lean(), await Order.countDocuments({ accountId }));
-        return res.status(200).json({ ...body, v1Computed, ...(current ? { current } : {}) });
+        return res.status(200).json({ ...body, feesUnpriced: await countV1UnpricedFees(accountId), v1Computed, ...(current ? { current } : {}) });
 
     } catch (error: any) {
         console.error('Error fetching score:', (error as Error)?.name);
@@ -519,6 +523,7 @@ auditRouter.get('/report', resolveDownloadAccount('report'), async (req: Request
         }
 
         const reportAudit = await descriptiveAudit(latestAudit, accountId);
+        reportAudit.feesUnpriced = await countV1UnpricedFees(accountId);
         if (!(await v1Flag(req, accountId))) {
             reportAudit.current = summariseTrades(await Trade.find({ accountId }, { notional: 1, isMaker: 1 }).lean(), await Order.countDocuments({ accountId }));
             // The rows and totals of the report come from the current data (v2 components, order shortfall); the v1 audit
