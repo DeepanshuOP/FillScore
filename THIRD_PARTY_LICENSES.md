@@ -28,6 +28,24 @@ This file lists dependencies added since M8 phase 2a began (2026-11-19), with th
 
 **Result:** nothing on the page contradicts the points in the orders of 2026-11-20 (commercial use at no charge including all plugins; a restriction for no-code visual animation tools that compete with Webflow; Webflow may modify or terminate; proprietary-free, not OSI open source). Two nuances: the competition test is "encourages, induces or materially assists" a competing tool (narrower than "could compete"), and termination is tied to non-compliance. The text is dated 2025; the live copy was not checked beyond the page's own "Last modified" line. Versions stay pinned.
 
+## meteorjson (Python, transitive): kept, review by 2027-05-01
+
+Read on 2026-12-16 from `https://pypi.org/pypi/meteorjson/json`, the wheel's PyPI attestation, and the LangChain repositories.
+
+| Fact | Value | Source |
+|---|---|---|
+| Version | 3.13.0 (the only release; uploaded 2026-12-09) | PyPI JSON API, `releases` |
+| Publisher | the PyPI organisation `trailofbits` (Trail of Bits; owner account `DarkaMaul`). **Not the LangChain organisation** | PyPI JSON API, `ownership` |
+| Built from | GitHub `trailofbits/meteorjson`, workflow `artifact.yaml`, environment `pypi` (trusted publishing) | `https://pypi.org/integrity/meteorjson/3.13.0/<wheel>/provenance`, read for the cp311 manylinux x86_64 wheel |
+| Source repo | `https://github.com/trailofbits/meteorjson` | PyPI JSON API, `project_urls.source` |
+| Licence | `MPL-2.0 AND (Apache-2.0 OR MIT)`, the same expression as orjson | PyPI JSON API, `license_expression` |
+| Who declares it | `langsmith` 0.16.12: `meteorjson>=3.13.0; platform_python_implementation != "PyPy"`; `langgraph-sdk` 0.4.17: `meteorjson>=3.13.0` | `requires_dist` of both releases on PyPI; the same line in `langchain-ai/langsmith-python` `pyproject.toml` |
+| How LangChain links to the publisher | the merged pull request that made the switch, `https://github.com/langchain-ai/langgraph/pull/10101` (merged 2026-12-10), calls meteorjson "Trail of Bits' recently published fork" and links to Trail of Bits' announcement, `https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/`. The link is in that description; no LangChain file with a link to the GitHub account was found | the pull request, read with `gh api` |
+
+**Reason it is kept:** the newest orjson (3.13.0) has four advisories with no fixed release, and LangChain moved `langsmith` and `langgraph-sdk` to this fork for them, so keeping `langgraph` 1.3.3 removes orjson without an allowlist entry. FillScore code does not import it.
+
+**Review by 2027-05-01:** Trail of Bits states that it maintains the fork through 2027-05-31 (the fork's README). Before that date, check what `langsmith` and `langgraph-sdk` depend on and move off the fork if a maintained package exists.
+
 ## Other additions
 
 | Package | Pinned version | Licence | Use |
