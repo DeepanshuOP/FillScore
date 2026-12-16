@@ -178,8 +178,8 @@ Format per requirement: input, processing, output, errors, files, tests. Paths a
 - Input: `POST /api/onboarding/connect` with `exchange` (binance|bybit|okx), `apiKey`, `apiSecret` (each at most 256 characters), `passphrase` (OKX, at most 128) (`backend/src/validation/schemas.ts:57`).
 - Processing: validates the key against the exchange before storing (`backend/src/services/keyValidation.ts`): Binance `GET /sapi/v1/account/apiRestrictions`, refuses if any permission flag other than `ipRestrict`, `enableReading`, `enableFixReadOnly` is true or if reading is off (lines 83-90); Bybit `GET /v5/user/query-api`, accepts only `readOnly === 1` (line 131); OKX `GET /api/v5/account/config`, accepts only when every `perm` item is `read_only` (lines 178-183). Then stores the three secrets encrypted with AES-256-GCM, 12-byte random IV, AAD bound to account, exchange and field (`backend/src/utils/encryption.ts`; `backend/src/services/keyEnvelope.ts`).
 - Output: `{success, exchange}` only. Keys are never returned or logged.
-- Errors: 400 `key_not_read_only` with the lists `disable` and `enable`; 401 `invalid_key`; 502 `network_error`; 429 from `connectLimiter` (5 per 15 min).
-- Limit: no master-key rotation path exists (single `ENCRYPTION_KEY`; the envelope version `v` is a format version). Not verified: Bybit and OKX checks against live keys (`SECURITY.md`).
+- Errors: 400 `key_not_read_only` with the lists `disable` and `enable`; 401 `invalid_key`; 502 `network_error`; 500 `internal_error` for a fault that is not the exchange's answer; 429 from `connectLimiter` (5 per 15 min).
+- Master-key rotation: `ENCRYPTION_KEY_PREVIOUS` is read as a fallback and a blob read with it is stored again under `ENCRYPTION_KEY` on next use (the envelope version `v` is a format version). Removing the previous key before every connection has been re-encrypted makes those credentials unreadable; `migrateKeyEnvelope` without `--apply` prints how many remain. Not verified: Bybit and OKX checks against live keys (`SECURITY.md`).
 - Files: `backend/src/routes/onboarding.ts`, `backend/src/services/keyValidation.ts`, `keyEnvelope.ts`, `exchangeEgress.ts`, `backend/src/models/ExchangeConnection.ts`.
 - Tests: `backend/src/services/__tests__/keyValidation.test.ts`, `keyValidationExchanges.test.ts`, `keyPermissionNames.test.ts`, `keyEnvelope.test.ts`, `exchangeEgress.test.ts`; `backend/src/routes/__tests__/onboarding.test.ts`.
 
@@ -472,7 +472,7 @@ Provenance: `dataSource` is `synthetic-demo` or `real-user`, enforced by an immu
 
 ### 8.1 REST and OpenAPI
 
-78 method-and-path pairs are registered (`cd backend && npx ts-node src/scripts/printRoutes.ts`, counted 2026-12-15). The table is test-enforced against `ARCHITECTURE.md` (`backend/src/__tests__/architectureDocs.test.ts`). `GET /api/openapi.json` describes the public API in OpenAPI 3.1 with scopes. Authentication: `Authorization: Bearer <access JWT>` or `Bearer fsk_...`; demo reads use `?userId=demo-*` on GET. API keys are limited to GET and HEAD and to their scopes. Rate limits (all per IP, in memory, `backend/src/middleware/security.ts`): global 600 per 15 min; audit reads 300 per 15 min; audit run 10 per 15 min; auth 15 per 15 min; availability 20 per 15 min; route-specific limits are in FR-01 to FR-27.
+81 distinct method-and-path pairs are served: 28 public by design and 53 that refuse a request with no token (counted 2026-12-17 from `backend/src/routes/__tests__/routeAuthMatrix.test.ts`). The table is test-enforced against `ARCHITECTURE.md` (`backend/src/__tests__/architectureDocs.test.ts`). `GET /api/openapi.json` describes the public API in OpenAPI 3.1 with scopes. Authentication: `Authorization: Bearer <access JWT>` or `Bearer fsk_...`; demo reads use `?userId=demo-*` on GET. API keys are limited to GET and HEAD and to their scopes. Rate limits (all per IP, in memory, `backend/src/middleware/security.ts`): global 600 per 15 min; audit reads 300 per 15 min; audit run 10 per 15 min; auth 15 per 15 min; availability 20 per 15 min; route-specific limits are in FR-01 to FR-27.
 
 ### 8.2 MCP
 
@@ -569,7 +569,7 @@ Section 6.4. A change to a prompt, a single prompt, a claim rule version or the 
 5. **Binance IP bans on shared hosting.** Render's outbound addresses are shared; a 418 pause is stored and honoured, but a shared address can still be banned for reasons outside this service (`docs/research/LOG.md` section AN; `backend/src/services/binanceGovernor.ts`).
 6. **Benchmarks are laptop-only**, one run each, with no spread measured (`docs/PERFORMANCE.md`).
 7. **Single-instance assumptions.** Rate limiters, the AI run budget and stream state are in process memory; a restart resets them.
-8. **No master-key rotation** for `ENCRYPTION_KEY`; unverified email addresses are not blocked from any route; account deletion is not one transaction (section 4, FR-03, FR-01, FR-22).
+8. **Master-key rotation is on next use only** (no all-at-once command, and webhook secrets are re-encrypted only when the endpoint is re-created); unverified email addresses are not blocked from any route; account deletion is not one transaction (section 4, FR-03, FR-01, FR-22).
 9. **The ablation is n = 3 synthetic users** and the `evidence_cited` measure fails on every recording made before the renderer fix (`ml-service/evals/results/invariants.json`).
 10. **Frontend CSP has no `script-src`** (Next.js inlines scripts); LCP targets were missed at the last measurement (section 9).
 11. **WebKit was never run**; Atlas index builds and the aggregate rebuild are the owner's steps (`docs/PROGRESS.md`, Waiting for Deepanshu).

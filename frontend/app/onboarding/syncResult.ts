@@ -15,6 +15,11 @@ export function toSyncResult(r: { fillScore?: number | null; grade?: string | nu
   };
 }
 
+/** A count as the page writes it: the served number, or "not computed yet" when the server sent none (a sync cut short by the time cap). */
+export function countText(count: number | null | undefined): string {
+  return count == null ? 'not computed yet' : String(count);
+}
+
 /** The score as the page writes it: one decimal and its scale, or "not computed yet". */
 export function scoreText(score: number | null): string {
   return score === null ? 'not computed yet' : `${score.toFixed(1)} / 100`;

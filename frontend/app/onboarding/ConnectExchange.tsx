@@ -17,7 +17,7 @@ import { Button } from '../ui/Button';
 import { Disclosure } from '../ui/Disclosure';
 import { Field } from '../ui/Field';
 import { GradeChip } from '../ui/GradeChip';
-import { toSyncResult, scoreText, type SyncResultView } from './syncResult';
+import { toSyncResult, scoreText, countText, type SyncResultView } from './syncResult';
 import { Logo } from '../components/shell/Logo';
 import Link from 'next/link';
 
@@ -148,6 +148,7 @@ export default function OnboardingPage() {
   const [syncing, setSyncing] = useState(false);
   const [syncStatusText, setSyncStatusText] = useState('');
   const [syncResult, setSyncResult] = useState<SyncResultView | null>(null);
+  const [syncCounts, setSyncCounts] = useState<{ ingested?: number; scored?: number }>({});
   const [noTrades, setNoTrades] = useState(false);
   const [lookbackDays, setLookbackDays] = useState<number>(365);
   const [extraSymbols, setExtraSymbols] = useState('');
@@ -255,6 +256,7 @@ export default function OnboardingPage() {
     if (r.noScorableTrades) { setRefusal(null); setErrorMsg(`None of your trades could be scored: ${skippedNotice(r.skippedTrades) ?? 'no reasons recorded'}.`); return; }
     if (r.noTrades) { setNoTrades(true); return; }
     setSyncResult(toSyncResult(r));   // a score the server did not send stays "not computed yet", never 0.0 (audit F-03)
+    setSyncCounts({ ingested: r.tradesIngested, scored: r.tradesScored });
     // A complete sync goes straight to the dashboard; a partial one stays so the note is read first.
     if (s.state === 'done') router.push('/app');
   };
@@ -356,11 +358,11 @@ export default function OnboardingPage() {
             <dl className="grid grid-cols-2 gap-4 border-t border-ui-rule pt-4 text-left">
               <div>
                 <dt className="text-[13px] text-ui-graphite">Trades ingested</dt>
-                <dd className="mt-1 text-lg font-semibold text-ui-ink">{syncResult.tradesIngested}</dd>
+                <dd className="mt-1 text-lg font-semibold text-ui-ink">{countText(syncCounts.ingested)}</dd>
               </div>
               <div className="text-right">
                 <dt className="text-[13px] text-ui-graphite">Trades scored</dt>
-                <dd className="mt-1 text-lg font-semibold text-ui-ink">{syncResult.tradesScored}</dd>
+                <dd className="mt-1 text-lg font-semibold text-ui-ink">{countText(syncCounts.scored)}</dd>
               </div>
             </dl>
             {syncNote && <p className="text-left text-[13px] leading-5 text-ui-graphite">{syncNote}</p>}
