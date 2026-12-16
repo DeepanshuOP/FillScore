@@ -48,7 +48,7 @@ export class TradeIngestionService {
             const feeUsd = await computeFeeUsd(trade, (pair, ts) => this.marketData.fetchClosePrice(pair, ts));
             return { ...trade, feeUsd };
         } catch (e: any) {
-            console.error(`[Ingest] feeUsd unavailable for ${trade.exchange} ${trade.tradeId} (${trade.feeAsset}): ${e?.message ?? e}`);
+            console.error(`[Ingest] feeUsd unavailable for ${trade.exchange} ${trade.tradeId} (${trade.feeAsset}): ${e?.name}`);
             return trade;
         }
     }

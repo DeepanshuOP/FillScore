@@ -9,11 +9,16 @@ import { beforeSend } from './scrub';
 export function initSentry(env: NodeJS.ProcessEnv = process.env, otelOn = false): boolean {
     const dsn = (env.SENTRY_DSN ?? '').trim();
     if (!dsn) return false;
+    // Mode "none": the rejection is still captured, but the SDK does not print its stack (which holds the message) to our logs.
+    // processHandlers.ts logs it by name.
+    const unhandledRejections = Sentry.onUnhandledRejectionIntegration({ mode: 'none' });
     Sentry.init({
         dsn,
         ...({ sendDefaultPii: false } as object), // v11 types dropped it for dataCollection; keep both, PII off
         dataCollection: { userInfo: false },
-        ...(otelOn ? { enableOpenTelemetrySetup: false, integrations: [Sentry.openTelemetryIntegration()] } : { tracesSampleRate: 0 }),
+        ...(otelOn
+            ? { enableOpenTelemetrySetup: false, integrations: [Sentry.openTelemetryIntegration(), unhandledRejections] }
+            : { tracesSampleRate: 0, integrations: [unhandledRejections] }),
         environment: env.SENTRY_ENVIRONMENT || (env.RENDER ? 'production' : 'dev'),
         beforeSend: beforeSend as never,
     });

@@ -5,7 +5,7 @@ const { init, captureMessage, flush } = vi.hoisted(() => ({
     captureMessage: vi.fn(() => 'evt1'),
     flush: vi.fn(async () => true),
 }));
-vi.mock('@sentry/node', () => ({ init, captureMessage, flush, withScope: vi.fn() }));
+vi.mock('@sentry/node', () => ({ init, captureMessage, flush, withScope: vi.fn(), onUnhandledRejectionIntegration: (o: object) => ({ name: 'OnUnhandledRejection', ...o }) }));
 
 import { smoke } from '../sentrySmoke';
 import { beforeSend } from '../../observability/scrub';

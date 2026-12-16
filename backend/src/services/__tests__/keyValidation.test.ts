@@ -46,6 +46,12 @@ describe('validateBinanceKey', () => {
         "enableMargin": false
     };
 
+    // Review finding 10: a 200 whose body cannot be read (connection dropped mid-body, an HTML page from a proxy) is a network failure.
+    it('a 200 answer whose body cannot be read is network_error', async () => {
+        fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: vi.fn().mockRejectedValue(new SyntaxError('Unexpected token < in JSON')) });
+        await expect(validateBinanceKey('k', 's')).rejects.toThrow(/^network_error$/);
+    });
+
     it('1. The exact read-only response above -> RESOLVES (accepted)', async () => {
         fetchMock.mockResolvedValueOnce(createSuccessResponse(defaultValidResponse));
         await expect(validateBinanceKey('test-key', 'test-secret')).resolves.toBeUndefined();

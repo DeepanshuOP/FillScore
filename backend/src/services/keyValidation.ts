@@ -68,7 +68,12 @@ export async function validateBinanceKey(apiKey: string, apiSecret: string, gove
         throw new Error('network_error');
     }
 
-    const data = await response.json();
+    let data;
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error('network_error');   // headers arrived and the body did not: a dropped connection or a proxy's page
+    }
 
     const allowedFlags = new Set(['ipRestrict', 'enableReading', 'enableFixReadOnly']);
     const disable: string[] = [];

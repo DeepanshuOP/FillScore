@@ -8,7 +8,8 @@ import { recordAuditSnapshot, getAuditHistory } from '../scoring/history';
 import { hourSummary, describePeriod, describeWindow, buildCoach } from '../scoring/coach';
 import { scoreTrade, scoreTiming, computeArrivalSlippageBps, computeFeeDragBps } from '../scoring/engine';
 import { aggregateCostAttribution } from '../scoring/attribution';
-import { tradeFeeUsd, tradeFeeUsdOrNull, FEE_USD_EXPR, computeFeeUsd } from '../scoring/fees';
+import { tradeFeeUsd, tradeFeeUsdOrNull, computeFeeUsd } from '../scoring/fees';
+import { FEE_USD_OR_NULL_EXPR, isUnpricedFee, withMeasuredFeeTotals } from '../services/unpricedFees';
 import { periodLabel } from '../utils/periodLabel';
 
 /**
@@ -70,7 +71,7 @@ export function perTradeFields(t: EnrichedTrade) {
         fillScore: t.fillScore,
         fillGrade: t.fillGrade,
         arrivalSlippageBps: computeArrivalSlippageBps(t.executionPrice, t.arrivalPriceProxy!, t.side),
-        feeDragBps: t.notional > 0 ? computeFeeDragBps(tradeFeeUsd(t), t.notional) : undefined,
+        feeDragBps: isUnpricedFee(t) ? null : t.notional > 0 ? computeFeeDragBps(tradeFeeUsd(t), t.notional) : undefined,
         liquidityWindow: scoreTiming(t.executedAt).window,
         ...(t.feeUsd != null ? { feeUsd: t.feeUsd } : {}),
     };
@@ -479,7 +480,7 @@ auditRouter.get('/report', resolveDownloadAccount('report'), async (req: Request
         const tradeDocs = await Trade.find({ accountId, fillScore: { $exists: true, $ne: null } }).lean();
         const trades = tradeDocs.map(doc => ({ ...doc, executedAt: new Date(doc.executedAt) } as unknown as EnrichedTrade));
         
-        const attribution = trades.length > 0 ? aggregateCostAttribution(trades) : null;
+        const attribution = trades.length > 0 ? withMeasuredFeeTotals(aggregateCostAttribution(trades), trades) : null;
         
         const worstTrades = await Trade.find({ accountId, fillScore: { $exists: true, $ne: null } })
             .sort({ fillScore: 1 })
@@ -497,7 +498,7 @@ auditRouter.get('/report', resolveDownloadAccount('report'), async (req: Request
                     tradeCount: { $sum: 1 },
                     makerCount: { $sum: { $cond: [{ $eq: ['$isMaker', true] }, 1, 0] } },
                     avgSlippageBps: { $avg: '$arrivalSlippageBps' },
-                    avgFeeDragBps: { $avg: { $multiply: [{ $divide: [FEE_USD_EXPR, '$notional'] }, 10000] } }
+                    avgFeeDragBps: { $avg: { $multiply: [{ $divide: [FEE_USD_OR_NULL_EXPR, '$notional'] }, 10000] } }
                 }
             },
             {
@@ -701,6 +702,7 @@ auditRouter.get('/trades', resolveAccount, async (req, res) => {
       ...t,
       notionalValue: t.notionalValue ?? t.notional,
       feePaid: t.feePaid ?? tradeFeeUsdOrNull(t),   // null = the fee could not be priced, never 0 (audit F-01)
+      ...(isUnpricedFee(t) ? { feeDragBps: null } : {}),   // an earlier audit run stored 0 here for such a fee
       slippageBps: t.slippageBps ?? t.arrivalSlippageBps ?? t.vwapSlippageBps ?? null,   // null = not computed, never 0
       fillVsPublic: fillVsPublicOf(accountId, t)   // against the public trades: a stored value or a reason, never 0 (step 4)
     }));
@@ -952,7 +954,7 @@ auditRouter.get('/analytics/exchange-comparison', resolveAccount, async (req, re
           avgSlippageBps: { $avg: '$arrivalSlippageBps' },
           avgFeeDragBps: {
             $avg: {
-              $multiply: [{ $divide: [FEE_USD_EXPR, '$notional'] }, 10000]
+              $multiply: [{ $divide: [FEE_USD_OR_NULL_EXPR, '$notional'] }, 10000]
             }
           }
         }

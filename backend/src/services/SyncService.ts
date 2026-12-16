@@ -110,7 +110,7 @@ async function syncAccountTradesInner(accountId: string, daysBack: number, optio
                 if (r.partial) { report.partial = true; report.partialMessage = r.message; report.partialReason = r.partialReason; }
                 await ExchangeConnection.updateOne({ _id: conn._id }, { $set: { status: 'ok', lastSyncAt: new Date(), lastSyncPartial: r.partial, lookbackCoveredFrom: r.coverage ?? {} }, $unset: { statusReason: '' } });
             } catch (e: any) {
-                console.error(`[Sync] binance history failed: ${e?.message}`);
+                console.error(`[Sync] binance history failed: ${e?.name}`);
                 report.failures.push({ exchange: 'binance', symbol: '*', reason: e?.message ?? 'binance_sync_failed' });
             }
             continue;
@@ -140,7 +140,7 @@ async function syncAccountTradesInner(accountId: string, daysBack: number, optio
                 if (result.value.raced) report.raced = (report.raced ?? 0) + result.value.raced;
             } else {
                 const reason = result.reason?.message ?? String(result.reason);
-                console.error(`[Sync] ${conn.exchange} ${INGEST_SYMBOLS[index]} failed: ${reason}`);
+                console.error(`[Sync] ${conn.exchange} ${INGEST_SYMBOLS[index]} failed: ${(result.reason as Error)?.name}`);
                 report.failures.push({ exchange: conn.exchange, symbol: INGEST_SYMBOLS[index], reason });
             }
         });

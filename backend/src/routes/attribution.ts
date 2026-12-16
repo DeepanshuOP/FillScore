@@ -3,6 +3,7 @@ import { Trade } from '../models/Trade';
 import { aggregateCostAttribution } from '../scoring/attribution';
 import { EnrichedTrade } from '../types';
 import { resolveAccount } from '../middleware/resolveAccount';
+import { withMeasuredFeeTotals } from '../services/unpricedFees';
 
 export const attributionRouter = Router();
 
@@ -33,7 +34,7 @@ attributionRouter.get('/', resolveAccount, async (req: Request, res: Response) =
             executedAt: new Date(doc.executedAt),
         } as unknown as EnrichedTrade));
 
-        const attribution = aggregateCostAttribution(trades);
+        const attribution = withMeasuredFeeTotals(aggregateCostAttribution(trades), trades);
 
         return res.status(200).json(attribution);
 

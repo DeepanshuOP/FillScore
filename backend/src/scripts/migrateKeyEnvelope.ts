@@ -12,7 +12,7 @@
 import mongoose from 'mongoose';
 import { ExchangeConnection } from '../models/ExchangeConnection';
 import { isLegacyPayload } from '../utils/encryption';
-import { openConnection } from '../services/keyEnvelope';
+import { openConnection, unchangedFilter } from '../services/keyEnvelope';
 
 export interface MigrationResult {
     total: number;
@@ -26,22 +26,30 @@ export interface MigrationResult {
 export async function migrateKeyEnvelopes(opts: { apply?: boolean }, log: (m: string) => void = console.log): Promise<MigrationResult> {
     const apply = opts.apply === true;
     const r: MigrationResult = { total: 0, alreadyV2: 0, legacy: 0, upgraded: 0, failed: 0, applied: apply };
+    let underPreviousKey = 0, unreadable = 0;
     for await (const conn of ExchangeConnection.find({}).cursor()) {
         r.total++;
         const blobs = [conn.encryptedApiKey, conn.encryptedApiSecret, conn.encryptedPassphrase].filter(Boolean);
-        if (!blobs.some(b => isLegacyPayload(b!))) { r.alreadyV2++; continue; }
+        if (!blobs.some(b => isLegacyPayload(b!))) {
+            r.alreadyV2++;
+            // A version 2 blob may still be under ENCRYPTION_KEY_PREVIOUS (key rotation): an operator must know before removing that key.
+            try { if (openConnection(conn).replacement) underPreviousKey++; } catch { unreadable++; }
+            continue;
+        }
         r.legacy++;
         try {
             const { replacement } = openConnection(conn);
             if (apply && replacement) {
-                await ExchangeConnection.updateOne({ _id: conn._id }, { $set: replacement });
-                r.upgraded++;
+                // Only while the row still holds what was read: a key replaced meanwhile is not overwritten.
+                const res = await ExchangeConnection.updateOne(unchangedFilter(conn), { $set: replacement });
+                if (res.matchedCount > 0) r.upgraded++;
             }
         } catch {
             r.failed++;
         }
     }
     log(`connections: ${r.total}; already version 2: ${r.alreadyV2}; legacy: ${r.legacy}; failed to decrypt (left untouched): ${r.failed}`);
+    log(`under the previous key: ${underPreviousKey} (keep ENCRYPTION_KEY_PREVIOUS set until this is 0); unreadable with either key: ${unreadable}`);
     log(apply ? `upgraded: ${r.upgraded}` : 'Dry run: nothing written. Re-run with --apply to upgrade the legacy connections.');
     return r;
 }

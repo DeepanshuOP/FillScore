@@ -79,7 +79,7 @@ export async function runSyncJob(accountId: string, syncId: string, work: (ctl: 
         }
         return;
     } catch (e: any) {
-        console.error('[SyncJob] failed:', e?.message);
+        console.error('[SyncJob] failed:', e?.name);
         // never reject: the caller does not await this, and an unhandled rejection kills Node 20
         await finish(accountId, syncId, { state: 'failed', error: 'sync_failed' }).catch(err => console.error('[SyncJob] could not record failure:', err?.name));
     } finally {

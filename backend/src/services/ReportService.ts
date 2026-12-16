@@ -210,10 +210,14 @@ export class ReportService {
     } else {
       const attr = attributionData;
       doc.text(`Slippage cost : $${(attr.slippageCost || 0).toFixed(2)}`, 50, cy); cy += 16;
-      doc.text(`Fee cost      : $${(attr.feeCost || 0).toFixed(2)}`, 50, cy); cy += 16;
+      const unpriced: number = attr.feesUnpriced ?? 0;
+      doc.text(unpriced > 0
+        ? `Fee cost      : insufficient data (${unpriced} ${unpriced === 1 ? 'fill has' : 'fills have'} a fee with no USD price)`
+        : `Fee cost      : $${(attr.feeCost || 0).toFixed(2)}`, 50, cy, { width: pageW - 100 });
+      cy = unpriced > 0 ? doc.y + 4 : cy + 16;
       doc.text(`Timing cost   : $${(attr.timingCost || 0).toFixed(2)}`, 50, cy); cy += 16;
       doc.text(`Spread cost   : $${(attr.spreadCost || 0).toFixed(2)}`, 50, cy); cy += 24;
-      doc.fillColor(gold).font('Courier-Bold').fontSize(12).text(`TOTAL COST    : $${(attr.totalCost || 0).toFixed(2)}`, 50, cy);
+      doc.fillColor(gold).font('Courier-Bold').fontSize(12).text(unpriced > 0 ? 'TOTAL COST    : insufficient data' : `TOTAL COST    : $${(attr.totalCost || 0).toFixed(2)}`, 50, cy);
       cy += 40;
     }
 

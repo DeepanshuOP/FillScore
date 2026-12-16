@@ -43,17 +43,30 @@ export function openConnection(conn: Fields): { secrets: Omit<ConnectionSecrets,
     return { secrets: { apiKey: out.apiKey, apiSecret: out.apiSecret, ...(out.passphrase !== undefined ? { passphrase: out.passphrase } : {}) }, replacement };
 }
 
-/** Decrypts a connection's credentials for use, and stores legacy blobs again as version 2 (a failed write is logged by class and does not stop the sync). */
-export async function readConnectionSecrets(conn: ExchangeConnectionDocument): Promise<ConnectionSecrets> {
+/** Matches the connection only while it still holds the blobs that were read (each encryption draws a new IV). */
+export function unchangedFilter(conn: ExchangeConnectionDocument): Record<string, unknown> {
+    const filter: Record<string, unknown> = { _id: conn._id };
+    for (const [, prop] of FIELDS) filter[`${prop}.iv`] = conn[prop] ? conn[prop]!.iv : { $exists: false };
+    return filter;
+}
+
+/**
+ * Decrypts a connection's credentials for use, and stores legacy blobs again as version 2 (a failed write is logged by class and does not
+ * stop the sync). The write is compare-and-set: a sync holds its documents for minutes, and a key the user replaced meanwhile must not be
+ * overwritten with the old one. If the stored credentials changed, they are read again; if the connection is gone, this throws.
+ */
+export async function readConnectionSecrets(conn: ExchangeConnectionDocument, attempts = 3): Promise<ConnectionSecrets> {
     const { secrets, replacement } = openConnection(conn);
-    let upgraded = false;
-    if (replacement) {
-        try {
-            await ExchangeConnection.updateOne({ _id: conn._id }, { $set: replacement });
-            upgraded = true;
-        } catch (e) {
-            console.error('Key envelope upgrade not stored:', (e as Error)?.name);
-        }
+    if (!replacement) return { ...secrets, upgraded: false };
+    let matched: number;
+    try {
+        matched = (await ExchangeConnection.updateOne(unchangedFilter(conn), { $set: replacement })).matchedCount;
+    } catch (e) {
+        console.error('Key envelope upgrade not stored:', (e as Error)?.name);
+        return { ...secrets, upgraded: false };
     }
-    return { ...secrets, upgraded };
+    if (matched > 0) return { ...secrets, upgraded: true };
+    const current = await ExchangeConnection.findById(conn._id);
+    if (!current || attempts <= 1) throw new Error('connection_removed');
+    return readConnectionSecrets(current, attempts - 1);
 }

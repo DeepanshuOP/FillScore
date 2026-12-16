@@ -120,7 +120,7 @@ export class BinanceGovernor {
                 this.stored = { until: new Date(rec.until).toISOString(), renewals: rec.renewals ?? 0 };
                 console.warn(`[binance] ${this.host}: a stored ${rec.status} holds until ${this.stored.until}; nothing is sent before then`);
             } catch (e) {
-                console.error(`[binance] ${this.host}: the stored pause could not be read (${e instanceof Error ? e.message : 'error'}); starting without it`);
+                console.error(`[binance] ${this.host}: the stored pause could not be read (${e instanceof Error ? e.name : 'error'}); starting without it`);
             }
         })();
         return this.ready;
@@ -128,7 +128,7 @@ export class BinanceGovernor {
 
     private persist(rec: PauseRecord): void {
         if (!this.store) return;
-        void this.store.save(rec).catch((e) => console.error(`[binance] ${this.host}: the pause could not be stored (${e instanceof Error ? e.message : 'error'})`));
+        void this.store.save(rec).catch((e) => console.error(`[binance] ${this.host}: the pause could not be stored (${e instanceof Error ? e.name : 'error'})`));
     }
 
     get budget(): number {
