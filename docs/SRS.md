@@ -279,8 +279,13 @@ Format per requirement: input, processing, output, errors, files, tests. Paths a
 
 ### FR-19 MCP server
 
-- Six read-only tools over the same API: `fillscore_score`, `fillscore_orders_summary`, `fillscore_exceptions`, `fillscore_order_replay`, `fillscore_rankings`, `fillscore_venue_comparison` (`mcp-server/lib.mjs:50-63`). https is required except for localhost; redirects are an error so a token is never forwarded; only GET (`lib.mjs:17-38`). Demo mode accepts only `demo-*` ids.
+- Seven read-only tools over the same API: `fillscore_score`, `fillscore_orders_summary`, `fillscore_exceptions`, `fillscore_order_replay`, `fillscore_rankings`, `fillscore_venue_comparison`, `fillscore_coverage` (`mcp-server/lib.mjs`; the published 0.1.0 has the first six). https is required except for localhost; redirects are an error so a token is never forwarded; only GET (`lib.mjs:17-38`). Demo mode accepts only `demo-*` ids.
 - Tests: `mcp-server/test/lib.test.mjs`, `server.test.mjs`, `app.test.mjs`.
+
+### FR-19a Coverage and gaps statement (F10)
+
+- `GET /api/audit/coverage` (scope `read:score`; a demo id without a token) serves counts over all stored fills of the account: fills imported, first and last UTC time, symbols, fills measured, fills not measured by stored `unmeasuredReason`, fills awaiting measurement, venues stored but not measured, and the exchange history limits that applied. Under 20 measured fills it serves "insufficient data" and no percentage; a demo's per-fill measurement counts are "not computed" (`backend/src/services/coverage.ts`). The same object is shown on Home and Costs, printed in the PDF report and returned by the `fillscore_coverage` MCP tool. It is not in the evidence pack.
+- Tests: `backend/src/services/__tests__/coverage.test.ts`; `backend/src/routes/__tests__/coverageRoute.test.ts`; `frontend/app/dashboard/CoveragePanel.test.tsx`; `frontend/e2e/coverage.spec.ts`.
 
 ### FR-20 Webhooks
 

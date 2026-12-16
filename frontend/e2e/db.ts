@@ -187,6 +187,41 @@ export async function seedV1AuditWithFees(email: string, priced: boolean, uri = 
   })
 }
 
+/**
+ * F10: a signed-in account with a stored audit and a hand-built set of fills. `measured` Binance fills carry a measurement with no reason,
+ * three Binance fills carry a stored unmeasured reason, two have no measurement yet, and two Bybit fills and one OKX fill are stored.
+ */
+export async function seedCoverageFills(email: string, measured: number, uri = process.env.MONGODB_URI): Promise<void> {
+  await withDb(uri, async (db) => {
+    const user = await db.collection('users').findOne({ email: email.toLowerCase() })
+    if (!user) throw new Error('e2e: no such user in the local database')
+    const accountId = String(user._id)
+    for (const c of ['trades', 'audits']) await db.collection(c).deleteMany({ accountId })
+    let n = 0
+    const t = (exchange: string, measurement?: { unmeasuredReason: string | null }) => ({
+      accountId, userId: accountId, exchange, symbol: 'BTCUSDT', side: 'BUY', orderType: 'MARKET', isMaker: false,
+      dataSource: 'real-user', quantity: 1, executionPrice: 100, notional: 100, fee: 0.1, feeAsset: 'USDT', feeUsd: 0.1,
+      tradeId: `e2e-cov-${++n}`, orderId: `o-e2e-cov-${n}`, executedAt: new Date('2024-02-01T10:00:00Z'), fillScore: 80, fillGrade: 'B',
+      ...(measurement ? { measurement } : {}),
+    })
+    const times = <T>(k: number, make: () => T) => Array.from({ length: k }, make)
+    await db.collection('trades').insertMany([
+      ...times(measured, () => t('binance', { unmeasuredReason: null })),
+      ...times(3, () => t('binance', { unmeasuredReason: 'no fresh print within 5000 ms before the fill' })),
+      ...times(2, () => t('binance')),
+      ...times(2, () => t('bybit')),
+      t('okx'),
+    ])
+    await db.collection('audits').insertOne({
+      accountId, userId: accountId, dataSource: 'real-user', exchange: 'binance',
+      period: { start: new Date('2024-02-01'), end: new Date('2024-02-02') },
+      totalTrades: measured + 8, totalNotional: (measured + 8) * 100, avgFillScore: 80, fillGrade: 'B', estimatedLossUSD: 1,
+      breakdown: { avgSlippageBps: 25, avgFeeDragBps: 10, makerRatio: 0, bestHour: 10, worstHour: 10, bestSymbol: 'BTCUSDT', worstSymbol: 'BTCUSDT' },
+      recommendations: [], createdAt: new Date(), updatedAt: new Date(),
+    })
+  })
+}
+
 export async function isEmailVerified(email: string, uri = process.env.MONGODB_URI): Promise<boolean> {
   return withDb(uri, async (db) => {
     const user = await db.collection('users').findOne({ email: email.toLowerCase() })

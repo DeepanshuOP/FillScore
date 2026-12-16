@@ -17,7 +17,7 @@ const byName = (tools, n) => tools.find((t) => t.name === n);
 test('the server has exactly these tools', () => {
   const { tools } = harness();
   assert.deepEqual(tools.map((t) => t.name).sort(), [...TOOL_NAMES].sort());
-  assert.deepEqual([...TOOL_NAMES].sort(), ['fillscore_exceptions', 'fillscore_order_replay', 'fillscore_orders_summary', 'fillscore_rankings', 'fillscore_score', 'fillscore_venue_comparison']);
+  assert.deepEqual([...TOOL_NAMES].sort(), ['fillscore_coverage', 'fillscore_exceptions', 'fillscore_order_replay', 'fillscore_orders_summary', 'fillscore_rankings', 'fillscore_score', 'fillscore_venue_comparison']);
 });
 
 test('every tool makes exactly one GET request, never another method, to the expected path', async () => {
@@ -29,6 +29,7 @@ test('every tool makes exactly one GET request, never another method, to the exp
     ['fillscore_order_replay', { orderId: 'o22', symbol: 'BTCUSDT' }, '/api/audit/orders/o22/replay?symbol=BTCUSDT'],
     ['fillscore_rankings', { by: 'hour' }, '/api/audit/rankings?by=hour'],
     ['fillscore_venue_comparison', {}, '/api/audit/venue-comparison'],
+    ['fillscore_coverage', {}, '/api/audit/coverage'],
   ];
   for (const [name, args, path] of cases) {
     const { tools, calls } = harness();

@@ -23,6 +23,7 @@ export function csvText(value: unknown): string {
 import { ReportService } from '../services/ReportService';
 import { summariseMarkouts, MarkoutTrade } from '../analytics/markouts';
 import { countV1UnpricedFees, descriptiveAudit, withComponentMeans } from '../services/auditText';
+import { loadCoverage } from '../services/coverage';
 import { EnrichedTrade } from '../types';
 import rateLimit from 'express-rate-limit';
 import { resolveAccount, resolveDownloadAccount, VALID_DEMO_USERS } from '../middleware/resolveAccount';
@@ -317,6 +318,20 @@ auditRouter.get('/v2', resolveAccount, async (req: Request, res: Response) => {
 });
 
 /**
+ * Coverage and gaps (F10): the stored fills counted by venue and by measurement state, with the exchange history limits that applied.
+ * Counts of the whole stored history; it takes no period.
+ */
+auditRouter.get('/coverage', resolveAccount, async (req: Request, res: Response) => {
+    try {
+        const accountId = req.accountId!;
+        return res.status(200).json(await loadCoverage(accountId, VALID_DEMO_USERS.has(accountId)));
+    } catch (error: any) {
+        console.error('Error fetching coverage:', error?.name);
+        return res.status(500).json({ error: 'Internal Server Error' });
+    }
+});
+
+/**
  * Measured order views (decision 11): how orders ended, resting time of limit orders, implementation shortfall
  * and the cost of unfilled orders. Statistics only, over `orders` and `order_measurements` (summariseOrders).
  */
@@ -524,6 +539,7 @@ auditRouter.get('/report', resolveDownloadAccount('report'), async (req: Request
 
         const reportAudit = await descriptiveAudit(latestAudit, accountId);
         reportAudit.feesUnpriced = await countV1UnpricedFees(accountId);
+        reportAudit.coverage = await loadCoverage(accountId, VALID_DEMO_USERS.has(accountId));
         if (!(await v1Flag(req, accountId))) {
             reportAudit.current = summariseTrades(await Trade.find({ accountId }, { notional: 1, isMaker: 1 }).lean(), await Order.countDocuments({ accountId }));
             // The rows and totals of the report come from the current data (v2 components, order shortfall); the v1 audit

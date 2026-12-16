@@ -14,6 +14,7 @@ ones FillScore's deterministic measurement code stored; the server computes, pre
 | `fillscore_order_replay` | One past order: fills, each cost term with the stored field it came from, and the public market-data files with SHA-256 |
 | `fillscore_rankings` | Execution cost by symbol or hour; groups with fewer than 20 orders are "too few to tell" |
 | `fillscore_venue_comparison` | The account's own fills across venues, matched by symbol and size bucket |
+| `fillscore_coverage` | What the stored fills cover and what was not measured, with the exchange history limits that applied. In this repository only: it is not in the published 0.1.0. An API key needs the `read:score` scope |
 
 ## The scorecard as an MCP App
 

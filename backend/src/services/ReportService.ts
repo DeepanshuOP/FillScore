@@ -3,6 +3,7 @@ import { formatBps } from '../utils/formatBps';
 import type { MeasuredReport } from './reportMeasured';
 import { periodLabel } from '../utils/periodLabel';
 import { unpricedFeeNote } from './auditText';
+import { coverageLines, type Coverage } from './coverage';
 
 const usd = (v: number) => `${v < 0 ? '-' : ''}$${Math.abs(v).toFixed(2)}`;
 const fmtMs = (ms: number) => ms < 1000 ? `${Math.round(ms)} ms` : ms < 60000 ? `${(ms / 1000).toFixed(1)} s` : `${(ms / 60000).toFixed(1)} min`;
@@ -234,6 +235,24 @@ export class ReportService {
     if (!m && bd.worstSymbol) { doc.text(`Worst Symbol    : ${bd.worstSymbol}`, 50, cy); cy += 16; }
     if (!m && bd.bestHour != null) { doc.text(`Best Hour       : ${bd.bestHour.toString().padStart(2, '0')}:00 UTC`, 50, cy); cy += 16; }
     if (!m && bd.worstHour != null) { doc.text(`Worst Hour      : ${bd.worstHour.toString().padStart(2, '0')}:00 UTC`, 50, cy); }
+
+    // ─────────────────────────────────────────────────────────
+    // COVERAGE AND GAPS (F10): the object GET /api/audit/coverage serves, as lines. Absent for a caller that did not load it.
+    // ─────────────────────────────────────────────────────────
+    const coverage: Coverage | undefined = auditData.coverage;
+    if (coverage) {
+      doc.addPage({ size: 'A4', margin: 50 });
+      drawBackground();
+      doc.fillColor(white).font('Courier-Bold').fontSize(18).text('COVERAGE AND GAPS', 50, 50);
+      let gy = 76;
+      doc.fillColor(grey).font('Courier').fontSize(9)
+        .text(coverage.dataSource === 'synthetic-demo' ? 'All stored fills of this demo account (synthetic data).' : 'All stored fills of this account.', 50, gy, { width: pageW - 100 });
+      gy = doc.y + 16;
+      for (const line of coverageLines(coverage)) {
+        doc.fillColor(white).font('Courier').fontSize(10).text(line, 50, gy, { width: pageW - 100 });
+        gy = doc.y + 9;
+      }
+    }
 
     // ─────────────────────────────────────────────────────────
     // PAGE 3 — WORST TRADES TABLE

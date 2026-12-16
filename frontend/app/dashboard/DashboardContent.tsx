@@ -32,6 +32,7 @@ import { describeHeadline, gradeView, scopeFacts } from './headline';
 import { DEMO_NOTE, type V2Response } from './scoreV2';
 import { CostsView } from './CostsView';
 import { CostliestOrders } from './CostliestOrders';
+import { CoveragePanel } from './CoveragePanel';
 import { KpiTiles } from './KpiTiles';
 import { describeStrip } from './costStrip';
 import { Card, CostBreakdown } from '../ui/blocks';
@@ -354,6 +355,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
                     : headline
                       ? <AskHome mode="live" mlBaseUrl={ML_URL} accessToken={accessToken} scope={scope} />
                       : <AskHome mode="blocked" />}
+                  <CoveragePanel request={explainRequest} query={query} />
                 </div>
               )
             })()}
@@ -376,6 +378,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
                 onOpenOrder={openOrder}
               />
             )}
+            {view === 'costs' && dashboardMode !== null && <CoveragePanel request={explainRequest} query={query} />}
             {(view === 'costs' || view === 'home') && tapeReceipt && dashboardMode !== null && (
               <OrderReplay open={tapeOpen} onOpenChange={setTapeOpen} orderId={tapeReceipt.row.orderId} symbol={tapeReceipt.row.symbol}
                 query={query} request={explainRequest} row={tapeReceipt.row} origin={tapeReceipt.origin} demo={dashboardMode === 'demo'}

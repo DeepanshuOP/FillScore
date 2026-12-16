@@ -48,6 +48,7 @@ export const OPS: Op[] = [
     { m: 'get', p: '/api/audit/v2', tag: 'Score', summary: 'The measured grade (scoring v2) with its version and integrity hash', auth: 'read', scope: 'read:score', query: [...WINDOW, 'userId'] },
     { m: 'get', p: '/api/audit/score', tag: 'Score', summary: 'The rule-based grade (scoring v1, frozen)', auth: 'read', scope: 'read:score', query: ['userId'] },
     { m: 'get', p: '/api/audit/verify', tag: 'Score', summary: 'Recompute the stored v2 score\'s integrity hash from its stored inputs', auth: 'read', scope: 'read:score', query: ['userId'] },
+    { m: 'get', p: '/api/audit/coverage', tag: 'Score', summary: 'Coverage and gaps: stored fills by venue and measurement state, with the exchange history limits that applied', auth: 'read', scope: 'read:score', query: ['userId'] },
     { m: 'get', p: '/api/audit/history', tag: 'Score', summary: 'Earlier audits of the account', auth: 'read', scope: 'read:score', query: ['limit', 'userId'] },
     { m: 'get', p: '/api/audit/', tag: 'Score', summary: 'The latest stored audit', auth: 'read', scope: 'read:score', query: ['userId'] },
     { m: 'get', p: '/api/audit/analytics', tag: 'Score', summary: 'Rule-based (v1) analytics of the fills (login token or demo account; an API key cannot call it)', auth: 'read', query: ['userId'] },

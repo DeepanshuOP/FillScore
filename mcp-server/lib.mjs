@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 export const TOOL_NAMES = [
   'fillscore_score', 'fillscore_orders_summary', 'fillscore_exceptions',
-  'fillscore_order_replay', 'fillscore_rankings', 'fillscore_venue_comparison',
+  'fillscore_order_replay', 'fillscore_rankings', 'fillscore_venue_comparison', 'fillscore_coverage',
 ];
 
 const READ_ONLY = 'Read-only: it reads FillScore\'s stored measurements of past executions and changes nothing.';
@@ -61,5 +61,7 @@ export function createTools({ apiUrl, token, demoUser, fetchFn = fetch }) {
       inputSchema: { by: z.enum(['symbol', 'hour']) }, handler: async ({ by }) => get('/api/audit/rankings', { by }) },
     { name: 'fillscore_venue_comparison', description: `The account's own past fills compared across venues, matched by symbol and size bucket; "insufficient data" when only one venue has measured fills. ${READ_ONLY}`,
       inputSchema: {}, handler: async () => get('/api/audit/venue-comparison') },
+    { name: 'fillscore_coverage', description: `What the account's stored fills cover: fills imported, window, symbols, fills measured, fills not measured by stored reason, venues stored but not measured, and the exchange history limits that applied. Counts only; "insufficient data" under the minimum sample. An API key needs the read:score scope. ${READ_ONLY}`,
+      inputSchema: {}, handler: async () => get('/api/audit/coverage') },
   ];
 }

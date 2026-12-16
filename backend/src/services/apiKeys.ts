@@ -35,7 +35,7 @@ const ROUTE_SCOPES: Array<[RegExp, ApiKeyScope]> = [
     [/^\/api\/audit\/(orders-summary|orders-ledger|cost-by-day|order-months|exceptions|rankings|venue-comparison)$/, 'read:orders'],
     [/^\/api\/audit\/orders\/[^/]+\/replay$/, 'read:orders'],
     [/^\/api\/audit\/trades$/, 'read:fills'],
-    [/^\/api\/audit\/(v2|score|verify|history)$/, 'read:score'],
+    [/^\/api\/audit\/(v2|score|verify|history|coverage)$/, 'read:score'],
     [/^\/api\/audit$/, 'read:score'],
     [/^\/api\/evidence\/pack$/, 'read:reports'],
 ];

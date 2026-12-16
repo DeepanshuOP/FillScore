@@ -128,6 +128,7 @@ Generated from the app (`npm run docs:routes`).
 | GET | `/api/audit/analytics/exchange-comparison` |
 | GET | `/api/audit/analytics/whale-correlation` |
 | GET | `/api/audit/coach` |
+| GET | `/api/audit/coverage` |
 | POST | `/api/audit/download-token` |
 | GET | `/api/audit/history` |
 | GET | `/api/audit/report` |
