@@ -3,8 +3,16 @@
     "b": 0.75,
     "k1": 1.5
   },
+  "caveats": [
+    "The questions were written by hand before any run, and each names the chunks that answer it; a different chunk that also answers it counts as a miss.",
+    "One change was made after the first run, a tokenizer fix so that a version written with and without its v matches: before it, recall at 5 was 0.92 and the mean reciprocal rank 0.76.",
+    "The corpus is small, one language and written by the same author as the questions: the figures show that the method works on this corpus, not a general rate."
+  ],
   "chunks": 68,
   "command": "python -m evals.rag_retrieval",
+  "date": "2026-12-17",
+  "dateBasis": "the date the question set and the index were committed; the command is offline and deterministic and reads no clock",
+  "id": "rag_retrieval",
   "indexSha256": "a8b8ad413f10a92dd70034bbe8ae10d059281c3a0ef9a6b03e6438d0a7eca028",
   "k": 5,
   "missed": [
@@ -595,5 +603,10 @@
       ]
     }
   ],
-  "schema": 1
+  "schema": 1,
+  "source": [
+    "ml-service/evals/rag_questions.py",
+    "ml-service/rag/public_index.json"
+  ],
+  "title": "Ask the method: retrieval quality"
 }

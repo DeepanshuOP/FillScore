@@ -6,6 +6,7 @@ import { MarketingNav } from '../components/marketing/MarketingNav';
 import SiteFooter from '../components/SiteFooter';
 import data from './methodology.json';
 import Toc from './Toc';
+import { AskMethod } from '../components/ask/AskMethod';
 
 export const metadata: Metadata = {
   title: 'Methodology — FillScore',
@@ -68,6 +69,10 @@ export default function MethodologyPage() {
           <div className="grid gap-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16">
             <Toc items={toc} />
             <article className="max-w-[68ch]">
+              <section aria-labelledby="ask-method" className="mb-10" data-testid="methodology-ask">
+                <h2 id="ask-method" className="mb-3 text-[1.25rem] font-black tracking-[-0.02em] text-ui-ink">Ask the method</h2>
+                <AskMethod mlBaseUrl={process.env.NEXT_PUBLIC_ML_URL ?? 'http://localhost:8000'} demoId="demo-moderate" />
+              </section>
               <Anchor id="two-scores" level={2} label="two scores">Two scores, side by side</Anchor>
               <p className={P}>
                 The v1 score is rule-based: it uses fixed rules written before real market data was measured. It stays

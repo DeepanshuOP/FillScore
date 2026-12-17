@@ -311,7 +311,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
 
       {!audit && !loading && !error && dashboardMode === 'real' && (
         <div className="flex flex-col gap-12">
-          {view === 'home' && <AskHome mode="blocked" />}
+          {view === 'home' && <AskHome mode="blocked" accessToken={accessToken} />}
           {view === 'home'
             ? <OnboardingChecklist accessToken={accessToken} refreshAccessToken={refreshAccessToken} />
             : <ConnectPrompt />}
@@ -354,7 +354,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
                     ? <AskHome mode="demo" demoId={resolvedUserId} signedIn={!!accessToken} scope={scope} />
                     : headline
                       ? <AskHome mode="live" mlBaseUrl={ML_URL} accessToken={accessToken} scope={scope} />
-                      : <AskHome mode="blocked" />}
+                      : <AskHome mode="blocked" accessToken={accessToken} />}
                   <CoveragePanel request={explainRequest} query={query} />
                 </div>
               )

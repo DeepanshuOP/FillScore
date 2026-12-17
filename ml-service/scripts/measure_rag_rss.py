@@ -72,6 +72,16 @@ def main() -> None:
                   experiment["hybrid_rrf"]["recallAt5"] >= experiment["bm25"]["recallAt5"])
     doc = {
         "schema": 1,
+        "id": "rag_memory",
+        "title": "Ask the method: memory and the embedding decision",
+        "source": ["ml-service/scripts/measure_rag_rss.py", "ml-service/scripts/experiment_rag_hybrid.py", "ml-service/rag/public_index.json"],
+        "date": dt.date.today().isoformat(),
+        "dateBasis": "the day the memory was measured; these figures move from run to run and no --check recomputes them",
+        "caveats": [
+            "One machine (a WSL laptop), one process per configuration, resident memory read from the operating system after each step.",
+            "The comparison of retrieval with and without vectors uses the same 38 questions as the retrieval result; it is small and not a general claim.",
+            "Vectors were measured and not shipped: they did not improve retrieval on this corpus, so the service answers with BM25 only.",
+        ],
         "measuredOn": dt.date.today().isoformat(),
         "command": "python scripts/measure_rag_rss.py",
         "unit": "MB resident (VmRSS)",

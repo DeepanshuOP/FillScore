@@ -11,6 +11,9 @@ import { Fold } from '../ui/Fold'
 import { Card } from '../ui/blocks'
 import { viewHref } from '../components/shell/nav'
 import { USAGE_HREF } from '../settings/usageView'
+import { AskMethod } from '../components/ask/AskMethod'
+
+const ML_URL = process.env.NEXT_PUBLIC_ML_URL ?? 'http://localhost:8000'
 
 /**
  * "Ask FillScore", the app's Home (IA v4, step 3). Three states:
@@ -88,11 +91,21 @@ function Chips({ items, onPick, picked, disabled, label }: { items: readonly str
   )
 }
 
-/** The Ask section is a card of the Home page (design v5 step 5): a 16 px title, one sentence, the content. Sections of the page are spaced by the page's own gap. */
-function Frame({ children }: { children: ReactNode }) {
+/** The Ask section is a card of the Home page (design v5 step 5): a 16 px title, one sentence, the content. Sections of the page are spaced by the page's own gap.
+ *  Two tabs (F01): the account's own executions (the default, unchanged), and "Ask the method" (the documents, and for a signed-in account its notes). */
+function Frame({ children, accessToken, demoId }: { children: ReactNode; accessToken?: string | null; demoId: string }) {
+  const [tab, setTab] = useState<'own' | 'method'>('own')
+  const tabClass = (on: boolean) => `min-h-11 rounded-[4px] px-3 text-[14px] ${on ? 'bg-ui-ink text-ui-raised' : 'border border-ui-edge text-ui-ink hover:bg-ui-overlay'}`
   return (
     <Card title="Ask about your past orders" sentence={ASK_INTRO} id="ask" testid="ask-home">
-      {children}
+      <div role="tablist" aria-label="What to ask about" className="flex gap-2">
+        <button type="button" role="tab" id="ask-tab-own" aria-selected={tab === 'own'} aria-controls="ask-panel-own" className={tabClass(tab === 'own')} onClick={() => setTab('own')} data-testid="ask-tab-own">Your executions</button>
+        <button type="button" role="tab" id="ask-tab-method" aria-selected={tab === 'method'} aria-controls="ask-panel-method" className={tabClass(tab === 'method')} onClick={() => setTab('method')} data-testid="ask-tab-method">Ask the method</button>
+      </div>
+      <div role="tabpanel" id="ask-panel-own" aria-labelledby="ask-tab-own" hidden={tab !== 'own'} className="flex flex-col gap-4">{children}</div>
+      <div role="tabpanel" id="ask-panel-method" aria-labelledby="ask-tab-method" hidden={tab !== 'method'}>
+        {tab === 'method' ? <AskMethod mlBaseUrl={ML_URL} accessToken={accessToken} demoId={demoId} testId="ask-method-home" /> : null}
+      </div>
     </Card>
   )
 }
@@ -112,7 +125,7 @@ function RecordedAsk({ demoId, signedIn, scope }: { demoId: string; signedIn: bo
   const answers: RecordedAnswer[] = doc && doc.account === demoId ? recordedAnswers(doc) : []
   const a = picked === null ? null : answers[picked]
   return (
-    <Frame>
+    <Frame demoId={demoId}>
       <p className="text-[16px] text-ui-ink">
         {answers.length ? 'Recorded questions. ' : doc ? 'No recorded questions for this demo trader. ' : ''}
         <span className="text-ui-graphite">
@@ -161,7 +174,7 @@ function LiveAsk({ mlBaseUrl, accessToken, scope }: { mlBaseUrl: string; accessT
     }
   }
   return (
-    <Frame>
+    <Frame demoId="demo-moderate" accessToken={accessToken}>
       <div className="flex max-w-[760px] flex-wrap items-end gap-3" data-testid="ask-panel">
         <Field label="Ask about your past executions" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={300}
           placeholder="For example: which orders cost the most?" onKeyDown={(e) => { if (e.key === 'Enter') void send(question) }} disabled={busy} className="min-w-64 flex-1" />
@@ -183,9 +196,9 @@ function LiveAsk({ mlBaseUrl, accessToken, scope }: { mlBaseUrl: string; accessT
 }
 
 /** A signed-in account without measured orders. */
-function BlockedAsk() {
+function BlockedAsk({ accessToken }: { accessToken?: string | null }) {
   return (
-    <Frame>
+    <Frame demoId="demo-moderate" accessToken={accessToken}>
       <div className="flex max-w-[760px] flex-wrap items-end gap-3" data-testid="ask-panel">
         <Field label="Ask about your past executions" disabled placeholder="Ask needs measured orders." className="min-w-64 flex-1" />
         <Button disabled>Ask</Button>
@@ -198,10 +211,10 @@ function BlockedAsk() {
 export type AskHomeProps =
   | { mode: 'demo'; demoId: string; signedIn: boolean; scope: string }
   | { mode: 'live'; mlBaseUrl: string; accessToken: string | null | undefined; scope: string }
-  | { mode: 'blocked' }
+  | { mode: 'blocked'; accessToken?: string | null }
 
 export function AskHome(p: AskHomeProps) {
   if (p.mode === 'demo') return <RecordedAsk demoId={p.demoId} signedIn={p.signedIn} scope={p.scope} />
   if (p.mode === 'live') return <LiveAsk mlBaseUrl={p.mlBaseUrl} accessToken={p.accessToken} scope={p.scope} />
-  return <BlockedAsk />
+  return <BlockedAsk accessToken={p.accessToken} />
 }

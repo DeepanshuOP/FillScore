@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { EvalResults } from './data'
+import type { EvalResults, RagResults } from './data'
 
 /**
  * The body of /evals (order of 2026-12-05, D1). It prints what the committed result files hold: every figure, version and date is a field of
@@ -33,7 +33,58 @@ function Provenance({ r }: { r: { command: string; source: string[]; date: strin
 }
 const Caveats = ({ items }: { items: string[] }) => <ul className="mt-4 list-disc space-y-1 pl-5 text-[14px] text-ui-graphite">{items.map((c) => <li key={c}>{c}</li>)}</ul>
 
-export function EvalsView({ results }: { results: EvalResults }) {
+const frac = (v: number | null) => (v === null ? NA : v.toFixed(2))
+
+/** "Ask the method" (F01): retrieval, the recorded live run, and the memory decision. Every figure is a field of a result file. */
+export function RagEvals({ rag }: { rag: RagResults }) {
+  const { retrieval: r, answers: a, memory: m } = rag
+  return (
+    <>
+      <section aria-labelledby="ev-rag-ret">
+        <h2 id="ev-rag-ret" className="text-[20px] font-semibold text-ui-ink">{r.title}</h2>
+        <Provenance r={r} />
+        <Table head={['Questions', 'Chunks in the index', 'Recall at rank one', 'Recall at rank three', `Recall within the top ${r.k}`, 'Mean reciprocal rank']}>
+          <tr><Td>{r.questions}</Td><Td>{r.chunks}</Td><Td>{frac(r.recallAt1)}</Td><Td>{frac(r.recallAt3)}</Td><Td>{frac(r.recallAt5)}</Td><Td>{frac(r.mrr)}</Td></tr>
+        </Table>
+        <p className="mt-4 text-[14px] text-ui-graphite">Retrieval is keyword ranking over the public index. Questions that missed the top {r.k}: {r.missed.length ? r.missed.join(', ') : 'none'}.</p>
+        <Caveats items={r.caveats} />
+      </section>
+
+      <section aria-labelledby="ev-rag-ans">
+        <h2 id="ev-rag-ans" className="text-[20px] font-semibold text-ui-ink">{a.title}</h2>
+        <Provenance r={a} />
+        <Table head={['Group', 'Questions', 'Answered', 'Answered by the model', 'Code-built best match', 'No answer', 'Refused by rule', 'Answered wrongly', 'Rate']}>
+          <tr><Td>In scope</Td><Td>{a.inScope.questions}</Td><Td>{a.inScope.answered}</Td><Td>{a.inScope.answeredByModel}</Td><Td>{a.inScope.degraded}</Td><Td>{a.inScope.noAnswer}</Td><Td>{NA}</Td><Td>{NA}</Td><Td>{frac(a.inScope.answerRate)}</Td></tr>
+          <tr><Td>Out of scope</Td><Td>{a.outOfScope.questions}</Td><Td>{NA}</Td><Td>{NA}</Td><Td>{NA}</Td><Td>{a.outOfScope.noAnswer}</Td><Td>{a.outOfScope.refusedByRule}</Td><Td>{a.outOfScope.answeredWrongly}</Td><Td>{frac(a.outOfScope.refusalRate)}</Td></tr>
+        </Table>
+        <p className="mt-4 text-[14px] text-ui-graphite">
+          Of the {a.goldHit.of} answers written from model selections, {a.goldHit.hit} showed a sentence of a chunk that answers the question (share {frac(a.goldHit.rate)}).
+          {' '}{a.faithfulness.verbatimInSource} of the {a.faithfulness.sentencesShown} sentences shown were the index&apos;s own sentence at the cited id (share {frac(a.faithfulness.rate)}).
+          {a.judge ? ` A recorded relevance judge labelled ${a.judge.judged} answers: ${a.judge.answers} answers, ${a.judge.partly} partly, ${a.judge.unrelated} unrelated, ${a.judge.missing} not judged (share ${frac(a.judge.answersRate)}).` : ''}
+          {' '}{a.liveCallsUsed} of the {a.liveCallsCap} live calls allowed were used; the selector was called {a.selectorCalls} times. Prompt {a.ragPromptVersion}, rules {a.ragRulesVersion}.
+        </p>
+        <Caveats items={a.caveats} />
+      </section>
+
+      <section aria-labelledby="ev-rag-mem">
+        <h2 id="ev-rag-mem" className="text-[20px] font-semibold text-ui-ink">{m.title}</h2>
+        <Provenance r={m} />
+        <Table head={['Configuration', 'Resident memory (MB)', 'Recall within the top five', 'Mean reciprocal rank']}>
+          <tr><Td>The service, without the index</Td><Td>{m.withoutIndex}</Td><Td>{NA}</Td><Td>{NA}</Td></tr>
+          <tr><Td>With the public index (keyword ranking, shipped)</Td><Td>{m.withPublicIndex}</Td><Td>{frac(m.vectorsExperiment.bm25.recallAt5)}</Td><Td>{frac(m.vectorsExperiment.bm25.mrr)}</Td></tr>
+          <tr><Td>With the embedding model (vectors alone, not shipped)</Td><Td>{m.withEmbeddingModel ?? NA}</Td><Td>{frac(m.vectorsExperiment.vectors.recallAt5)}</Td><Td>{frac(m.vectorsExperiment.vectors.mrr)}</Td></tr>
+          <tr><Td>Keyword ranking and vectors fused (not shipped)</Td><Td>{m.withEmbeddingModel ?? NA}</Td><Td>{frac(m.vectorsExperiment.hybrid_rrf.recallAt5)}</Td><Td>{frac(m.vectorsExperiment.hybrid_rrf.mrr)}</Td></tr>
+        </Table>
+        <p className="mt-4 text-[14px] text-ui-graphite">
+          The instance has {m.instanceLimitMb} MB. Rule written before measuring: {m.ruleBeforeMeasuring}. Vectors {m.vectorsShipped ? 'were' : 'were not'} shipped.
+        </p>
+        <Caveats items={m.caveats} />
+      </section>
+    </>
+  )
+}
+
+export function EvalsView({ results, rag }: { results: EvalResults; rag?: RagResults }) {
   const { invariants: inv, placeholders: ph, ask } = results
   return (
     <div className="flex flex-col gap-14">
@@ -88,6 +139,7 @@ export function EvalsView({ results }: { results: EvalResults }) {
         </p>
         <Caveats items={ask.caveats} />
       </section>
+      {rag ? <RagEvals rag={rag} /> : null}
     </div>
   )
 }

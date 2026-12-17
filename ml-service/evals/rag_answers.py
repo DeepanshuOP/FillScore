@@ -70,7 +70,18 @@ def compute() -> dict | None:
     asked = [r["id"] for r in runs if r["scope"] == "in" and r["response"]["answered"] and not r["response"]["degraded"]]
     return {
         "schema": 1,
+        "id": "rag_answers",
+        "title": "Ask the method: the recorded live run",
         "command": "python -m evals.rag_answers",
+        "source": ["ml-service/evals/rag_runs/runs.json", "ml-service/evals/rag_runs/judge.json", "ml-service/evals/rag_runs/summary.json"],
+        "date": meta.get("recordedAt"),
+        "dateBasis": "the day scripts/record_rag_live.py ran; the figures are computed from the recorded files only",
+        "caveats": [
+            "Only 16 of the 38 in-scope questions were run live (the even-numbered ones up to the 32nd, chosen before any run), because the order allows 40 live calls for the whole part.",
+            "A relevance judge is a model from the same free-tier provider as the selector; its labels are a second opinion, not ground truth.",
+            "Out-of-scope questions are 12 written by the same author as the rules; the rules were not tuned on them after the run.",
+            "Nothing a model wrote is shown: faithfulness is 1 by construction and is checked here against the committed index.",
+        ],
         "recordedAt": meta.get("recordedAt"),
         "recordedBy": "scripts/record_rag_live.py",
         "model": meta.get("model"),

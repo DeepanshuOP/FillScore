@@ -25,6 +25,7 @@ from rag.index import INDEX_PATH, load_public_index  # noqa: E402
 
 RESULT_PATH = os.path.join(ROOT, "evals", "results", "rag_retrieval.json")
 K = 5
+QUESTIONS_DATE = "2026-12-17"      # typed on purpose: this file has no clock; the date is the one the question set was committed
 
 
 def first_gold_rank(ranked_ids: list[str], gold: set[str]) -> int | None:
@@ -54,7 +55,17 @@ def compute() -> dict:
     qbytes = json.dumps([Q.IN_SCOPE, Q.OUT_OF_SCOPE], sort_keys=True).encode()
     return {
         "schema": 1,
+        "id": "rag_retrieval",
+        "title": "Ask the method: retrieval quality",
         "command": "python -m evals.rag_retrieval",
+        "source": ["ml-service/evals/rag_questions.py", "ml-service/rag/public_index.json"],
+        "date": QUESTIONS_DATE,
+        "dateBasis": "the date the question set and the index were committed; the command is offline and deterministic and reads no clock",
+        "caveats": [
+            "The questions were written by hand before any run, and each names the chunks that answer it; a different chunk that also answers it counts as a miss.",
+            "One change was made after the first run, a tokenizer fix so that a version written with and without its v matches: before it, recall at 5 was 0.92 and the mean reciprocal rank 0.76.",
+            "The corpus is small, one language and written by the same author as the questions: the figures show that the method works on this corpus, not a general rate.",
+        ],
         "retrieval": "bm25",
         "bm25": {"k1": K1, "b": B},
         "k": K,

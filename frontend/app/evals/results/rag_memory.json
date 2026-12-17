@@ -1,0 +1,73 @@
+{
+  "caveats": [
+    "One machine (a WSL laptop), one process per configuration, resident memory read from the operating system after each step.",
+    "The comparison of retrieval with and without vectors uses the same 38 questions as the retrieval result; it is small and not a general claim.",
+    "Vectors were measured and not shipped: they did not improve retrieval on this corpus, so the service answers with BM25 only."
+  ],
+  "command": "python scripts/measure_rag_rss.py",
+  "date": "2026-12-17",
+  "dateBasis": "the day the memory was measured; these figures move from run to run and no --check recomputes them",
+  "details": {
+    "index": {
+      "afterImportMain": 160.7,
+      "afterPublicIndex": 161.6,
+      "pythonStart": 13.9
+    },
+    "main": {
+      "afterImportMain": 160.7,
+      "pythonStart": 13.9
+    },
+    "model": {
+      "afterEncoding": 245.6,
+      "afterImportMain": 160.9,
+      "afterModelLoad": 230.8,
+      "afterPublicIndex": 161.7,
+      "pythonStart": 13.9,
+      "sentencesEncoded": 293
+    }
+  },
+  "embeddingModel": {
+    "library": "model2vec",
+    "licence": "MIT",
+    "name": "minishlab/potion-base-8M"
+  },
+  "id": "rag_memory",
+  "instanceLimitMb": 512,
+  "instanceSource": "https://render.com/docs/free",
+  "measuredOn": "2026-12-17",
+  "ruleBeforeMeasuring": "vectors ship only if the RSS with the model stays under 60% of 512 MB (307.2 MB)",
+  "schema": 1,
+  "source": [
+    "ml-service/scripts/measure_rag_rss.py",
+    "ml-service/scripts/experiment_rag_hybrid.py",
+    "ml-service/rag/public_index.json"
+  ],
+  "title": "Ask the method: memory and the embedding decision",
+  "unit": "MB resident (VmRSS)",
+  "vectorsExperiment": {
+    "bm25": {
+      "mrr": 0.8092,
+      "recallAt1": 0.7105,
+      "recallAt3": 0.9211,
+      "recallAt5": 0.9474
+    },
+    "hybrid_rrf": {
+      "mrr": 0.7268,
+      "recallAt1": 0.6316,
+      "recallAt3": 0.8421,
+      "recallAt5": 0.8947
+    },
+    "vectors": {
+      "mrr": 0.5601,
+      "recallAt1": 0.4211,
+      "recallAt3": 0.6316,
+      "recallAt5": 0.7895
+    }
+  },
+  "vectorsFitTheMemoryRule": true,
+  "vectorsImproveRetrieval": false,
+  "vectorsShipped": false,
+  "withEmbeddingModel": 245.6,
+  "withPublicIndex": 161.6,
+  "withoutIndex": 160.7
+}

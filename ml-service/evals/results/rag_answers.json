@@ -1,5 +1,13 @@
 {
+  "caveats": [
+    "Only 16 of the 38 in-scope questions were run live (the even-numbered ones up to the 32nd, chosen before any run), because the order allows 40 live calls for the whole part.",
+    "A relevance judge is a model from the same free-tier provider as the selector; its labels are a second opinion, not ground truth.",
+    "Out-of-scope questions are 12 written by the same author as the rules; the rules were not tuned on them after the run.",
+    "Nothing a model wrote is shown: faithfulness is 1 by construction and is checked here against the committed index."
+  ],
   "command": "python -m evals.rag_answers",
+  "date": "2026-12-17",
+  "dateBasis": "the day scripts/record_rag_live.py ran; the figures are computed from the recorded files only",
   "faithfulness": {
     "rate": 1.0,
     "sentencesShown": 32,
@@ -10,6 +18,7 @@
     "of": 15,
     "rate": 0.933333
   },
+  "id": "rag_answers",
   "inScope": {
     "answerRate": 0.9375,
     "answered": 15,
@@ -354,5 +363,11 @@
   ],
   "schema": 1,
   "selectorCalls": 18,
-  "stopped": null
+  "source": [
+    "ml-service/evals/rag_runs/runs.json",
+    "ml-service/evals/rag_runs/judge.json",
+    "ml-service/evals/rag_runs/summary.json"
+  ],
+  "stopped": null,
+  "title": "Ask the method: the recorded live run"
 }
