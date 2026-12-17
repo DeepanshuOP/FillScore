@@ -4,7 +4,17 @@ This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A ne
 
 ## Orders of 2026-12-17, Part A: close out Phases 0 to 4, review, F10, full checks
 
-- **Next concrete action: Part A, item A6 (every check after the last change, including the full e2e).** Local commits only, nothing pushed. Phase 5's F01 and F03 are not part of Part A.
+- **Next concrete action: Part A done: ready to push.** Local commits only, nothing pushed; the push is Deepanshu's. Phase 5's F01 and F03 are not part of Part A and have not started.
+- **A6 done: every check green, 0 failures** (run 2026-12-16/17; full e2e at `f7762ed`, only this file and HANDOFF changed since):
+  - backend vitest `Test Files 198 passed (198)`, `Tests 1884 passed (1884)`; `tsc --noEmit` exit 0
+  - frontend vitest `Test Files 125 passed (125)`, `Tests 1243 passed (1243)`; `tsc --noEmit --incremental false` exit 0, also in a clean worktree of HEAD with `npm ci` in `frontend` only (worktree removed); lint `27 problems (0 errors, 27 warnings)`; build exit 0, 35/35 pages
+  - full e2e `138 passed (4.2m)`
+  - ml-service `2006 passed, 10 deselected, 2 warnings in 52.64s`
+  - evals: offline `36 runs x 6 invariants: 0 violation(s)`; `ablation.py --check`, `export_results --check`, `check_versions` exit 0
+  - mcp-server `tests 26`, `pass 26`, `fail 0`; guard table `214 passed, 0 failed`
+  - audit gates: npm backend `ok (0 failing, 1 noted)`, npm frontend `ok (0 failing, 0 noted)`, npm mcp-server `ok (0 failing, 0 noted)`, pip `ok (0 failing, 0 noted)`. The frontend gate failed first on a critical vite advisory (GHSA-p4f5-76q4-ffq7); fixed by a lockfile-only update to 8.3.8 (`c77c31e`), and the frontend checks above were run on it
+  - gitleaks 8.30.1 over history: `no leaks found`
+  - Guard denials in Part A, neither worked around: an inline script that would have written a file (the edits were made with the Edit tool) and a `git worktree remove` with `--force` (the worktree was clean and was removed without force).
 - **A4 done: independent review, 15 findings, all acted on.** The outcomes are in `docs/AUDIT-2026-12.md` section 6 (R1 to R15). The two high ones were real: fee and total cost still counted an unpriced fee as $0 in the PDF and `/api/attribution`, and a re-encryption race could restore a replaced exchange key. Backend fixes in `0c9a517`, frontend and docs in the commit after it. One guard denial on the way (an inline script that would have written a file); the same edits were made with the Edit tool, as the guard says to.
 - **A5 done: F10 coverage statement.** `backend/src/services/coverage.ts`, `GET /api/audit/coverage` (scope `read:score`), a panel on Home and Costs, a page in the PDF, and the `fillscore_coverage` MCP tool (in the repository; not published). Tests: `coverage.test.ts`, `coverageRoute.test.ts` (both failed first), `CoveragePanel.test.tsx` (failed first), `mcp-server` 26/26 (the two extended tests failed first), `e2e/coverage.spec.ts` 4 passed against the real stack. Backend `Tests 1853 passed (1853)`, tsc 0; frontend `Tests 1236 passed (1236)`, tsc 0. **Evidence pack: not changed.** Its test pins the pack's exact file list, so a coverage file (or a new field in `limits.json`) would change what the pack contains, and the order says to build the PDF part only in that case.
 - **A3 done:** F-04 is marked "compiled by owner" in `docs/AUDIT-2026-12.md` (on Deepanshu's statement; no command named the scripts).
