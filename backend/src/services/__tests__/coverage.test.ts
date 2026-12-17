@@ -115,6 +115,9 @@ describe('buildCoverage: nothing to measure', () => {
         expect(c.measurement).toEqual({ state: 'not-computed', minimumFills: 20, fillsOnMeasuredVenues: 607, measured: null, awaiting: null, notMeasured: [], measuredSharePct: null,
             note: 'Not computed for this data: the demo fills were measured in an offline build, and no per-fill measurement is stored.' });
         expect(c.historyLimits).toEqual([]);
+        // Review of Part A (2026-12-17, finding 1): the venue line must not say "measured against public trades" beside a note that says
+        // no per-fill measurement is stored.
+        expect(c.venues).toEqual([{ exchange: 'binance', fills: 607, status: 'demo fills, measured in an offline build' }]);
     });
 });
 

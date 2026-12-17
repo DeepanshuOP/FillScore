@@ -19,6 +19,7 @@ export const FEE_USD_OR_NULL_EXPR = {
         $cond: [
             { $or: [
                 { $in: [{ $toUpper: { $ifNull: ['$feeAsset', 'USDT'] } }, USD_QUOTES] },
+                { $eq: ['$feeAsset', ''] },                          // `isUsdAsset('')` is true: an old document with an empty asset is USD
                 { $eq: [{ $ifNull: ['$fee', 0] }, 0] },
             ] },
             { $ifNull: ['$fee', 0] },

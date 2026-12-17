@@ -35,7 +35,7 @@ export interface Coverage {
     fillsImported: number;
     window: { first: string; last: string } | null;
     symbols: string[];
-    venues: { exchange: string; fills: number; status: 'measured against public trades' | 'stored, not measured' }[];
+    venues: { exchange: string; fills: number; status: 'measured against public trades' | 'stored, not measured' | 'demo fills, measured in an offline build' }[];
     measurement: {
         state: 'measured' | 'insufficient' | 'not-computed';
         minimumFills: number;
@@ -116,7 +116,8 @@ export function buildCoverage(groups: CoverageGroup[], opts: CoverageOptions): C
         window: first === null || last === null ? null : { first: new Date(first).toISOString(), last: new Date(last).toISOString() },
         symbols: [...new Set(groups.map((g) => g.symbol))].sort(),
         venues: exchanges.map((exchange) => ({ exchange, fills: perVenue.get(exchange)!,
-            status: MEASURED_VENUES.has(exchange) ? 'measured against public trades' as const : 'stored, not measured' as const })),
+            status: opts.demo ? 'demo fills, measured in an offline build' as const
+                : MEASURED_VENUES.has(exchange) ? 'measured against public trades' as const : 'stored, not measured' as const })),
         measurement: measurementOf(groups, fillsImported, opts.demo),
         historyLimits: limited.map((e) => historyLimit(e, opts.connections.find((c) => c.exchange === e)))
             .filter((l): l is NonNullable<typeof l> => l !== null),
