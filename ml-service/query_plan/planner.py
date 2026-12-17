@@ -37,44 +37,16 @@ PLANNER_SYSTEM = (
     f"If the question cannot be written with these fields, or asks for the future, advice, or something that is not about the user's past orders, "
     f"return a refusal: reason is one of {', '.join(REFUSAL_REASONS)} (field_not_available: asks about something the fields do not hold; "
     "forward_looking: asks about the future; advice: asks what to do or buy; not_about_orders; not_expressible: needs something the schema cannot say).\n"
-    'Return ONLY valid JSON: a plan such as {"symbol": "SOLUSDT", "side": "BUY", "limit": 10} or a refusal {"refuse": true, "reason": string}.'
+    "Reply with one JSON object and nothing else. Write only the fields the question uses and leave every other field out. Never write null, "
+    "an empty string or a placeholder value for a field you do not use. A plan has no refuse and no reason; a refusal has only refuse and reason.\n"
+    "The shapes, on questions of other users:\n"
+    '- {"symbol": "SOLUSDT", "side": "BUY", "limit": 10}\n'
+    '- {"sort": {"by": "notional", "direction": "asc"}}\n'
+    '- {"order_type": "LIMIT", "cost": {"metric": "execution_bps", "op": "gt", "versus": "fixed_bps", "value": 7.5}}\n'
+    '- {"side": "SELL", "cost": {"metric": "fees_bps", "op": "gt", "versus": "median"}}\n'
+    '- {"window": {"from": "2023-03-01T00:00:00Z", "to": "2023-03-31T23:59:59Z"}, "status": "FILLED"}\n'
+    '- {"refuse": true, "reason": "advice"}'
 )
-
-_NULLABLE_STR = {"type": ["string", "null"]}
-QUERY_PLAN_RESPONSE_FORMAT = {
-    "type": "json_schema",
-    "json_schema": {
-        "name": "query_plan",
-        "strict": True,
-        "schema": {
-            "type": "object",
-            "properties": {
-                "refuse": {"type": "boolean"},
-                "reason": {"type": ["string", "null"], "enum": list(REFUSAL_REASONS) + [None]},
-                "symbol": _NULLABLE_STR,
-                "side": {"type": ["string", "null"], "enum": list(SIDES) + [None]},
-                "order_type": {"type": ["string", "null"], "enum": list(ORDER_TYPES) + [None]},
-                "status": {"type": ["string", "null"], "enum": list(STATUSES) + [None]},
-                "size_bucket": {"type": ["string", "null"], "enum": list(SIZE_BUCKETS) + [None]},
-                "utc_hour_from": {"type": ["integer", "null"]},
-                "utc_hour_to": {"type": ["integer", "null"]},
-                "cost": {"type": ["object", "null"], "properties": {
-                    "metric": {"type": "string", "enum": list(METRICS)}, "op": {"type": "string", "enum": ["gt", "lt"]},
-                    "versus": {"type": "string", "enum": ["median", "fixed_bps"]}, "value": {"type": ["number", "null"]}},
-                    "required": ["metric", "op", "versus", "value"], "additionalProperties": False},
-                "window": {"type": ["object", "null"], "properties": {"from": {"type": "string"}, "to": {"type": "string"}},
-                           "required": ["from", "to"], "additionalProperties": False},
-                "sort": {"type": ["object", "null"], "properties": {
-                    "by": {"type": "string", "enum": list(SORT_KEYS)}, "direction": {"type": "string", "enum": ["asc", "desc"]}},
-                    "required": ["by", "direction"], "additionalProperties": False},
-                "limit": {"type": ["integer", "null"]},
-            },
-            "required": ["refuse", "reason", "symbol", "side", "order_type", "status", "size_bucket", "utc_hour_from", "utc_hour_to", "cost",
-                         "window", "sort", "limit"],
-            "additionalProperties": False,
-        },
-    },
-}
 
 
 class RawReply(BaseModel):
@@ -88,6 +60,7 @@ def planner_user_prompt(question: str, now: dt.datetime) -> str:
 
 async def plan_question(question: str, llm, now: dt.datetime, telemetry: list | None = None) -> dict:
     """The model's reply as a plain dict (unvalidated). A provider or router error propagates."""
+    # no response_format: a strict flat schema made the model fill every field (rules 1.0.0, 2 of 11 valid)
     out = await llm.complete("synthesis", PLANNER_SYSTEM, planner_user_prompt(question, now), RawReply, max_tokens=400, temperature=0.0,
-                             telemetry=telemetry, response_format=QUERY_PLAN_RESPONSE_FORMAT)
+                             telemetry=telemetry)
     return out.model_dump()

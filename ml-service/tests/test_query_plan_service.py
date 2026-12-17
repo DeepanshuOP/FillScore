@@ -68,6 +68,27 @@ def test_a_good_plan_is_executed_rendered_and_costs_one_unit():
     assert council_budget.status(USER)["used"]["accountToday"]["unitsUsed"] == 1
 
 
+def test_the_planner_describes_the_json_in_the_prompt_and_forces_no_field():
+    # Rules 1.1.0, fix 3 of 3. Under 1.0.0 the call carried a strict flat JSON schema, so the provider made the model fill all 13 fields and
+    # 9 of 11 recorded replies held dummy values. The shape is now described in words and no response_format is sent.
+    from query_plan import planner
+
+    seen = {}
+
+    class Capture:
+        async def complete(self, role, system, user, schema, **kw):
+            seen.update(system=system, kw=kw)
+            return schema.model_validate({"symbol": "SOLUSDT"})
+
+    reply = asyncio.run(planner.plan_question(Q, Capture(), NOW))
+    assert reply == {"symbol": "SOLUSDT"}
+    assert seen["kw"].get("response_format") is None
+    system = seen["system"]
+    assert "Write only the fields the question uses" in system and "Never write null" in system
+    for example in ('{"symbol": "SOLUSDT", "side": "BUY", "limit": 10}', '{"refuse": true, "reason": "advice"}'):
+        assert example in system
+
+
 def test_an_edited_plan_runs_with_no_model_call_and_no_budget():
     # the UI edited the chips (side SELL instead of BUY): SOL sells are o3 (2.0 bps, 800) and o10 (15.0 bps, 12000); newest first o10, o3
     # median 8.5 = (2+15)/2; cost 15*12000/1e4 = 18.0 plus 2*800/1e4 = 0.16

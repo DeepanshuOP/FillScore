@@ -105,7 +105,7 @@ def test_write_then_check_then_a_changed_file_fails(paths, monkeypatch, capsys):
     assert doc["questions"] == n_in + n_out and doc["recorded"] == n_in + n_out
     assert doc["validityRate"] == 1.0 and doc["exactMatchRate"] == 1.0 and doc["refusalCorrectRate"] == 1.0
     assert doc["counts"] == {"valid": n_in + n_out, "exact": n_in + n_out, "goldRefusals": n_out, "refusalsAnswered": n_out}
-    assert doc["versions"]["queryPlanPromptVersion"] == "1.0.0" and doc["rows"][0]["reply"] == Q.IN_SCOPE[0]["gold"]      # the reply verbatim
+    assert doc["versions"]["queryPlanPromptVersion"] == E.QUERY_PLAN_PROMPT_VERSION and doc["rows"][0]["reply"] == Q.IN_SCOPE[0]["gold"]      # the reply verbatim
     assert E.main([]) == 0 and (paths / "query_plan.json").read_text() == first                                          # deterministic
     capsys.readouterr()
     assert E.main(["--check"]) == 0 and "current" in capsys.readouterr().out

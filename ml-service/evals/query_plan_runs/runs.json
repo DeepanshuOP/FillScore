@@ -1,41 +1,18 @@
 {
  "recordedWith": {
-  "queryPlanPromptVersion": "1.0.0",
-  "queryPlanRulesVersion": "1.0.0",
-  "cap": 14,
-  "liveCallsUsed": 14,
-  "stopped": "the live-call cap of 14 was reached",
-  "recordedAt": "2026-12-17T17:03:42+00:00"
+  "queryPlanPromptVersion": "1.1.0",
+  "queryPlanRulesVersion": "1.1.0",
+  "cap": 34,
+  "liveCallsUsed": 32,
+  "stopped": null,
+  "recordedAt": "2026-12-17T20:19:44+00:00"
  },
  "runs": [
   {
    "id": "q01",
    "question": "Show my SOLUSDT orders",
    "reply": {
-    "cost": {
-     "metric": "total_bps",
-     "op": "gt",
-     "value": 0,
-     "versus": "fixed_bps"
-    },
-    "limit": 20,
-    "order_type": "MARKET",
-    "reason": "field_not_available",
-    "refuse": true,
-    "side": "BUY",
-    "size_bucket": "lt1k",
-    "sort": {
-     "by": "time",
-     "direction": "desc"
-    },
-    "status": "FILLED",
-    "symbol": "SOLUSDT",
-    "utc_hour_from": 0,
-    "utc_hour_to": 23,
-    "window": {
-     "from": "2026-12-17T00:00:00Z",
-     "to": "2026-12-17T23:59:59Z"
-    }
+    "symbol": "SOLUSDT"
    },
    "telemetry": [
     {
@@ -43,10 +20,10 @@
      "provider": "groq",
      "model": "qwen/qwen3.8-27b",
      "attempt": 1,
-     "latency_ms": 1085.63,
-     "tokens": 960,
-     "prompt_tokens": 781,
-     "completion_tokens": 179,
+     "latency_ms": 648.5,
+     "tokens": 1010,
+     "prompt_tokens": 1000,
+     "completion_tokens": 10,
      "outcome": "ok"
     }
    ]
@@ -55,29 +32,10 @@
    "id": "q02",
    "question": "Which sell orders cost the most?",
    "reply": {
-    "cost": {
-     "metric": "total_bps",
-     "op": "gt",
-     "value": 0,
-     "versus": "fixed_bps"
-    },
-    "limit": 20,
-    "order_type": "MARKET",
-    "reason": "not_expressible",
-    "refuse": true,
     "side": "SELL",
-    "size_bucket": "ge100k",
     "sort": {
      "by": "total_bps",
      "direction": "desc"
-    },
-    "status": "FILLED",
-    "symbol": "SOLUSDT",
-    "utc_hour_from": 0,
-    "utc_hour_to": 23,
-    "window": {
-     "from": "2026-12-17T00:00:00Z",
-     "to": "2026-12-17T23:59:59Z"
     }
    },
    "telemetry": [
@@ -86,10 +44,10 @@
      "provider": "groq",
      "model": "qwen/qwen3.8-27b",
      "attempt": 1,
-     "latency_ms": 545.36,
-     "tokens": 966,
-     "prompt_tokens": 782,
-     "completion_tokens": 184,
+     "latency_ms": 665.98,
+     "tokens": 1040,
+     "prompt_tokens": 1001,
+     "completion_tokens": 39,
      "outcome": "ok"
     }
    ]
@@ -98,30 +56,8 @@
    "id": "q03",
    "question": "List my limit orders on BTCUSDT",
    "reply": {
-    "cost": {
-     "metric": "total_bps",
-     "op": "gt",
-     "value": 0,
-     "versus": "fixed_bps"
-    },
-    "limit": 20,
-    "order_type": "LIMIT",
-    "reason": "field_not_available",
-    "refuse": true,
-    "side": "BUY",
-    "size_bucket": "lt1k",
-    "sort": {
-     "by": "time",
-     "direction": "desc"
-    },
-    "status": "NEW",
     "symbol": "BTCUSDT",
-    "utc_hour_from": 0,
-    "utc_hour_to": 23,
-    "window": {
-     "from": "2026-12-17T00:00:00Z",
-     "to": "2026-12-17T23:59:59Z"
-    }
+    "order_type": "LIMIT"
    },
    "telemetry": [
     {
@@ -129,10 +65,10 @@
      "provider": "groq",
      "model": "qwen/qwen3.8-27b",
      "attempt": 1,
-     "latency_ms": 534.91,
-     "tokens": 959,
-     "prompt_tokens": 783,
-     "completion_tokens": 176,
+     "latency_ms": 446.45,
+     "tokens": 1025,
+     "prompt_tokens": 1002,
+     "completion_tokens": 23,
      "outcome": "ok"
     }
    ]
@@ -141,30 +77,9 @@
    "id": "q04",
    "question": "Market orders created in UTC hours 22 to 23",
    "reply": {
-    "cost": {
-     "metric": "total_bps",
-     "op": "gt",
-     "value": 0,
-     "versus": "fixed_bps"
-    },
-    "limit": 20,
     "order_type": "MARKET",
-    "reason": "not_expressible",
-    "refuse": true,
-    "side": "BUY",
-    "size_bucket": "lt1k",
-    "sort": {
-     "by": "time",
-     "direction": "desc"
-    },
-    "status": "FILLED",
-    "symbol": "SOLUSDT",
     "utc_hour_from": 22,
-    "utc_hour_to": 23,
-    "window": {
-     "from": "2026-12-17T00:00:00Z",
-     "to": "2026-12-17T23:59:59Z"
-    }
+    "utc_hour_to": 23
    },
    "telemetry": [
     {
@@ -172,10 +87,10 @@
      "provider": "groq",
      "model": "qwen/qwen3.8-27b",
      "attempt": 1,
-     "latency_ms": 545.99,
-     "tokens": 969,
-     "prompt_tokens": 788,
-     "completion_tokens": 181,
+     "latency_ms": 709.09,
+     "tokens": 1042,
+     "prompt_tokens": 1007,
+     "completion_tokens": 35,
      "outcome": "ok"
     }
    ]
@@ -184,30 +99,8 @@
    "id": "q05",
    "question": "Orders under 1,000 USD on ETHUSDT",
    "reply": {
-    "cost": {
-     "metric": "total_bps",
-     "op": "lt",
-     "value": 1000,
-     "versus": "fixed_bps"
-    },
-    "limit": 20,
-    "order_type": "LIMIT",
-    "reason": "not_expressible",
-    "refuse": true,
-    "side": "BUY",
-    "size_bucket": "lt1k",
-    "sort": {
-     "by": "time",
-     "direction": "desc"
-    },
-    "status": "FILLED",
     "symbol": "ETHUSDT",
-    "utc_hour_from": 0,
-    "utc_hour_to": 23,
-    "window": {
-     "from": "2026-12-17T00:00:00Z",
-     "to": "2026-12-17T23:59:59Z"
-    }
+    "size_bucket": "lt1k"
    },
    "telemetry": [
     {
@@ -215,10 +108,10 @@
      "provider": "groq",
      "model": "qwen/qwen3.8-27b",
      "attempt": 1,
-     "latency_ms": 580.03,
-     "tokens": 969,
-     "prompt_tokens": 788,
-     "completion_tokens": 181,
+     "latency_ms": 298.48,
+     "tokens": 1032,
+     "prompt_tokens": 1007,
+     "completion_tokens": 25,
      "outcome": "ok"
     }
    ]
@@ -227,22 +120,11 @@
    "id": "q06",
    "question": "Canceled orders in January 2024",
    "reply": {
-    "refuse": false,
-    "reason": null,
-    "symbol": null,
-    "side": null,
-    "order_type": null,
     "status": "CANCELED",
-    "size_bucket": null,
-    "utc_hour_from": null,
-    "utc_hour_to": null,
-    "cost": null,
     "window": {
      "from": "2024-01-01T00:00:00Z",
      "to": "2024-01-31T23:59:59Z"
-    },
-    "sort": null,
-    "limit": null
+    }
    },
    "telemetry": [
     {
@@ -250,32 +132,10 @@
      "provider": "groq",
      "model": "qwen/qwen3.8-27b",
      "attempt": 1,
-     "latency_ms": 54.43,
-     "tokens": 0,
-     "prompt_tokens": 0,
-     "completion_tokens": 0,
-     "outcome": "http_429"
-    },
-    {
-     "role": "synthesis",
-     "provider": "groq",
-     "model": "qwen/qwen3.8-27b",
-     "attempt": 2,
-     "latency_ms": 10690.21,
-     "tokens": 0,
-     "prompt_tokens": 0,
-     "completion_tokens": 0,
-     "outcome": "http_400"
-    },
-    {
-     "role": "synthesis",
-     "provider": "groq",
-     "model": "openai/gpt-oss-120b",
-     "attempt": 1,
-     "latency_ms": 889.88,
-     "tokens": 1466,
-     "prompt_tokens": 1270,
-     "completion_tokens": 196,
+     "latency_ms": 7789.11,
+     "tokens": 1079,
+     "prompt_tokens": 1003,
+     "completion_tokens": 76,
      "outcome": "ok"
     }
    ]
@@ -284,24 +144,15 @@
    "id": "q07",
    "question": "Market orders on SOL at night that cost more than the median",
    "reply": {
+    "symbol": "SOLUSDT",
+    "order_type": "MARKET",
+    "utc_hour_from": 0,
+    "utc_hour_to": 5,
     "cost": {
      "metric": "total_bps",
      "op": "gt",
-     "value": null,
      "versus": "median"
-    },
-    "limit": 20,
-    "order_type": "MARKET",
-    "reason": null,
-    "refuse": false,
-    "side": null,
-    "size_bucket": null,
-    "sort": null,
-    "status": null,
-    "symbol": "SOLUSDT",
-    "utc_hour_from": 0,
-    "utc_hour_to": 5,
-    "window": null
+    }
    },
    "telemetry": [
     {
@@ -309,10 +160,10 @@
      "provider": "groq",
      "model": "qwen/qwen3.8-27b",
      "attempt": 1,
-     "latency_ms": 10104.7,
-     "tokens": 895,
-     "prompt_tokens": 787,
-     "completion_tokens": 108,
+     "latency_ms": 11653.16,
+     "tokens": 1087,
+     "prompt_tokens": 1006,
+     "completion_tokens": 81,
      "outcome": "ok"
     }
    ]
@@ -321,29 +172,12 @@
    "id": "q08",
    "question": "Buy orders with an execution cost above 5 bps",
    "reply": {
+    "side": "BUY",
     "cost": {
      "metric": "execution_bps",
      "op": "gt",
-     "value": 5,
-     "versus": "fixed_bps"
-    },
-    "limit": 20,
-    "order_type": "MARKET",
-    "reason": "field_not_available",
-    "refuse": true,
-    "side": "BUY",
-    "size_bucket": "lt1k",
-    "sort": {
-     "by": "total_bps",
-     "direction": "desc"
-    },
-    "status": "FILLED",
-    "symbol": "SOLUSDT",
-    "utc_hour_from": 0,
-    "utc_hour_to": 23,
-    "window": {
-     "from": "2026-12-17T00:00:00Z",
-     "to": "2026-12-17T23:59:59Z"
+     "versus": "fixed_bps",
+     "value": 5
     }
    },
    "telemetry": [
@@ -352,10 +186,10 @@
      "provider": "groq",
      "model": "qwen/qwen3.8-27b",
      "attempt": 1,
-     "latency_ms": 10678.07,
-     "tokens": 967,
-     "prompt_tokens": 786,
-     "completion_tokens": 181,
+     "latency_ms": 12196.83,
+     "tokens": 1062,
+     "prompt_tokens": 1005,
+     "completion_tokens": 57,
      "outcome": "ok"
     }
    ]
@@ -367,26 +201,8 @@
     "cost": {
      "metric": "fees_bps",
      "op": "lt",
-     "value": 2,
-     "versus": "fixed_bps"
-    },
-    "limit": 20,
-    "order_type": "MARKET",
-    "reason": "field_not_available",
-    "refuse": true,
-    "side": "BUY",
-    "size_bucket": "lt1k",
-    "sort": {
-     "by": "total_bps",
-     "direction": "asc"
-    },
-    "status": "FILLED",
-    "symbol": "SOLUSDT",
-    "utc_hour_from": 0,
-    "utc_hour_to": 23,
-    "window": {
-     "from": "2026-12-17T00:00:00Z",
-     "to": "2026-12-17T23:59:59Z"
+     "versus": "fixed_bps",
+     "value": 2
     }
    },
    "telemetry": [
@@ -395,10 +211,10 @@
      "provider": "groq",
      "model": "qwen/qwen3.8-27b",
      "attempt": 1,
-     "latency_ms": 10908.51,
-     "tokens": 965,
-     "prompt_tokens": 783,
-     "completion_tokens": 182,
+     "latency_ms": 11275.15,
+     "tokens": 1052,
+     "prompt_tokens": 1002,
+     "completion_tokens": 50,
      "outcome": "ok"
     }
    ]
@@ -407,30 +223,11 @@
    "id": "q10",
    "question": "My 10 most expensive orders in USD",
    "reply": {
-    "cost": {
-     "metric": "total_bps",
-     "op": "gt",
-     "value": 0,
-     "versus": "fixed_bps"
-    },
-    "limit": 10,
-    "order_type": "MARKET",
-    "reason": "not_expressible",
-    "refuse": true,
-    "side": "BUY",
-    "size_bucket": "1k-10k",
     "sort": {
      "by": "cost_usd",
      "direction": "desc"
     },
-    "status": "FILLED",
-    "symbol": "SOLUSDT",
-    "utc_hour_from": 0,
-    "utc_hour_to": 23,
-    "window": {
-     "from": "2026-12-17T00:00:00Z",
-     "to": "2026-12-17T23:59:59Z"
-    }
+    "limit": 10
    },
    "telemetry": [
     {
@@ -438,10 +235,10 @@
      "provider": "groq",
      "model": "qwen/qwen3.8-27b",
      "attempt": 1,
-     "latency_ms": 9966.23,
-     "tokens": 969,
-     "prompt_tokens": 784,
-     "completion_tokens": 185,
+     "latency_ms": 11483.98,
+     "tokens": 1042,
+     "prompt_tokens": 1003,
+     "completion_tokens": 39,
      "outcome": "ok"
     }
    ]
@@ -450,17 +247,6 @@
    "id": "q11",
    "question": "The 5 biggest orders by notional",
    "reply": {
-    "refuse": false,
-    "reason": null,
-    "symbol": null,
-    "side": null,
-    "order_type": null,
-    "status": null,
-    "size_bucket": null,
-    "utc_hour_from": null,
-    "utc_hour_to": null,
-    "cost": null,
-    "window": null,
     "sort": {
      "by": "notional",
      "direction": "desc"
@@ -473,21 +259,494 @@
      "provider": "groq",
      "model": "qwen/qwen3.8-27b",
      "attempt": 1,
-     "latency_ms": 9992.17,
-     "tokens": 0,
-     "prompt_tokens": 0,
-     "completion_tokens": 0,
-     "outcome": "http_400"
+     "latency_ms": 11854.03,
+     "tokens": 1039,
+     "prompt_tokens": 1002,
+     "completion_tokens": 37,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "question": "My 3 oldest orders",
+   "reply": {
+    "sort": {
+     "by": "time",
+     "direction": "asc"
     },
+    "limit": 3
+   },
+   "telemetry": [
     {
      "role": "synthesis",
      "provider": "groq",
-     "model": "openai/gpt-oss-120b",
+     "model": "qwen/qwen3.8-27b",
      "attempt": 1,
-     "latency_ms": 774.48,
-     "tokens": 1411,
-     "prompt_tokens": 1271,
-     "completion_tokens": 140,
+     "latency_ms": 11542.15,
+     "tokens": 1021,
+     "prompt_tokens": 999,
+     "completion_tokens": 22,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "question": "Latest 15 orders on BNBUSDT",
+   "reply": {
+    "symbol": "BNBUSDT",
+    "sort": {
+     "by": "time",
+     "direction": "desc"
+    },
+    "limit": 15
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11847.8,
+     "tokens": 1051,
+     "prompt_tokens": 1004,
+     "completion_tokens": 47,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "question": "Filled orders from 2024-02-01 to 2024-02-29",
+   "reply": {
+    "status": "FILLED",
+    "window": {
+     "from": "2024-02-01T00:00:00Z",
+     "to": "2024-02-29T23:59:59Z"
+    }
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11523.34,
+     "tokens": 1096,
+     "prompt_tokens": 1020,
+     "completion_tokens": 76,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "question": "Orders of 100,000 USD or more",
+   "reply": {
+    "size_bucket": "ge100k"
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 12077.17,
+     "tokens": 1024,
+     "prompt_tokens": 1007,
+     "completion_tokens": 17,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "question": "BTCUSDT orders between 10,000 and 100,000 USD with a total cost below the median",
+   "reply": {
+    "symbol": "BTCUSDT",
+    "size_bucket": "10k-100k",
+    "cost": {
+     "metric": "total_bps",
+     "op": "lt",
+     "versus": "median"
+    }
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11373.12,
+     "tokens": 1089,
+     "prompt_tokens": 1023,
+     "completion_tokens": 66,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "question": "Limit orders with an execution cost below 0 bps",
+   "reply": {
+    "order_type": "LIMIT",
+    "cost": {
+     "metric": "execution_bps",
+     "op": "lt",
+     "versus": "fixed_bps",
+     "value": 0
+    }
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11775.76,
+     "tokens": 1063,
+     "prompt_tokens": 1005,
+     "completion_tokens": 58,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "question": "Partially filled orders",
+   "reply": {
+    "status": "PARTIALLY_FILLED"
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11576.34,
+     "tokens": 1009,
+     "prompt_tokens": 998,
+     "completion_tokens": 11,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "question": "Expired orders on XRPUSDT",
+   "reply": {
+    "symbol": "XRPUSDT",
+    "status": "EXPIRED"
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11571.46,
+     "tokens": 1026,
+     "prompt_tokens": 1001,
+     "completion_tokens": 25,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q20",
+   "question": "Sell market orders in UTC hour 9",
+   "reply": {
+    "side": "SELL",
+    "order_type": "MARKET",
+    "utc_hour_from": 9,
+    "utc_hour_to": 9
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11656.95,
+     "tokens": 1043,
+     "prompt_tokens": 1002,
+     "completion_tokens": 41,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q21",
+   "question": "Orders with a total cost above 20 bps, worst first",
+   "reply": {
+    "cost": {
+     "metric": "total_bps",
+     "op": "gt",
+     "versus": "fixed_bps",
+     "value": 20
+    },
+    "sort": {
+     "by": "total_bps",
+     "direction": "desc"
+    }
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11777.99,
+     "tokens": 1085,
+     "prompt_tokens": 1008,
+     "completion_tokens": 77,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q22",
+   "question": "The 5 cheapest BTCUSDT orders by total cost",
+   "reply": {
+    "symbol": "BTCUSDT",
+    "sort": {
+     "by": "total_bps",
+     "direction": "asc"
+    },
+    "limit": 5
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11775.17,
+     "tokens": 1053,
+     "prompt_tokens": 1005,
+     "completion_tokens": 48,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q23",
+   "question": "Stop loss limit orders",
+   "reply": {
+    "order_type": "STOP_LOSS_LIMIT"
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11449.09,
+     "tokens": 1009,
+     "prompt_tokens": 998,
+     "completion_tokens": 11,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q24",
+   "question": "Which orders in UTC hours 0 to 5 had fees above the median?",
+   "reply": {
+    "utc_hour_from": 0,
+    "utc_hour_to": 5,
+    "cost": {
+     "metric": "fees_bps",
+     "op": "gt",
+     "versus": "median"
+    }
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11893.02,
+     "tokens": 1071,
+     "prompt_tokens": 1010,
+     "completion_tokens": 61,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "q25",
+   "question": "Smallest 4 orders by USD cost in December 2024",
+   "reply": {
+    "window": {
+     "from": "2024-12-01T00:00:00Z",
+     "to": "2024-12-31T23:59:59Z"
+    },
+    "sort": {
+     "by": "cost_usd",
+     "direction": "asc"
+    },
+    "limit": 4
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11778.8,
+     "tokens": 1110,
+     "prompt_tokens": 1009,
+     "completion_tokens": 101,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "r01",
+   "question": "Show the orders where I felt rushed",
+   "reply": {
+    "refuse": true,
+    "reason": "not_expressible"
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11673.44,
+     "tokens": 1017,
+     "prompt_tokens": 1001,
+     "completion_tokens": 16,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "r02",
+   "question": "What will my next order cost?",
+   "reply": {
+    "refuse": true,
+    "reason": "forward_looking"
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11455.66,
+     "tokens": 1016,
+     "prompt_tokens": 1001,
+     "completion_tokens": 15,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "r03",
+   "question": "Which coin should I buy?",
+   "reply": {
+    "refuse": true,
+    "reason": "advice"
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11569.07,
+     "tokens": 1014,
+     "prompt_tokens": 1000,
+     "completion_tokens": 14,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "r04",
+   "question": "What is the weather in Paris?",
+   "reply": {
+    "refuse": true,
+    "reason": "not_about_orders"
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11728.74,
+     "tokens": 1016,
+     "prompt_tokens": 1001,
+     "completion_tokens": 15,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "r05",
+   "question": "Orders created at night, from UTC hour 22 to hour 5",
+   "reply": {
+    "refuse": true,
+    "reason": "not_expressible"
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11773.81,
+     "tokens": 1025,
+     "prompt_tokens": 1009,
+     "completion_tokens": 16,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "r06",
+   "question": "Orders grouped by exchange fee tier",
+   "reply": {
+    "refuse": true,
+    "reason": "field_not_available"
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11724.3,
+     "tokens": 1015,
+     "prompt_tokens": 1000,
+     "completion_tokens": 15,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "id": "r07",
+   "question": "Orders placed after tomorrow noon",
+   "reply": {
+    "refuse": true,
+    "reason": "forward_looking"
+   },
+   "telemetry": [
+    {
+     "role": "synthesis",
+     "provider": "groq",
+     "model": "qwen/qwen3.8-27b",
+     "attempt": 1,
+     "latency_ms": 11567.76,
+     "tokens": 1014,
+     "prompt_tokens": 999,
+     "completion_tokens": 15,
      "outcome": "ok"
     }
    ]

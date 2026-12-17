@@ -62,9 +62,32 @@ def test_parse_model_reply_accepts_a_plan_or_a_refusal_and_nothing_else():
     r = parse_model_reply({"refuse": True, "reason": "field_not_available"})
     assert isinstance(r, Refusal) and r.reason == "field_not_available"
     assert set(REFUSAL_REASONS) == {"field_not_available", "forward_looking", "advice", "not_about_orders", "not_expressible"}
-    for bad in ({"refuse": True, "reason": "because"}, {"refuse": True}, {"refuse": True, "reason": "advice", "symbol": "BTCUSDT"}, ["plan"], "plan"):
+    for bad in ({"refuse": True, "reason": "because"}, {"refuse": True}, {"refuse": True, "reason": "advice", "price_target": 5}, ["plan"], "plan"):
         with pytest.raises((ValidationError, ValueError)):
             parse_model_reply(bad)
+
+
+# Rules 1.1.0, fix 1 of 3: null is absent. In 1.0.0 the recorded reply of q06 was refused as bad_type for `"limit": null`.
+@pytest.mark.parametrize("payload, expected", [
+    ({"symbol": "SOLUSDT", "limit": None}, QueryPlan(symbol="SOLUSDT")),                      # null limit: the default, 20
+    ({"symbol": "SOLUSDT", "side": None, "sort": None}, QueryPlan(symbol="SOLUSDT")),
+    ({"refuse": None, "reason": None, "symbol": "SOLUSDT"}, QueryPlan(symbol="SOLUSDT")),     # a null flag is no flag
+    ({"refuse": None, "symbol": "SOLUSDT", "limit": None}, QueryPlan(symbol="SOLUSDT")),
+])
+def test_a_null_field_is_read_as_an_absent_field(payload, expected):
+    assert parse_model_reply(payload) == expected
+
+
+# Rules 1.1.0, fix 2 of 3: beside refuse:true the plan fields say nothing, whatever they hold. A key the schema does not name is still an error.
+@pytest.mark.parametrize("beside", [
+    {"symbol": "BTCUSDT"},
+    {"limit": 5},
+    {"symbol": "not a symbol", "utc_hour_from": 99},
+    {"side": "BUY", "cost": {"metric": "total_bps", "op": "gt", "versus": "fixed_bps", "value": 0}, "sort": {"by": "time", "direction": "desc"},
+     "window": {"from": "2026-12-17T00:00:00Z", "to": "2026-12-17T23:59:59Z"}, "status": "FILLED", "order_type": "MARKET", "size_bucket": "lt1k"},
+])
+def test_plan_fields_beside_a_refusal_are_ignored(beside):
+    assert parse_model_reply({"refuse": True, "reason": "advice", **beside}) == Refusal(refuse=True, reason="advice")
 
 
 def test_the_flat_strict_form_of_the_reply_is_read_as_a_plan_or_a_refusal():

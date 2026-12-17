@@ -9,8 +9,8 @@ Hours are UTC hours of the order's creation time, `utc_hour_from <= utc_hour_to`
 (22 to 5) is NOT expressible: the model must refuse it (reason "not_expressible"). Window times are ISO-8601 UTC strings with a zone, both
 ends inclusive; a window ending after `now` is refused by validator.py (it needs the clock).
 
-The reply of the model is a plan or a refusal. The strict JSON schema of a provider cannot express a union, so the reply may also be the flat
-form: all plan fields plus `refuse` and `reason`, null meaning absent (`parse_model_reply` reads both).
+The reply of the model is a plan or a refusal, described in words in the prompt (no provider JSON schema: rules 1.1.0). `parse_model_reply`
+reads null as absent and ignores plan fields beside `refuse: true`.
 """
 from __future__ import annotations
 
@@ -133,20 +133,22 @@ class Refusal(BaseModel):
     reason: Literal["field_not_available", "forward_looking", "advice", "not_about_orders", "not_expressible"]
 
 
+_PLAN_KEYS = frozenset(QueryPlan.model_fields)
+_REPLY_KEYS = _PLAN_KEYS | {"refuse", "reason"}
+
+
 def parse_model_reply(payload: Any) -> QueryPlan | Refusal:
-    """A plan or a refusal; anything else raises (pydantic ValidationError, or ValueError for a non-object)."""
+    """A plan or a refusal; anything else raises (pydantic ValidationError, or ValueError for a non-object).
+
+    A field the schema names that holds null is read as absent. Beside `refuse: true` the plan fields are ignored, whatever they hold. A key
+    the schema does not name is an error in both forms, null or not."""
     if not isinstance(payload, dict):
         raise ValueError("not_an_object")
-    body = dict(payload)
-    if "refuse" in body:
-        flag = body["refuse"]
-        if flag is True:
-            # null fields and the neutral default limit are what a strict, flat reply carries; any other plan field beside a refusal is an error
-            neutral = {k: v for k, v in body.items() if k in ("refuse", "reason") or not (v is None or (k == "limit" and v == DEFAULT_LIMIT))}
-            return Refusal.model_validate(neutral)
-        if flag is False:
-            body.pop("refuse")
-            if body.get("reason") is None:
-                body.pop("reason", None)
-        # any other value stays in the body and fails as an unknown field
+    body = {k: v for k, v in payload.items() if not (v is None and k in _REPLY_KEYS)}
+    flag = body.get("refuse")
+    if flag is True:
+        return Refusal.model_validate({k: v for k, v in body.items() if k not in _PLAN_KEYS})
+    if flag is False:
+        body.pop("refuse")
+    # any other value of `refuse`, and a `reason` beside a plan, stay in the body and fail as unknown fields
     return QueryPlan.model_validate(body)

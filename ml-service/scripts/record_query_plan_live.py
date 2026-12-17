@@ -26,6 +26,23 @@ sys.path.insert(0, str(ROOT))
 OUT = ROOT / "evals" / "query_plan_runs" / "runs.json"
 
 
+class StopAfterSecond429:
+    """The sleep the router is given: it waits, unless two 429s have been seen (finished questions plus `current`, the telemetry list of the
+    question being asked now). On the second it calls `stop` and does not wait."""
+
+    def __init__(self, finished: list, stop, real_sleep=asyncio.sleep):
+        self.finished, self.current, self.reason = finished, [], None
+        self._stop, self._real_sleep = stop, real_sleep
+
+    async def sleep(self, seconds: float) -> None:
+        seen = [t for t in self.finished + self.current if isinstance(t, dict) and t.get("outcome") == "http_429"]
+        if len(seen) >= 2:
+            self.reason = "a second 429: wait once for Retry-After, then stop"
+            self._stop()
+            return
+        await self._real_sleep(seconds)
+
+
 async def main(cap: int) -> None:
     from mongomock_motor import AsyncMongoMockClient
 
@@ -38,16 +55,12 @@ async def main(cap: int) -> None:
 
     load_service_env(str(ROOT / ".env"), str(ROOT.parent / "backend" / ".env"))
     tel_all: list = []
-    state = {"stop": None}
 
-    async def sleep(seconds: float) -> None:
-        if sum(1 for t in tel_all if isinstance(t, dict) and t.get("outcome") == "http_429") >= 2:
-            state["stop"] = "a second 429: wait once for Retry-After, then stop"
-            router.http_attempt_cap = router.http_attempts          # the next attempt is refused by the router
-            return
-        await asyncio.sleep(seconds)
+    def refuse_further_attempts() -> None:
+        router.http_attempt_cap = router.http_attempts          # the next attempt is refused by the router
 
-    router = LLMRouter(load_routes(), usage_store=MongoUsageStore(AsyncMongoMockClient()["query_plan_record"]), sleep=sleep)
+    gate = StopAfterSecond429(tel_all, refuse_further_attempts)
+    router = LLMRouter(load_routes(), usage_store=MongoUsageStore(AsyncMongoMockClient()["query_plan_record"]), sleep=gate.sleep)
     router.http_attempt_cap = cap
     runs: list[dict] = []
     stopped = None
@@ -61,15 +74,17 @@ async def main(cap: int) -> None:
         OUT.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
 
     for item in gold_items():
-        if router.http_attempts >= cap or state["stop"]:
-            stopped = state["stop"] or f"the live-call cap of {cap} was reached"
+        if router.http_attempts >= cap or gate.reason:
+            stopped = gate.reason or f"the live-call cap of {cap} was reached"
             break
         tel: list = []
+        gate.current = tel
         try:
             reply = await plan_question(item["question"], router, EVAL_NOW, tel)
         except Exception as exc:                 # recorded as the error class: a failure is a measured outcome, not a retry
             reply = type(exc).__name__
         tel_all.extend(tel)
+        gate.current = []
         runs.append({"id": item["id"], "question": item["question"], "reply": reply, "telemetry": tel})
         print(f"{item['id']}: calls so far {router.http_attempts}, reply kind {type(reply).__name__}")
         save()
