@@ -32,6 +32,8 @@ export const LIVE_CHIPS = [
 ] as const
 
 export const ASK_INTRO = "Questions about this account's past executions. Answers use only the stored measurements; every figure is placed by code."
+const METHOD_INTRO = "Questions about how FillScore measures and scores. Answers are sentences of FillScore's own documents, each with its source."
+const FIND_INTRO = 'Orders found by plain-words questions. The plan is shown and run by code over the stored measurements.'
 export const LLM_HEADING = 'Explanation (language model; every number was checked against the audit)'
 
 interface SlipData {
@@ -98,7 +100,7 @@ function Frame({ children, accessToken, demoId }: { children: ReactNode; accessT
   const [tab, setTab] = useState<'own' | 'method' | 'find'>('own')
   const tabClass = (on: boolean) => `min-h-11 rounded-[4px] px-3 text-[14px] ${on ? 'bg-ui-ink text-ui-raised' : 'border border-ui-edge text-ui-ink hover:bg-ui-overlay'}`
   return (
-    <Card title="Ask about your past orders" sentence={ASK_INTRO} id="ask" testid="ask-home">
+    <Card title="Ask about your past orders" sentence={tab === 'own' ? ASK_INTRO : tab === 'method' ? METHOD_INTRO : FIND_INTRO} id="ask" testid="ask-home">
       <div role="tablist" aria-label="What to ask about" className="flex gap-2">
         <button type="button" role="tab" id="ask-tab-own" aria-selected={tab === 'own'} aria-controls="ask-panel-own" className={tabClass(tab === 'own')} onClick={() => setTab('own')} data-testid="ask-tab-own">Your executions</button>
         <button type="button" role="tab" id="ask-tab-method" aria-selected={tab === 'method'} aria-controls="ask-panel-method" className={tabClass(tab === 'method')} onClick={() => setTab('method')} data-testid="ask-tab-method">Ask the method</button>

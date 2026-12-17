@@ -26,7 +26,7 @@ function Provenance({ r }: { r: { command: string; source: string[]; date: strin
   return (
     <dl className="mt-3 grid gap-x-6 gap-y-1 text-[13px] text-ui-graphite sm:grid-cols-[max-content_1fr]">
       <dt>Command</dt><dd><code className="font-mono text-ui-ink">{r.command}</code></dd>
-      <dt>Source files</dt><dd>{r.source.map((s) => <code key={s} className="mr-3 inline-block font-mono text-ui-ink">{s}</code>)}</dd>
+      <dt>Source files</dt><dd className="min-w-0">{r.source.map((s) => <code key={s} className="mr-3 inline-block max-w-full font-mono text-ui-ink [overflow-wrap:anywhere]">{s}</code>)}</dd>
       <dt>Date</dt><dd><span className="text-ui-ink">{r.date}</span>: {r.dateBasis}</dd>
     </dl>
   )

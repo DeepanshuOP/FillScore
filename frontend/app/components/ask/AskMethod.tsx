@@ -74,7 +74,7 @@ export function AskMethod({ mlBaseUrl, accessToken, demoId, testId = 'ask-method
                   {s.text}
                   <button type="button" data-testid="rag-cite" aria-expanded={isOpen} aria-label={`Open the source of sentence ${s.n}: ${s.where}`}
                     onClick={() => setOpen(isOpen ? null : { chunkId: s.chunkId, sentenceId: s.sentenceId })}
-                    className="ml-1 inline-flex min-w-6 items-center justify-center rounded-[4px] border border-dashed border-ui-edge px-1 font-mono text-[12px] text-ui-ink underline-offset-2 hover:underline pointer-coarse:min-h-11 pointer-coarse:min-w-11">
+                    className="ml-1 inline-flex min-w-6 items-center justify-center rounded-[4px] border border-dashed border-ui-edge px-1 font-mono text-[12px] text-ui-ink underline-offset-2 align-middle hover:underline pointer-coarse:-my-2.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11">
                     {s.n}
                   </button>
                 </li>

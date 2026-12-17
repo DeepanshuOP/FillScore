@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 
 _PROCESS_START = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from pymongo import MongoClient
 
 from agents.schemas import CouncilResult
@@ -567,6 +567,34 @@ async def rag_ask_endpoint(req: RagAskRequest, request: Request) -> Any:
     except Exception as e:
         code = classify_exception(e)
         print(f"[rag] failed code={code} type={type(e).__name__}")
+        raise HTTPException(status_code=_HTTP_STATUS_FOR_CODE.get(code, 500), detail={"code": code, "message": safe_message(code)})
+
+
+class QueryPlanRequest(BaseModel):
+    userId: str | None = None                       # only a demo id is accepted here; a signed-in account sends its token
+    question: str | None = Field(default=None, max_length=2000)
+    plan: dict | None = None                        # an edited plan (chips): validated and run with no model call
+
+    @model_validator(mode="after")
+    def _exactly_one(self):
+        if (self.question is None) == (self.plan is None):
+            raise ValueError("send either question or plan, not both and not neither")
+        return self
+
+
+@app.post("/ml/query/plan")
+async def query_plan_endpoint(req: QueryPlanRequest, request: Request) -> Any:
+    """Question to a typed query plan (F03): one model call returns a plan or a refusal as JSON; the validator decides whether it may run, pure
+    code executes it over the account's own orders (a demo id reads the committed demo files). The model never sees an order."""
+    account_id = get_account_id(req.userId, request)
+    from query_plan.service import plan_and_run, run_edited_plan
+    try:
+        if req.plan is not None:
+            return await run_edited_plan(account_id, req.plan)
+        return await plan_and_run(account_id, req.question)
+    except Exception as e:
+        code = classify_exception(e)
+        print(f"[query_plan] failed code={code} type={type(e).__name__}")
         raise HTTPException(status_code=_HTTP_STATUS_FOR_CODE.get(code, 500), detail={"code": code, "message": safe_message(code)})
 
 

@@ -63,7 +63,8 @@ class HTTPError(Exception):
 
 def agent_of(kwargs) -> str:
     system = kwargs["messages"][0]["content"].lower()
-    for marker, name in (("ask planner", "ask_planner"), ("ask answerer", "ask_answerer"),    # M5 "Ask your execution"
+    for marker, name in (("query planner", "query_planner"),                                    # F03 (2026-12-17): question to a typed query plan
+                         ("ask planner", "ask_planner"), ("ask answerer", "ask_answerer"),    # M5 "Ask your execution"
                          ("ask claim selector", "ask_claims"),                                  # ADR-0018: the typed-claims answerer
                          ("sentence selector", "rag_selector"),                                 # F01 (2026-12-17): "Ask the method"
                          ("judge", "synthesis"), ("you are the prosecution", "prosecution"),
@@ -80,6 +81,8 @@ DEFAULT_ANSWERS = {
     "liquidity_scout": LIQUIDITY, "alpha_architect": ALPHA, "risk_auditor": RISK, "fee_optimizer": FEE,
     "prosecution": PROSECUTION, "defense": DEFENSE, "synthesis": SYNTHESIS,
     "rag_selector": {"selections": [{"chunkId": "methodology:metric/fill.effective_half_spread_bps", "sentenceId": "s0", "role": "FORMULA"}]},
+    "query_planner": {"symbol": "SOLUSDT", "order_type": "MARKET", "utc_hour_from": 0, "utc_hour_to": 5,
+                      "cost": {"metric": "total_bps", "op": "gt", "versus": "median"}},
     "ask_planner": {"tools": ["score", "costs"]},
     "ask_claims": {"claims": [{"claim_type": "SCORE_GRADE", "value_ids": ["score.grade", "score.composite_score"]},
                               {"claim_type": "COST_TOTAL", "value_ids": ["costs.total_cost_usd"]}]},
