@@ -29,6 +29,19 @@ describe('the Ask the method results on /evals', () => {
     }
   })
 
+  it('prints the original and the held-out questions as two rows, each with its own figures and missed list', () => {
+    const c = structuredClone(RAG)
+    c.retrieval = { ...c.retrieval, questions: 11, recallAt5: 0.91, mrr: 0.81, missed: ['q77'],
+      heldOut: { questions: 7, recallAt1: 0.31, recallAt3: 0.41, recallAt5: 0.51, mrr: 0.61, missed: ['h77'] } }
+    const html = render(c)
+    const rows = html.match(/<tr>.*?<\/tr>/g)!.map(text)
+    const original = rows.find((r) => r.includes('Original'))!
+    const held = rows.find((r) => r.includes('Held out'))!
+    for (const v of ['11', '0.91', '0.81', 'q77']) expect(original).toContain(v)
+    for (const v of ['7', '0.31', '0.41', '0.51', '0.61', 'h77']) expect(held).toContain(v)
+    expect(original).not.toContain('h77')
+  })
+
   it('prints the shipped decision, the memory figures and the out-of-scope refusals', () => {
     const t = text(render(RAG))
     expect(t).toContain(String(RAG.memory.withPublicIndex))

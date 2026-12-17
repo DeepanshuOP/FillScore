@@ -43,15 +43,31 @@ def mrr(ranks: list[int | None], cutoff: int = K) -> float:
     return sum(1 / r for r in ranks if r is not None and r <= cutoff) / len(ranks)
 
 
-def compute() -> dict:
-    ix = load_public_index(fresh=True)
+def score(ix, questions: list[dict]) -> dict:
+    """recall@1/3/5, MRR, the missed ids and the per-question rows of one group of questions."""
     rows = []
     ranks: list[int | None] = []
-    for q in Q.IN_SCOPE:
+    for q in questions:
         ranked = [cid for cid, _s in ix.search(q["q"], 50)]
         r = first_gold_rank(ranked, set(q["gold"]))
         ranks.append(r)
         rows.append({"id": q["id"], "question": q["q"], "gold": q["gold"], "rank": r, "top5": ranked[:K]})
+    return {
+        "questions": len(questions),
+        "recallAt1": round(recall_at(ranks, 1), 6),
+        "recallAt3": round(recall_at(ranks, 3), 6),
+        "recallAt5": round(recall_at(ranks, K), 6),
+        "mrr": round(mrr(ranks), 6),
+        "missed": [r["id"] for r in rows if r["rank"] is None or r["rank"] > K],
+        "rows": rows,
+    }
+
+
+def compute() -> dict:
+    ix = load_public_index(fresh=True)
+    original = score(ix, Q.IN_SCOPE)
+    held = score(ix, Q.HELD_OUT)
+    held["questionsSha256"] = hashlib.sha256(json.dumps(Q.HELD_OUT, sort_keys=True).encode()).hexdigest()
     qbytes = json.dumps([Q.IN_SCOPE, Q.OUT_OF_SCOPE], sort_keys=True).encode()
     return {
         "schema": 1,
@@ -65,20 +81,16 @@ def compute() -> dict:
             "The questions were written by hand before any run, and each names the chunks that answer it; a different chunk that also answers it counts as a miss.",
             "One change was made after the first run, a tokenizer fix so that a version written with and without its v matches: before it, recall at 5 was 0.92 and the mean reciprocal rank 0.76.",
             "The corpus is small, one language and written by the same author as the questions: the figures show that the method works on this corpus, not a general rate.",
+            "The held-out questions were written and committed after the retrieval method was fixed and before retrieval was run on them. The original questions were seen while the tokenizer was fixed.",
         ],
         "retrieval": "bm25",
         "bm25": {"k1": K1, "b": B},
         "k": K,
-        "questions": len(Q.IN_SCOPE),
-        "recallAt1": round(recall_at(ranks, 1), 6),
-        "recallAt3": round(recall_at(ranks, 3), 6),
-        "recallAt5": round(recall_at(ranks, K), 6),
-        "mrr": round(mrr(ranks), 6),
+        **original,
+        "heldOut": held,
         "chunks": len(ix.chunks()),
         "indexSha256": hashlib.sha256(INDEX_PATH.read_bytes()).hexdigest(),
         "questionsSha256": hashlib.sha256(qbytes).hexdigest(),
-        "missed": [r["id"] for r in rows if r["rank"] is None or r["rank"] > K],
-        "rows": rows,
     }
 
 

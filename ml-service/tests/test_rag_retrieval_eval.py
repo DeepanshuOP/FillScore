@@ -50,6 +50,19 @@ def test_the_held_out_set_is_sound():
         assert q["gold"] and set(q["gold"]) <= known, q["id"]
 
 
+def test_the_result_file_scores_the_held_out_questions_apart_from_the_original_ones():
+    doc = json.loads((ML / "evals" / "results" / "rag_retrieval.json").read_text())
+    held = doc["heldOut"]
+    assert held["questions"] == 15 and [r["id"] for r in held["rows"]] == [q["id"] for q in Q.HELD_OUT]
+    # the two groups are scored separately: each figure is recomputed from that group's own ranks
+    for group in (doc, held):
+        ranks = [r["rank"] for r in group["rows"]]
+        assert len(ranks) == group["questions"]
+        assert group["recallAt5"] == round(R.recall_at(ranks, 5), 6) and group["mrr"] == round(R.mrr(ranks), 6)
+        assert group["missed"] == [r["id"] for r in group["rows"] if r["rank"] is None or r["rank"] > 5]
+    assert doc["questions"] == 38 and all(r["id"].startswith("q") for r in doc["rows"])
+
+
 def test_the_result_file_is_what_the_command_computes():
     # `python -m evals.rag_retrieval --check` (CI): offline, no clock, no network, no model.
     r = subprocess.run([sys.executable, "-m", "evals.rag_retrieval", "--check"], cwd=ML, capture_output=True, text=True)

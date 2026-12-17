@@ -6,12 +6,256 @@
   "caveats": [
     "The questions were written by hand before any run, and each names the chunks that answer it; a different chunk that also answers it counts as a miss.",
     "One change was made after the first run, a tokenizer fix so that a version written with and without its v matches: before it, recall at 5 was 0.92 and the mean reciprocal rank 0.76.",
-    "The corpus is small, one language and written by the same author as the questions: the figures show that the method works on this corpus, not a general rate."
+    "The corpus is small, one language and written by the same author as the questions: the figures show that the method works on this corpus, not a general rate.",
+    "The held-out questions were written and committed after the retrieval method was fixed and before retrieval was run on them. The original questions were seen while the tokenizer was fixed."
   ],
   "chunks": 68,
   "command": "python -m evals.rag_retrieval",
   "date": "2026-12-17",
   "dateBasis": "the date the question set and the index were committed; the command is offline and deterministic and reads no clock",
+  "heldOut": {
+    "missed": [
+      "h01",
+      "h02",
+      "h15"
+    ],
+    "mrr": 0.766667,
+    "questions": 15,
+    "questionsSha256": "6383f3f0317d754287f8451217ce53e6736d290e58f6a7eb98b10396a649bc3e",
+    "recallAt1": 0.733333,
+    "recallAt3": 0.8,
+    "recallAt5": 0.8,
+    "rows": [
+      {
+        "gold": [
+          "ai:3-claim-rules"
+        ],
+        "id": "h01",
+        "question": "How is a change to the wording rules for model text tracked over time?",
+        "rank": 11,
+        "top5": [
+          "evaluation:evaluation~3",
+          "evaluation:evaluation~4",
+          "evaluation:evaluation",
+          "ai:ai-architecture",
+          "ai:2-grounding-contract-compute-then-judge"
+        ]
+      },
+      {
+        "gold": [
+          "ai:1-what-the-models-do"
+        ],
+        "id": "h02",
+        "question": "Which providers' models does FillScore call, and what does it spend on them?",
+        "rank": 7,
+        "top5": [
+          "ai:4-typed-claims-for-ask-adr-0018",
+          "evaluation:evaluation~4",
+          "mcp:3-the-demo-account-call-to-try",
+          "ai:2-grounding-contract-compute-then-judge",
+          "ai:ai-architecture"
+        ]
+      },
+      {
+        "gold": [
+          "ai:5-evaluation",
+          "evaluation:evaluation~2"
+        ],
+        "id": "h03",
+        "question": "Can the comparison of nine model calls against one be read as proof that one is better?",
+        "rank": 1,
+        "top5": [
+          "ai:5-evaluation",
+          "evaluation:evaluation~4",
+          "expected-cost:ec1.0.0",
+          "evaluation:evaluation~3",
+          "ai:2-grounding-contract-compute-then-judge"
+        ]
+      },
+      {
+        "gold": [
+          "changelog:v2.2.0"
+        ],
+        "id": "h04",
+        "question": "What was different about how timing was read in version 2.2.0?",
+        "rank": 1,
+        "top5": [
+          "changelog:v2.2.0",
+          "scoring-version:v2.2.0",
+          "changelog:v2.3.0",
+          "product:earlier",
+          "ai:4-typed-claims-for-ask-adr-0018~2"
+        ]
+      },
+      {
+        "gold": [
+          "changelog:1.0.0"
+        ],
+        "id": "h05",
+        "question": "When was the measurement layer first published?",
+        "rank": 1,
+        "top5": [
+          "changelog:1.0.0",
+          "changelog:v2.0.0",
+          "measurement:measurement-methodology-version-1-0-0",
+          "product:2026-12-03",
+          "package:it-cannot-drift-from-the-product"
+        ]
+      },
+      {
+        "gold": [
+          "product:2026-11-26"
+        ],
+        "id": "h06",
+        "question": "What happens to a Binance rate-limit pause if the server restarts?",
+        "rank": 1,
+        "top5": [
+          "product:2026-11-26",
+          "product:2026-12-02",
+          "release-notes:1-0-0-2026-12-05/developer-platform",
+          "ai:7-limits-stated-plainly",
+          "methodology:metric/fee.effective_rate"
+        ]
+      },
+      {
+        "gold": [
+          "product:2026-12-02"
+        ],
+        "id": "h07",
+        "question": "What does the AI review's Benchmark card show on a demo account?",
+        "rank": 1,
+        "top5": [
+          "product:2026-12-02",
+          "product:2026-11-26",
+          "release-notes:unreleased-after-1-0-0-local-commits-of-2026-12-15/background-jobs",
+          "mcp:2-add-it-to-claude-code-on-a-demo-account-no-key",
+          "product:2026-11-24-to-2026-11-25"
+        ]
+      },
+      {
+        "gold": [
+          "release-notes:1-0-0-2026-12-05/developer-platform"
+        ],
+        "id": "h08",
+        "question": "Where can I read a description of every API route?",
+        "rank": 1,
+        "top5": [
+          "release-notes:1-0-0-2026-12-05/developer-platform",
+          "release-notes:1-0-0-2026-12-05/performance",
+          "mcp:4-your-own-account-after-you-have-scored-real-trades",
+          "product:earlier",
+          "methodology:scoring/unfilled"
+        ]
+      },
+      {
+        "gold": [
+          "release-notes:unreleased-after-1-0-0-local-commits-of-2026-12-15/background-jobs"
+        ],
+        "id": "h09",
+        "question": "If a background review fails and is retried, is the user charged again?",
+        "rank": 1,
+        "top5": [
+          "release-notes:unreleased-after-1-0-0-local-commits-of-2026-12-15/background-jobs",
+          "evaluation:evaluation~3",
+          "release-notes:1-0-0-2026-12-05/developer-platform",
+          "product:2026-12-02",
+          "ai:2-grounding-contract-compute-then-judge"
+        ]
+      },
+      {
+        "gold": [
+          "package:it-cannot-drift-from-the-product"
+        ],
+        "id": "h10",
+        "question": "How is it guaranteed that the Python package's formulas match the service's?",
+        "rank": 1,
+        "top5": [
+          "package:it-cannot-drift-from-the-product",
+          "package:fillscore-metrics",
+          "package:what-it-is-not",
+          "evaluation:evaluation",
+          "release-notes:1-0-0-2026-12-05/packaging"
+        ]
+      },
+      {
+        "gold": [
+          "package:what-is-in-it"
+        ],
+        "id": "h11",
+        "question": "What does the metrics library do when it is given a price of zero?",
+        "rank": 2,
+        "top5": [
+          "package:fillscore-metrics",
+          "package:what-is-in-it",
+          "package:install-and-test",
+          "methodology:metric/fill.vs_public_bps",
+          "release-notes:1-0-0-2026-12-05/packaging"
+        ]
+      },
+      {
+        "gold": [
+          "mcp:5-the-scorecard-as-an-mcp-app"
+        ],
+        "id": "h12",
+        "question": "Has the interactive scorecard been tried in a real host?",
+        "rank": 1,
+        "top5": [
+          "mcp:5-the-scorecard-as-an-mcp-app",
+          "product:2026-12-03~2",
+          "ai:7-limits-stated-plainly",
+          "mcp:4-your-own-account-after-you-have-scored-real-trades",
+          "package:fillscore-metrics"
+        ]
+      },
+      {
+        "gold": [
+          "scoring-version:v2.0.0",
+          "changelog:v2.0.0"
+        ],
+        "id": "h13",
+        "question": "How much weight did scoring v2.0.0 give to slippage?",
+        "rank": 1,
+        "top5": [
+          "scoring-version:v2.0.0",
+          "changelog:v2.0.0",
+          "changelog:v2.1.0",
+          "scoring-version:v2.1.0",
+          "scoring-version:v2.2.0"
+        ]
+      },
+      {
+        "gold": [
+          "changelog:ec1.0.0",
+          "ai:7-limits-stated-plainly"
+        ],
+        "id": "h14",
+        "question": "Which month of market data was the expected-cost model calibrated on?",
+        "rank": 1,
+        "top5": [
+          "changelog:ec1.0.0",
+          "expected-cost:ec1.0.0",
+          "ai:7-limits-stated-plainly",
+          "package:what-it-is-not",
+          "product:2026-11-24-to-2026-11-25"
+        ]
+      },
+      {
+        "gold": [
+          "product:2026-12-03"
+        ],
+        "id": "h15",
+        "question": "What does a new user see before any of their orders has been measured?",
+        "rank": 12,
+        "top5": [
+          "evaluation:evaluation~4",
+          "ai:ai-architecture",
+          "release-notes:1-0-0-2026-12-05/performance",
+          "ai:2-grounding-contract-compute-then-judge",
+          "ai:6-prompt-injection-and-data-exposure"
+        ]
+      }
+    ]
+  },
   "id": "rag_retrieval",
   "indexSha256": "a8b8ad413f10a92dd70034bbe8ae10d059281c3a0ef9a6b03e6438d0a7eca028",
   "k": 5,

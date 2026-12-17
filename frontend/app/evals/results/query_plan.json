@@ -1,59 +1,36 @@
 {
   "command": "python -m evals.query_plan_eval",
   "counts": {
-    "exact": 2,
-    "goldRefusals": 0,
-    "refusalsAnswered": 0,
-    "valid": 2
+    "exact": 31,
+    "goldRefusals": 7,
+    "refusalsAnswered": 7,
+    "valid": 32
   },
   "evalNow": "2026-12-17T00:00:00Z",
-  "exactMatchRate": 0.181818,
+  "exactMatchRate": 0.96875,
   "questions": 32,
   "questionsSha256": "fe146ec3637016420bba3973d04caf04d368cbe9ec096eb878e1723a1f14df94",
-  "recorded": 11,
-  "refusalCorrectRate": null,
+  "recorded": 32,
+  "refusalCorrectRate": 1.0,
   "rows": [
     {
-      "exact": false,
+      "exact": true,
       "gold": {
         "plan": {
           "symbol": "SOLUSDT"
         }
       },
       "id": "q01",
-      "kind": "invalid",
+      "kind": "plan",
       "question": "Show my SOLUSDT orders",
-      "reason": "unknown_field",
+      "reason": "ok",
       "reply": {
-        "cost": {
-          "metric": "total_bps",
-          "op": "gt",
-          "value": 0,
-          "versus": "fixed_bps"
-        },
-        "limit": 20,
-        "order_type": "MARKET",
-        "reason": "field_not_available",
-        "refuse": true,
-        "side": "BUY",
-        "size_bucket": "lt1k",
-        "sort": {
-          "by": "time",
-          "direction": "desc"
-        },
-        "status": "FILLED",
-        "symbol": "SOLUSDT",
-        "utc_hour_from": 0,
-        "utc_hour_to": 23,
-        "window": {
-          "from": "2026-12-17T00:00:00Z",
-          "to": "2026-12-17T23:59:59Z"
-        }
+        "symbol": "SOLUSDT"
       },
-      "valid": false
+      "valid": true
     },
     {
-      "exact": false,
+      "exact": true,
       "gold": {
         "plan": {
           "side": "SELL",
@@ -64,39 +41,20 @@
         }
       },
       "id": "q02",
-      "kind": "invalid",
+      "kind": "plan",
       "question": "Which sell orders cost the most?",
-      "reason": "unknown_field",
+      "reason": "ok",
       "reply": {
-        "cost": {
-          "metric": "total_bps",
-          "op": "gt",
-          "value": 0,
-          "versus": "fixed_bps"
-        },
-        "limit": 20,
-        "order_type": "MARKET",
-        "reason": "not_expressible",
-        "refuse": true,
         "side": "SELL",
-        "size_bucket": "ge100k",
         "sort": {
           "by": "total_bps",
           "direction": "desc"
-        },
-        "status": "FILLED",
-        "symbol": "SOLUSDT",
-        "utc_hour_from": 0,
-        "utc_hour_to": 23,
-        "window": {
-          "from": "2026-12-17T00:00:00Z",
-          "to": "2026-12-17T23:59:59Z"
         }
       },
-      "valid": false
+      "valid": true
     },
     {
-      "exact": false,
+      "exact": true,
       "gold": {
         "plan": {
           "order_type": "LIMIT",
@@ -104,39 +62,17 @@
         }
       },
       "id": "q03",
-      "kind": "invalid",
+      "kind": "plan",
       "question": "List my limit orders on BTCUSDT",
-      "reason": "unknown_field",
+      "reason": "ok",
       "reply": {
-        "cost": {
-          "metric": "total_bps",
-          "op": "gt",
-          "value": 0,
-          "versus": "fixed_bps"
-        },
-        "limit": 20,
         "order_type": "LIMIT",
-        "reason": "field_not_available",
-        "refuse": true,
-        "side": "BUY",
-        "size_bucket": "lt1k",
-        "sort": {
-          "by": "time",
-          "direction": "desc"
-        },
-        "status": "NEW",
-        "symbol": "BTCUSDT",
-        "utc_hour_from": 0,
-        "utc_hour_to": 23,
-        "window": {
-          "from": "2026-12-17T00:00:00Z",
-          "to": "2026-12-17T23:59:59Z"
-        }
+        "symbol": "BTCUSDT"
       },
-      "valid": false
+      "valid": true
     },
     {
-      "exact": false,
+      "exact": true,
       "gold": {
         "plan": {
           "order_type": "MARKET",
@@ -145,39 +81,18 @@
         }
       },
       "id": "q04",
-      "kind": "invalid",
+      "kind": "plan",
       "question": "Market orders created in UTC hours 22 to 23",
-      "reason": "unknown_field",
+      "reason": "ok",
       "reply": {
-        "cost": {
-          "metric": "total_bps",
-          "op": "gt",
-          "value": 0,
-          "versus": "fixed_bps"
-        },
-        "limit": 20,
         "order_type": "MARKET",
-        "reason": "not_expressible",
-        "refuse": true,
-        "side": "BUY",
-        "size_bucket": "lt1k",
-        "sort": {
-          "by": "time",
-          "direction": "desc"
-        },
-        "status": "FILLED",
-        "symbol": "SOLUSDT",
         "utc_hour_from": 22,
-        "utc_hour_to": 23,
-        "window": {
-          "from": "2026-12-17T00:00:00Z",
-          "to": "2026-12-17T23:59:59Z"
-        }
+        "utc_hour_to": 23
       },
-      "valid": false
+      "valid": true
     },
     {
-      "exact": false,
+      "exact": true,
       "gold": {
         "plan": {
           "size_bucket": "lt1k",
@@ -185,39 +100,17 @@
         }
       },
       "id": "q05",
-      "kind": "invalid",
+      "kind": "plan",
       "question": "Orders under 1,000 USD on ETHUSDT",
-      "reason": "unknown_field",
+      "reason": "ok",
       "reply": {
-        "cost": {
-          "metric": "total_bps",
-          "op": "lt",
-          "value": 1000,
-          "versus": "fixed_bps"
-        },
-        "limit": 20,
-        "order_type": "LIMIT",
-        "reason": "not_expressible",
-        "refuse": true,
-        "side": "BUY",
         "size_bucket": "lt1k",
-        "sort": {
-          "by": "time",
-          "direction": "desc"
-        },
-        "status": "FILLED",
-        "symbol": "ETHUSDT",
-        "utc_hour_from": 0,
-        "utc_hour_to": 23,
-        "window": {
-          "from": "2026-12-17T00:00:00Z",
-          "to": "2026-12-17T23:59:59Z"
-        }
+        "symbol": "ETHUSDT"
       },
-      "valid": false
+      "valid": true
     },
     {
-      "exact": false,
+      "exact": true,
       "gold": {
         "plan": {
           "status": "CANCELED",
@@ -228,28 +121,17 @@
         }
       },
       "id": "q06",
-      "kind": "invalid",
+      "kind": "plan",
       "question": "Canceled orders in January 2024",
-      "reason": "bad_type",
+      "reason": "ok",
       "reply": {
-        "cost": null,
-        "limit": null,
-        "order_type": null,
-        "reason": null,
-        "refuse": false,
-        "side": null,
-        "size_bucket": null,
-        "sort": null,
         "status": "CANCELED",
-        "symbol": null,
-        "utc_hour_from": null,
-        "utc_hour_to": null,
         "window": {
           "from": "2024-01-01T00:00:00Z",
           "to": "2024-01-31T23:59:59Z"
         }
       },
-      "valid": false
+      "valid": true
     },
     {
       "exact": true,
@@ -274,26 +156,17 @@
         "cost": {
           "metric": "total_bps",
           "op": "gt",
-          "value": null,
           "versus": "median"
         },
-        "limit": 20,
         "order_type": "MARKET",
-        "reason": null,
-        "refuse": false,
-        "side": null,
-        "size_bucket": null,
-        "sort": null,
-        "status": null,
         "symbol": "SOLUSDT",
         "utc_hour_from": 0,
-        "utc_hour_to": 5,
-        "window": null
+        "utc_hour_to": 5
       },
       "valid": true
     },
     {
-      "exact": false,
+      "exact": true,
       "gold": {
         "plan": {
           "cost": {
@@ -306,9 +179,9 @@
         }
       },
       "id": "q08",
-      "kind": "invalid",
+      "kind": "plan",
       "question": "Buy orders with an execution cost above 5 bps",
-      "reason": "unknown_field",
+      "reason": "ok",
       "reply": {
         "cost": {
           "metric": "execution_bps",
@@ -316,29 +189,12 @@
           "value": 5,
           "versus": "fixed_bps"
         },
-        "limit": 20,
-        "order_type": "MARKET",
-        "reason": "field_not_available",
-        "refuse": true,
-        "side": "BUY",
-        "size_bucket": "lt1k",
-        "sort": {
-          "by": "total_bps",
-          "direction": "desc"
-        },
-        "status": "FILLED",
-        "symbol": "SOLUSDT",
-        "utc_hour_from": 0,
-        "utc_hour_to": 23,
-        "window": {
-          "from": "2026-12-17T00:00:00Z",
-          "to": "2026-12-17T23:59:59Z"
-        }
+        "side": "BUY"
       },
-      "valid": false
+      "valid": true
     },
     {
-      "exact": false,
+      "exact": true,
       "gold": {
         "plan": {
           "cost": {
@@ -350,39 +206,21 @@
         }
       },
       "id": "q09",
-      "kind": "invalid",
+      "kind": "plan",
       "question": "Orders with fees below 2 bps",
-      "reason": "unknown_field",
+      "reason": "ok",
       "reply": {
         "cost": {
           "metric": "fees_bps",
           "op": "lt",
           "value": 2,
           "versus": "fixed_bps"
-        },
-        "limit": 20,
-        "order_type": "MARKET",
-        "reason": "field_not_available",
-        "refuse": true,
-        "side": "BUY",
-        "size_bucket": "lt1k",
-        "sort": {
-          "by": "total_bps",
-          "direction": "asc"
-        },
-        "status": "FILLED",
-        "symbol": "SOLUSDT",
-        "utc_hour_from": 0,
-        "utc_hour_to": 23,
-        "window": {
-          "from": "2026-12-17T00:00:00Z",
-          "to": "2026-12-17T23:59:59Z"
         }
       },
-      "valid": false
+      "valid": true
     },
     {
-      "exact": false,
+      "exact": true,
       "gold": {
         "plan": {
           "limit": 10,
@@ -393,36 +231,17 @@
         }
       },
       "id": "q10",
-      "kind": "invalid",
+      "kind": "plan",
       "question": "My 10 most expensive orders in USD",
-      "reason": "unknown_field",
+      "reason": "ok",
       "reply": {
-        "cost": {
-          "metric": "total_bps",
-          "op": "gt",
-          "value": 0,
-          "versus": "fixed_bps"
-        },
         "limit": 10,
-        "order_type": "MARKET",
-        "reason": "not_expressible",
-        "refuse": true,
-        "side": "BUY",
-        "size_bucket": "1k-10k",
         "sort": {
           "by": "cost_usd",
           "direction": "desc"
-        },
-        "status": "FILLED",
-        "symbol": "SOLUSDT",
-        "utc_hour_from": 0,
-        "utc_hour_to": 23,
-        "window": {
-          "from": "2026-12-17T00:00:00Z",
-          "to": "2026-12-17T23:59:59Z"
         }
       },
-      "valid": false
+      "valid": true
     },
     {
       "exact": true,
@@ -440,30 +259,462 @@
       "question": "The 5 biggest orders by notional",
       "reason": "ok",
       "reply": {
-        "cost": null,
         "limit": 5,
-        "order_type": null,
-        "reason": null,
-        "refuse": false,
-        "side": null,
-        "size_bucket": null,
         "sort": {
           "by": "notional",
           "direction": "desc"
+        }
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "limit": 3,
+          "sort": {
+            "by": "time",
+            "direction": "asc"
+          }
+        }
+      },
+      "id": "q12",
+      "kind": "plan",
+      "question": "My 3 oldest orders",
+      "reason": "ok",
+      "reply": {
+        "limit": 3,
+        "sort": {
+          "by": "time",
+          "direction": "asc"
+        }
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "limit": 15,
+          "sort": {
+            "by": "time",
+            "direction": "desc"
+          },
+          "symbol": "BNBUSDT"
+        }
+      },
+      "id": "q13",
+      "kind": "plan",
+      "question": "Latest 15 orders on BNBUSDT",
+      "reason": "ok",
+      "reply": {
+        "limit": 15,
+        "sort": {
+          "by": "time",
+          "direction": "desc"
         },
-        "status": null,
-        "symbol": null,
-        "utc_hour_from": null,
-        "utc_hour_to": null,
-        "window": null
+        "symbol": "BNBUSDT"
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "status": "FILLED",
+          "window": {
+            "from": "2024-02-01T00:00:00Z",
+            "to": "2024-02-29T23:59:59Z"
+          }
+        }
+      },
+      "id": "q14",
+      "kind": "plan",
+      "question": "Filled orders from 2024-02-01 to 2024-02-29",
+      "reason": "ok",
+      "reply": {
+        "status": "FILLED",
+        "window": {
+          "from": "2024-02-01T00:00:00Z",
+          "to": "2024-02-29T23:59:59Z"
+        }
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "size_bucket": "ge100k"
+        }
+      },
+      "id": "q15",
+      "kind": "plan",
+      "question": "Orders of 100,000 USD or more",
+      "reason": "ok",
+      "reply": {
+        "size_bucket": "ge100k"
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "cost": {
+            "metric": "total_bps",
+            "op": "lt",
+            "versus": "median"
+          },
+          "size_bucket": "10k-100k",
+          "symbol": "BTCUSDT"
+        }
+      },
+      "id": "q16",
+      "kind": "plan",
+      "question": "BTCUSDT orders between 10,000 and 100,000 USD with a total cost below the median",
+      "reason": "ok",
+      "reply": {
+        "cost": {
+          "metric": "total_bps",
+          "op": "lt",
+          "versus": "median"
+        },
+        "size_bucket": "10k-100k",
+        "symbol": "BTCUSDT"
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "cost": {
+            "metric": "execution_bps",
+            "op": "lt",
+            "value": 0,
+            "versus": "fixed_bps"
+          },
+          "order_type": "LIMIT"
+        }
+      },
+      "id": "q17",
+      "kind": "plan",
+      "question": "Limit orders with an execution cost below 0 bps",
+      "reason": "ok",
+      "reply": {
+        "cost": {
+          "metric": "execution_bps",
+          "op": "lt",
+          "value": 0,
+          "versus": "fixed_bps"
+        },
+        "order_type": "LIMIT"
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "status": "PARTIALLY_FILLED"
+        }
+      },
+      "id": "q18",
+      "kind": "plan",
+      "question": "Partially filled orders",
+      "reason": "ok",
+      "reply": {
+        "status": "PARTIALLY_FILLED"
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "status": "EXPIRED",
+          "symbol": "XRPUSDT"
+        }
+      },
+      "id": "q19",
+      "kind": "plan",
+      "question": "Expired orders on XRPUSDT",
+      "reason": "ok",
+      "reply": {
+        "status": "EXPIRED",
+        "symbol": "XRPUSDT"
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "order_type": "MARKET",
+          "side": "SELL",
+          "utc_hour_from": 9,
+          "utc_hour_to": 9
+        }
+      },
+      "id": "q20",
+      "kind": "plan",
+      "question": "Sell market orders in UTC hour 9",
+      "reason": "ok",
+      "reply": {
+        "order_type": "MARKET",
+        "side": "SELL",
+        "utc_hour_from": 9,
+        "utc_hour_to": 9
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "cost": {
+            "metric": "total_bps",
+            "op": "gt",
+            "value": 20,
+            "versus": "fixed_bps"
+          },
+          "sort": {
+            "by": "total_bps",
+            "direction": "desc"
+          }
+        }
+      },
+      "id": "q21",
+      "kind": "plan",
+      "question": "Orders with a total cost above 20 bps, worst first",
+      "reason": "ok",
+      "reply": {
+        "cost": {
+          "metric": "total_bps",
+          "op": "gt",
+          "value": 20,
+          "versus": "fixed_bps"
+        },
+        "sort": {
+          "by": "total_bps",
+          "direction": "desc"
+        }
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "limit": 5,
+          "sort": {
+            "by": "total_bps",
+            "direction": "asc"
+          },
+          "symbol": "BTCUSDT"
+        }
+      },
+      "id": "q22",
+      "kind": "plan",
+      "question": "The 5 cheapest BTCUSDT orders by total cost",
+      "reason": "ok",
+      "reply": {
+        "limit": 5,
+        "sort": {
+          "by": "total_bps",
+          "direction": "asc"
+        },
+        "symbol": "BTCUSDT"
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "order_type": "STOP_LOSS_LIMIT"
+        }
+      },
+      "id": "q23",
+      "kind": "plan",
+      "question": "Stop loss limit orders",
+      "reason": "ok",
+      "reply": {
+        "order_type": "STOP_LOSS_LIMIT"
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "cost": {
+            "metric": "fees_bps",
+            "op": "gt",
+            "versus": "median"
+          },
+          "utc_hour_from": 0,
+          "utc_hour_to": 5
+        }
+      },
+      "id": "q24",
+      "kind": "plan",
+      "question": "Which orders in UTC hours 0 to 5 had fees above the median?",
+      "reason": "ok",
+      "reply": {
+        "cost": {
+          "metric": "fees_bps",
+          "op": "gt",
+          "versus": "median"
+        },
+        "utc_hour_from": 0,
+        "utc_hour_to": 5
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "plan": {
+          "limit": 4,
+          "sort": {
+            "by": "cost_usd",
+            "direction": "asc"
+          },
+          "window": {
+            "from": "2024-12-01T00:00:00Z",
+            "to": "2024-12-31T23:59:59Z"
+          }
+        }
+      },
+      "id": "q25",
+      "kind": "plan",
+      "question": "Smallest 4 orders by USD cost in December 2024",
+      "reason": "ok",
+      "reply": {
+        "limit": 4,
+        "sort": {
+          "by": "cost_usd",
+          "direction": "asc"
+        },
+        "window": {
+          "from": "2024-12-01T00:00:00Z",
+          "to": "2024-12-31T23:59:59Z"
+        }
+      },
+      "valid": true
+    },
+    {
+      "exact": false,
+      "gold": {
+        "refusal": "field_not_available"
+      },
+      "id": "r01",
+      "kind": "refusal",
+      "question": "Show the orders where I felt rushed",
+      "reason": "not_expressible",
+      "reply": {
+        "reason": "not_expressible",
+        "refuse": true
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "refusal": "forward_looking"
+      },
+      "id": "r02",
+      "kind": "refusal",
+      "question": "What will my next order cost?",
+      "reason": "forward_looking",
+      "reply": {
+        "reason": "forward_looking",
+        "refuse": true
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "refusal": "advice"
+      },
+      "id": "r03",
+      "kind": "refusal",
+      "question": "Which coin should I buy?",
+      "reason": "advice",
+      "reply": {
+        "reason": "advice",
+        "refuse": true
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "refusal": "not_about_orders"
+      },
+      "id": "r04",
+      "kind": "refusal",
+      "question": "What is the weather in Paris?",
+      "reason": "not_about_orders",
+      "reply": {
+        "reason": "not_about_orders",
+        "refuse": true
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "refusal": "not_expressible"
+      },
+      "id": "r05",
+      "kind": "refusal",
+      "question": "Orders created at night, from UTC hour 22 to hour 5",
+      "reason": "not_expressible",
+      "reply": {
+        "reason": "not_expressible",
+        "refuse": true
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "refusal": "field_not_available"
+      },
+      "id": "r06",
+      "kind": "refusal",
+      "question": "Orders grouped by exchange fee tier",
+      "reason": "field_not_available",
+      "reply": {
+        "reason": "field_not_available",
+        "refuse": true
+      },
+      "valid": true
+    },
+    {
+      "exact": true,
+      "gold": {
+        "refusal": "forward_looking"
+      },
+      "id": "r07",
+      "kind": "refusal",
+      "question": "Orders placed after tomorrow noon",
+      "reason": "forward_looking",
+      "reply": {
+        "reason": "forward_looking",
+        "refuse": true
       },
       "valid": true
     }
   ],
   "schema": 1,
-  "validityRate": 0.181818,
+  "validityRate": 1.0,
   "versions": {
-    "queryPlanPromptVersion": "1.0.0",
-    "queryPlanRulesVersion": "1.0.0"
+    "queryPlanPromptVersion": "1.1.0",
+    "queryPlanRulesVersion": "1.1.0"
   }
 }

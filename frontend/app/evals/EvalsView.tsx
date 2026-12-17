@@ -43,10 +43,12 @@ export function RagEvals({ rag }: { rag: RagResults }) {
       <section aria-labelledby="ev-rag-ret">
         <h2 id="ev-rag-ret" className="text-[20px] font-semibold text-ui-ink">{r.title}</h2>
         <Provenance r={r} />
-        <Table head={['Questions', 'Chunks in the index', 'Recall at rank one', 'Recall at rank three', `Recall within the top ${r.k}`, 'Mean reciprocal rank']}>
-          <tr><Td>{r.questions}</Td><Td>{r.chunks}</Td><Td>{frac(r.recallAt1)}</Td><Td>{frac(r.recallAt3)}</Td><Td>{frac(r.recallAt5)}</Td><Td>{frac(r.mrr)}</Td></tr>
+        <Table head={['Question set', 'Questions', 'Recall at rank one', 'Recall at rank three', `Recall within the top ${r.k}`, 'Mean reciprocal rank', `Not in the top ${r.k}`]}>
+          {([['Original', r], ['Held out', r.heldOut]] as const).map(([name, s]) => (
+            <tr key={name}><Td>{name}</Td><Td>{s.questions}</Td><Td>{frac(s.recallAt1)}</Td><Td>{frac(s.recallAt3)}</Td><Td>{frac(s.recallAt5)}</Td><Td>{frac(s.mrr)}</Td><Td>{s.missed.length ? s.missed.join(', ') : 'none'}</Td></tr>
+          ))}
         </Table>
-        <p className="mt-4 text-[14px] text-ui-graphite">Retrieval is keyword ranking over the public index. Questions whose answer chunk was not among the top {r.k}: {r.missed.length ? r.missed.join(', ') : 'none'}.</p>
+        <p className="mt-4 text-[14px] text-ui-graphite">Retrieval is keyword ranking over the public index, which holds {r.chunks} chunks. The last column lists the questions whose answer chunk was ranked lower or not found.</p>
         <Caveats items={r.caveats} />
       </section>
 

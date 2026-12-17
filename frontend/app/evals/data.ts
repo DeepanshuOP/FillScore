@@ -31,9 +31,12 @@ export interface EvalResults {
   }
 }
 
+export interface RetrievalScores { questions: number; recallAt1: number; recallAt3: number; recallAt5: number; mrr: number; missed: string[] }
+const scoresOf = (x: RetrievalScores): RetrievalScores => ({ questions: x.questions, recallAt1: x.recallAt1, recallAt3: x.recallAt3, recallAt5: x.recallAt5, mrr: x.mrr, missed: x.missed })
+
 /** "Ask the method" (F01): the three result files of the retrieval, the recorded live run and the memory measurement. Only the fields the page prints. */
 export interface RagResults {
-  retrieval: Header & { k: number; questions: number; chunks: number; recallAt1: number; recallAt3: number; recallAt5: number; mrr: number; missed: string[] }
+  retrieval: Header & RetrievalScores & { k: number; chunks: number; heldOut: RetrievalScores }
   answers: Header & {
     questionSubset: string[]; liveCallsUsed: number; liveCallsCap: number; selectorCalls: number
     inScope: { questions: number; answered: number; answeredByModel: number; degraded: number; noAnswer: number; answerRate: number | null }
@@ -50,8 +53,7 @@ export interface RagResults {
 }
 const h = (r: Header): Header => ({ schema: r.schema, id: r.id, title: r.title, command: r.command, source: r.source, date: r.date, dateBasis: r.dateBasis, caveats: r.caveats })
 export const RAG: RagResults = {
-  retrieval: { ...h(ragRetrieval as unknown as Header), k: ragRetrieval.k, questions: ragRetrieval.questions, chunks: ragRetrieval.chunks, recallAt1: ragRetrieval.recallAt1,
-    recallAt3: ragRetrieval.recallAt3, recallAt5: ragRetrieval.recallAt5, mrr: ragRetrieval.mrr, missed: ragRetrieval.missed },
+  retrieval: { ...h(ragRetrieval as unknown as Header), ...scoresOf(ragRetrieval), k: ragRetrieval.k, chunks: ragRetrieval.chunks, heldOut: scoresOf(ragRetrieval.heldOut) },
   answers: { ...h(ragAnswers as unknown as Header), questionSubset: [], liveCallsUsed: ragAnswers.liveCallsUsed, liveCallsCap: ragAnswers.liveCallsCap, selectorCalls: ragAnswers.selectorCalls,
     inScope: ragAnswers.inScope, goldHit: ragAnswers.goldHit, outOfScope: ragAnswers.outOfScope, faithfulness: ragAnswers.faithfulness, judge: ragAnswers.judge,
     ragPromptVersion: ragAnswers.ragPromptVersion, ragRulesVersion: ragAnswers.ragRulesVersion },
