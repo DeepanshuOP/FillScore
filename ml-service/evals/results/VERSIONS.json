@@ -8,6 +8,8 @@
     "ASK_PROMPT_VERSION": { "version": "2.0.0", "results": ["ask_typed_claims.json"] },
     "ASK_CLAIM_RULES_VERSION": { "version": "1.1.0", "results": ["ask_typed_claims.json"] },
     "RAG_PROMPT_VERSION": { "version": "1.0.0", "results": ["rag_answers.json"] },
-    "RAG_RULES_VERSION": { "version": "1.0.0", "results": ["rag_answers.json"] }
+    "RAG_RULES_VERSION": { "version": "1.0.0", "results": ["rag_answers.json"] },
+    "QUERY_PLAN_PROMPT_VERSION": { "version": "1.0.0", "results": ["query_plan.json"] },
+    "QUERY_PLAN_RULES_VERSION": { "version": "1.0.0", "results": ["query_plan.json"] }
   }
 }

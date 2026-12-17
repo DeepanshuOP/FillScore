@@ -32,14 +32,14 @@ EVIDENCE = {
     "ASK_CLAIM_RULES_VERSION": ("ask_typed_claims.json", ("madeUnder", "askClaimRulesVersions")),
     "RAG_PROMPT_VERSION": ("rag_answers.json", ("madeUnder", "ragPromptVersions")),
     "RAG_RULES_VERSION": ("rag_answers.json", ("madeUnder", "ragRulesVersions")),
+    "QUERY_PLAN_PROMPT_VERSION": ("query_plan.json", ("versions", "queryPlanPromptVersion")),
+    "QUERY_PLAN_RULES_VERSION": ("query_plan.json", ("versions", "queryPlanRulesVersion")),
 }
 # Version constants that are not checked here, each with the reason. A new *_VERSION in config/versions.py must be added to EVIDENCE or here
 # (tests/test_check_versions.py fails otherwise).
 EXEMPT = {
     "MEASURE_VERSION": "Deterministic measurement code: no model output depends on it; its figures are covered by the measurement tests and the locked fixtures.",
     "SCORING_V2_VERSION": "Deterministic scoring code, versioned beside the frozen v1 score; its figures are covered by the scoring tests and goldens, not by an LLM evaluation.",
-    "QUERY_PLAN_PROMPT_VERSION": "F03 (2026-12-17): the planner's recorded replies are scored by evals/query_plan_eval.py into evals/results/query_plan.json, which does not exist until the live recording is made. Move this and QUERY_PLAN_RULES_VERSION into EVIDENCE (with a manifest entry) when it is committed.",
-    "QUERY_PLAN_RULES_VERSION": "F03 (2026-12-17): schema, validator and executor rules are deterministic code covered by tests/test_query_plan_*.py with hand-computed fixtures; no model output depends on them directly. See QUERY_PLAN_PROMPT_VERSION.",
     "METRICS_VERSION": "Shapes the packet a model reads, and is pinned by every golden set manifest and checked by `python -m evals.dump_golden_packets --check`.",
 }
 # In force on 2026-12-05 with no recording made under them. Only these exact values are excused.
