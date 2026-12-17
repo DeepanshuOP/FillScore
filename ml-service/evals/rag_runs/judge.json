@@ -1,0 +1,81 @@
+{
+ "asked": [
+  "q02",
+  "q04",
+  "q06",
+  "q10",
+  "q12",
+  "q14",
+  "q16",
+  "q18",
+  "q20",
+  "q22",
+  "q24",
+  "q26",
+  "q28",
+  "q30",
+  "q32"
+ ],
+ "judgements": [
+  {
+   "id": "q02",
+   "relevance": "answers"
+  },
+  {
+   "id": "q04",
+   "relevance": "answers"
+  },
+  {
+   "id": "q06",
+   "relevance": "answers"
+  },
+  {
+   "id": "q10",
+   "relevance": "unrelated"
+  },
+  {
+   "id": "q12",
+   "relevance": "answers"
+  },
+  {
+   "id": "q14",
+   "relevance": "answers"
+  },
+  {
+   "id": "q16",
+   "relevance": "answers"
+  },
+  {
+   "id": "q18",
+   "relevance": "answers"
+  },
+  {
+   "id": "q20",
+   "relevance": "answers"
+  },
+  {
+   "id": "q22",
+   "relevance": "answers"
+  },
+  {
+   "id": "q24",
+   "relevance": "answers"
+  },
+  {
+   "id": "q26",
+   "relevance": "answers"
+  },
+  {
+   "id": "q28",
+   "relevance": "answers"
+  },
+  {
+   "id": "q30",
+   "relevance": "answers"
+  },
+  {
+   "id": "q32",
+   "relevance": "answers"
+  }
+ ]
+}

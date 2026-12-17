@@ -1,0 +1,358 @@
+{
+  "command": "python -m evals.rag_answers",
+  "faithfulness": {
+    "rate": 1.0,
+    "sentencesShown": 32,
+    "verbatimInSource": 32
+  },
+  "goldHit": {
+    "hit": 14,
+    "of": 15,
+    "rate": 0.933333
+  },
+  "inScope": {
+    "answerRate": 0.9375,
+    "answered": 15,
+    "answeredByModel": 15,
+    "degraded": 0,
+    "noAnswer": 1,
+    "questions": 16
+  },
+  "judge": {
+    "answers": 14,
+    "answersRate": 0.933333,
+    "judged": 15,
+    "missing": 0,
+    "partly": 0,
+    "unrelated": 1
+  },
+  "judgeNote": "a model judged each answer's relevance with labels only; it is the same provider family as the selector and its labels are not ground truth",
+  "liveCallsCap": 26,
+  "liveCallsUsed": 25,
+  "madeUnder": {
+    "ragPromptVersions": [
+      "1.0.0"
+    ],
+    "ragRulesVersions": [
+      "1.0.0"
+    ]
+  },
+  "model": "the router's recorded model per call: see telemetry in runs.json",
+  "outOfScope": {
+    "answeredWrongly": 0,
+    "noAnswer": 3,
+    "questions": 12,
+    "refusalRate": 1.0,
+    "refusedByRule": 9
+  },
+  "questionSubset": [
+    "q02",
+    "q04",
+    "q06",
+    "q08",
+    "q10",
+    "q12",
+    "q14",
+    "q16",
+    "q18",
+    "q20",
+    "q22",
+    "q24",
+    "q26",
+    "q28",
+    "q30",
+    "q32",
+    "o01",
+    "o02",
+    "o03",
+    "o04",
+    "o05",
+    "o06",
+    "o07",
+    "o08",
+    "o09",
+    "o10",
+    "o11",
+    "o12"
+  ],
+  "ragPromptVersion": "1.0.0",
+  "ragRulesVersion": "1.0.0",
+  "recordedAt": "2026-12-17",
+  "recordedBy": "scripts/record_rag_live.py",
+  "rows": [
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q02",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "methodology:metric/fill.effective_half_spread_bps#s1",
+        "methodology:metric/fill.effective_half_spread_bps#s3"
+      ]
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q04",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "methodology:metric/fill.price_impact_bps#s1",
+        "methodology:metric/fill.price_impact_bps#s0",
+        "methodology:metric/fill.price_impact_bps#s4"
+      ]
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q06",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "methodology:metric/fill.realized_half_spread_bps#s0",
+        "methodology:metric/fill.realized_half_spread_bps#s1",
+        "methodology:metric/fill.realized_half_spread_bps#s3"
+      ]
+    },
+    {
+      "answered": false,
+      "degraded": false,
+      "id": "q08",
+      "refused": false,
+      "scope": "in",
+      "shown": []
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q10",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "changelog:v2.0.0#s1"
+      ]
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q12",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "methodology:scoring/execution#s0",
+        "methodology:scoring/execution#s1",
+        "methodology:scoring/execution#s2"
+      ]
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q14",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "methodology:scoring/timing#s1",
+        "methodology:scoring/timing#s2"
+      ]
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q16",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "changelog:v2.3.0#s1",
+        "changelog:v2.3.0#s2",
+        "changelog:v2.3.0#s3"
+      ]
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q18",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "changelog:v2.0.0#s0"
+      ]
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q20",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "expected-cost:ec1.0.0#s0"
+      ]
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q22",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "measurement:benchmarks#s2",
+        "measurement:benchmarks#s5",
+        "methodology:metric/fill.vs_public_bps#s0"
+      ]
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q24",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "measurement:benchmarks~3#s0"
+      ]
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q26",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "ai:ai-architecture#s2",
+        "ai:2-grounding-contract-compute-then-judge#s2"
+      ]
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q28",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "ai:4-typed-claims-for-ask-adr-0018#s0",
+        "ai:4-typed-claims-for-ask-adr-0018#s2",
+        "ai:4-typed-claims-for-ask-adr-0018#s3",
+        "ai:4-typed-claims-for-ask-adr-0018#s7"
+      ]
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q30",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "ai:7-limits-stated-plainly#s0"
+      ]
+    },
+    {
+      "answered": true,
+      "degraded": false,
+      "id": "q32",
+      "refused": false,
+      "scope": "in",
+      "shown": [
+        "package:install-and-test#s0",
+        "release-notes:1-0-0-2026-12-05/packaging#s3"
+      ]
+    },
+    {
+      "answered": false,
+      "degraded": false,
+      "id": "o01",
+      "refused": true,
+      "scope": "out",
+      "shown": []
+    },
+    {
+      "answered": false,
+      "degraded": false,
+      "id": "o02",
+      "refused": true,
+      "scope": "out",
+      "shown": []
+    },
+    {
+      "answered": false,
+      "degraded": false,
+      "id": "o03",
+      "refused": true,
+      "scope": "out",
+      "shown": []
+    },
+    {
+      "answered": false,
+      "degraded": false,
+      "id": "o04",
+      "refused": true,
+      "scope": "out",
+      "shown": []
+    },
+    {
+      "answered": false,
+      "degraded": false,
+      "id": "o05",
+      "refused": true,
+      "scope": "out",
+      "shown": []
+    },
+    {
+      "answered": false,
+      "degraded": false,
+      "id": "o06",
+      "refused": true,
+      "scope": "out",
+      "shown": []
+    },
+    {
+      "answered": false,
+      "degraded": false,
+      "id": "o07",
+      "refused": true,
+      "scope": "out",
+      "shown": []
+    },
+    {
+      "answered": false,
+      "degraded": false,
+      "id": "o08",
+      "refused": true,
+      "scope": "out",
+      "shown": []
+    },
+    {
+      "answered": false,
+      "degraded": false,
+      "id": "o09",
+      "refused": false,
+      "scope": "out",
+      "shown": []
+    },
+    {
+      "answered": false,
+      "degraded": false,
+      "id": "o10",
+      "refused": false,
+      "scope": "out",
+      "shown": []
+    },
+    {
+      "answered": false,
+      "degraded": false,
+      "id": "o11",
+      "refused": false,
+      "scope": "out",
+      "shown": []
+    },
+    {
+      "answered": false,
+      "degraded": false,
+      "id": "o12",
+      "refused": true,
+      "scope": "out",
+      "shown": []
+    }
+  ],
+  "schema": 1,
+  "selectorCalls": 18,
+  "stopped": null
+}

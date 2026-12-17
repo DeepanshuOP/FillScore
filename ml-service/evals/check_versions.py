@@ -30,6 +30,8 @@ EVIDENCE = {
     "CLAIM_RULES_VERSION": ("invariants.json", ("madeUnder", "claimRulesVersions")),
     "ASK_PROMPT_VERSION": ("ask_typed_claims.json", ("madeUnder", "askPromptVersions")),
     "ASK_CLAIM_RULES_VERSION": ("ask_typed_claims.json", ("madeUnder", "askClaimRulesVersions")),
+    "RAG_PROMPT_VERSION": ("rag_answers.json", ("madeUnder", "ragPromptVersions")),
+    "RAG_RULES_VERSION": ("rag_answers.json", ("madeUnder", "ragRulesVersions")),
 }
 # Version constants that are not checked here, each with the reason. A new *_VERSION in config/versions.py must be added to EVIDENCE or here
 # (tests/test_check_versions.py fails otherwise).

@@ -6,6 +6,8 @@
     "SINGLE_PROMPT_VERSION": { "version": "1.2.0", "results": ["invariants.json"] },
     "CLAIM_RULES_VERSION": { "version": "1.4.0", "results": ["invariants.json"] },
     "ASK_PROMPT_VERSION": { "version": "2.0.0", "results": ["ask_typed_claims.json"] },
-    "ASK_CLAIM_RULES_VERSION": { "version": "1.1.0", "results": ["ask_typed_claims.json"] }
+    "ASK_CLAIM_RULES_VERSION": { "version": "1.1.0", "results": ["ask_typed_claims.json"] },
+    "RAG_PROMPT_VERSION": { "version": "1.0.0", "results": ["rag_answers.json"] },
+    "RAG_RULES_VERSION": { "version": "1.0.0", "results": ["rag_answers.json"] }
   }
 }
