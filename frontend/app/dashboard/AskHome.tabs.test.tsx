@@ -30,6 +30,14 @@ describe('Home Ask card tabs', () => {
     expect((host!.querySelector('#ask-panel-own') as HTMLElement).hidden).toBe(true)
   })
 
+  it('has a third tab, "Find orders", that renders the plan box only when opened', () => {
+    mount(<AskHome mode="live" mlBaseUrl="http://ml.test" accessToken="tok" scope="" />)
+    expect(host!.querySelector('[data-testid="find-orders-home"]')).toBeNull()
+    act(() => { (host!.querySelector('[data-testid="ask-tab-find"]') as HTMLButtonElement).click() })
+    expect(host!.querySelector('[data-testid="find-orders-home"]')).not.toBeNull()
+    expect((host!.querySelector('#ask-panel-own') as HTMLElement).hidden).toBe(true)
+  })
+
   it('offers the method tab to a demo account too, which reads the public documents only', () => {
     mount(<AskHome mode="demo" demoId="demo-moderate" signedIn={false} scope="" />)
     act(() => { (host!.querySelector('[data-testid="ask-tab-method"]') as HTMLButtonElement).click() })

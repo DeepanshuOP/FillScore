@@ -12,6 +12,7 @@ import { Card } from '../ui/blocks'
 import { viewHref } from '../components/shell/nav'
 import { USAGE_HREF } from '../settings/usageView'
 import { AskMethod } from '../components/ask/AskMethod'
+import { FindOrders } from '../components/ask/FindOrders'
 
 const ML_URL = process.env.NEXT_PUBLIC_ML_URL ?? 'http://localhost:8000'
 
@@ -94,17 +95,21 @@ function Chips({ items, onPick, picked, disabled, label }: { items: readonly str
 /** The Ask section is a card of the Home page (design v5 step 5): a 16 px title, one sentence, the content. Sections of the page are spaced by the page's own gap.
  *  Two tabs (F01): the account's own executions (the default, unchanged), and "Ask the method" (the documents, and for a signed-in account its notes). */
 function Frame({ children, accessToken, demoId }: { children: ReactNode; accessToken?: string | null; demoId: string }) {
-  const [tab, setTab] = useState<'own' | 'method'>('own')
+  const [tab, setTab] = useState<'own' | 'method' | 'find'>('own')
   const tabClass = (on: boolean) => `min-h-11 rounded-[4px] px-3 text-[14px] ${on ? 'bg-ui-ink text-ui-raised' : 'border border-ui-edge text-ui-ink hover:bg-ui-overlay'}`
   return (
     <Card title="Ask about your past orders" sentence={ASK_INTRO} id="ask" testid="ask-home">
       <div role="tablist" aria-label="What to ask about" className="flex gap-2">
         <button type="button" role="tab" id="ask-tab-own" aria-selected={tab === 'own'} aria-controls="ask-panel-own" className={tabClass(tab === 'own')} onClick={() => setTab('own')} data-testid="ask-tab-own">Your executions</button>
         <button type="button" role="tab" id="ask-tab-method" aria-selected={tab === 'method'} aria-controls="ask-panel-method" className={tabClass(tab === 'method')} onClick={() => setTab('method')} data-testid="ask-tab-method">Ask the method</button>
+        <button type="button" role="tab" id="ask-tab-find" aria-selected={tab === 'find'} aria-controls="ask-panel-find" className={tabClass(tab === 'find')} onClick={() => setTab('find')} data-testid="ask-tab-find">Find orders</button>
       </div>
       <div role="tabpanel" id="ask-panel-own" aria-labelledby="ask-tab-own" hidden={tab !== 'own'} className="flex flex-col gap-4">{children}</div>
       <div role="tabpanel" id="ask-panel-method" aria-labelledby="ask-tab-method" hidden={tab !== 'method'}>
         {tab === 'method' ? <AskMethod mlBaseUrl={ML_URL} accessToken={accessToken} demoId={demoId} testId="ask-method-home" /> : null}
+      </div>
+      <div role="tabpanel" id="ask-panel-find" aria-labelledby="ask-tab-find" hidden={tab !== 'find'}>
+        {tab === 'find' ? <FindOrders mlBaseUrl={ML_URL} accessToken={accessToken} demoId={demoId} testId="find-orders-home" /> : null}
       </div>
     </Card>
   )
