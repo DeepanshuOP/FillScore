@@ -1,7 +1,8 @@
 # FillScore: Software Requirements Specification
 
 Format: IEEE 29148 style. Written on 2026-12-15 from the code in this repository (commit `5607b75` and the working tree after it), not from older
-documents. Every claim carries a file path (relative to the repository root, `path:line` where a line matters) or a command. A claim I did not
+documents. **Refreshed on 2026-12-17 (order of that date, Part B, item B7)** for the coverage statement (FR-19a, F10), key rotation (FR-03, section 11), the two new
+features (FR-30 Ask the method, FR-31 query plan, sections 6.5 and 6.6), the widened dependency audit gate, the test counts of section 10 and the traceability table. Every claim carries a file path (relative to the repository root, `path:line` where a line matters) or a command. A claim I did not
 check says "not verified". Counts of tests are measured by the commands in section 10 on the same day.
 
 Reader: a researcher, an engineer or another language model that must understand FillScore without reading the code.
@@ -331,6 +332,22 @@ Format per requirement: input, processing, output, errors, files, tests. Paths a
 
 - `fillscore-metrics` 1.0.0 (formulas generated from the service code, drift-tested; `packages/fillscore-metrics/`) and `fillscore-mcp` 0.1.0. Tests: `packages/fillscore-metrics/tests/test_examples.py`; `ml-service/tests/test_metrics_package.py`; `mcp-server/test/`.
 
+### FR-30 Ask the method and my receipts (F01)
+
+- Input: `POST /ml/rag/ask` with `question` (at most 2,000 characters; cleaned to at most 300) and either a demo `userId` (public documents only) or a login token (the account id is read from the verified token only; a non-demo `userId` in the body is 403, no identity is 401).
+- Processing (section 6.5): a rule-based refusal of advice and prediction questions comes first and costs no model call; BM25 retrieval over the committed public index (68 chunks, 293 sentences); one selector call that returns `{chunkId, sentenceId, role}`; code drops every id that was not offered and prints the chosen sentences word for word with a citation and the whole cited passage. A signed-in account also gets its own trade notes searched by keyword inside the service (never sent to a model) and sentences code builds about its costliest measured orders (the model sees "order 1", never the order id). One budget unit is taken when the model is first called; with no allowance or no provider the answer is the code-built best match, marked `degraded`.
+- Output: `answer`, `sentences[{text, citation}]`, `passages`, `notes` (labelled "your note"), `provenance` (`synthetic-demo` or `real-user`), `refused`, `degraded`, `n_calls`, the prompt and rules versions.
+- UI: a card on `/methodology`, a tab on Home's Ask card (`frontend/app/components/ask/AskMethod.tsx`); results on `/evals`.
+- Files: `ml-service/rag/`, `ml-service/main.py` (`rag_ask_endpoint`). Tests: `ml-service/tests/test_rag_*.py`; `frontend/app/lib/rag/ragView.test.ts`, `frontend/app/components/ask/AskMethod.test.tsx`, `frontend/app/evals/RagEvals.test.tsx`.
+
+### FR-31 Question to a typed query plan (F03)
+
+- Input: `POST /ml/query/plan` with a `question`, or an edited `plan` (exactly one of the two; both or neither is 422); a demo `userId` or a login token as in FR-30.
+- Processing (section 6.6): one model call turns the question into a plan or a refusal as JSON (the model sees only the cleaned question); a validator refuses unknown fields, unknown values, out-of-range values and a time window that ends after now; a pure executor runs a valid plan over at most 5,000 of the account's orders joined to their measurements; a renderer writes the plan in words and as chips. An invalid plan is never executed. An edited plan runs with no model call and no budget unit.
+- Output: `plan`, `inWords`, `chips`, `result` (`matched`, `shown`, medians, totals, `unmeasuredSkipped`, `insufficientData`), `reason`, `provenance`.
+- UI: the "Find orders" tab of Home's Ask card with removable chips and sort and limit controls (`frontend/app/components/ask/FindOrders.tsx`).
+- Files: `ml-service/query_plan/`. Tests: `ml-service/tests/test_query_plan_*.py` (executor figures hand-computed on a 14-order fixture); `frontend/app/lib/queryPlan/planView.test.ts`, `frontend/app/components/ask/FindOrders.test.tsx`.
+
 ---
 
 ## 5. Measurement and scoring method
@@ -424,6 +441,14 @@ A model may label, argue and explain. It may not write a digit that code did not
 
 Flow (`ask.py`, `ask_service.py`): the question is cleaned (identifiers and secrets redacted, at most 300 characters) -> a planner call picks at most three tools from an allow-list (`score`, `costs`, `costliest`, `cost_vs_expected`) -> code runs the tools over the latest `scores_v2` and up to 5,000 `order_measurements` -> an answerer call returns up to three **typed claims**. The nine claim types are `SCORE_GRADE`, `SCORE_RANGE`, `COST_TOTAL`, `COST_MEDIAN`, `COST_EXECUTION_MEDIAN`, `FEES_TOTAL`, `COSTLIEST_ORDER`, `EXPECTED_COMPARE`, `EXPECTED_INTERVAL` (`ask_claims.py`). Each type is a code-owned past-tense template with slots of a declared unit and an exact-id pattern; the model picks the type and slot ids and never writes the value. Order ids are shown to the model as "order 1..5" and mapped back by code. Any validation failure produces a code-built answer marked `degraded`. Limits: 600 characters, 3 sentences, a fixed refusal text for anything outside the tools. Demo accounts are refused.
 
+### 6.5 Ask the method (F01)
+
+Corpus: ten public sources (`ml-service/rag/corpus.py`: the methodology JSON, the measurement methodology, the scoring-version files, the expected-cost version, the changelog and product notes, `CHANGELOG.md`, `docs/AI_ARCHITECTURE.md`, `docs/EVALUATION.md`, and the two docs pages). A sentence with advice, counterfactual or prediction wording is left out at build time and counted. The index `ml-service/rag/public_index.json` is rebuilt byte for byte by `python -m rag.build_index --check`. Retrieval is BM25 only: the embedding model `minishlab/potion-base-8M` through `model2vec` 0.13.0 was measured and not shipped (the service after `import main` 160.7 MB, with the index 161.6 MB, with the model 245.6 MB, against Render's free 512 MB; on the same 38 questions vectors did not beat BM25 alone: `ml-service/evals/results/rag_memory.json`). Tenant scope: the note query names the account id of the verified token, and the note index drops any row of another account again (`rag/notes.py`; `tests/test_rag_notes.py`, `test_rag_answer.py`). The prompt and rules versions are `RAG_PROMPT_VERSION` and `RAG_RULES_VERSION` (1.0.0), gated by `evals.check_versions`.
+
+### 6.6 Query plan (F03)
+
+The plan schema is closed (`ml-service/query_plan/schema.py`, `extra="forbid"`): symbol, side, order type, status, size bucket, a UTC hour range (no wrap past midnight), a cost threshold against the median or a fixed number of bps, a time window, a sort and a limit of at most 200. The model's reply is a plan or a refusal (`field_not_available`, `forward_looking`, `advice`, `not_about_orders`, `not_expressible`). The executor's median is over the measured orders that match the other filters; an order with no measurement is skipped and counted, never read as 0; a missing population reads "insufficient data". Versions `QUERY_PLAN_PROMPT_VERSION` and `QUERY_PLAN_RULES_VERSION` (1.0.0).
+
 ### 6.4 Evaluations and results (committed, offline-reproducible)
 
 | Eval | What it measures | Result (source file) |
@@ -432,6 +457,9 @@ Flow (`ask.py`, `ask_service.py`): the question is cleaned (identifiers and secr
 | Placeholder compliance | who wrote the text that reached the user | 39 runs counted; Council synthesis: written 2 of 20 (10.0%), regenerated 15 (75.0%), code fallback 3 (15.0%) (`placeholder_compliance.json`) |
 | Ablation, golden set v3 | Council against one call, from recordings only | invariants 45 of 54 (83.3%) in both arms; Council 14.7 calls and 98.3 s per run, single 2.7 calls and 11.9 s; claim rules 1.2.0 flagged 6 of 9 Council runs and 2 of 9 single runs (`ml-service/evals/ablation_results_v3.md`) |
 | Ask, typed claims against free text | 12 questions on `demo-moderate` | typed claims: 12 written, 0 degraded; free text: 5 written, 7 degraded; 48 of 60 live calls used (`ask_typed_claims.json`, dated 2026-11-23, answers made under claim rules 1.0.0, current 1.1.0) |
+| Ask the method, retrieval | recall and mean reciprocal rank of BM25 on 38 hand-written questions with gold chunk ids, offline | recall@5 0.947, MRR 0.809, recall@1 0.711 (`rag_retrieval.json`; a tokenizer fix after the first run moved recall@5 from 0.921 and MRR from 0.763) |
+| Ask the method, recorded live run | answer rate, refusals, faithfulness, a model relevance judge, 25 live calls | 15 of 16 in-scope answered; 12 of 12 out-of-scope not answered (9 refused by rule before any call); 32 of 32 shown sentences verbatim in the index; judge 14 of 15 "answers" (`rag_answers.json`, dated 2026-12-17) |
+| Query plan, recorded live run | validity and exact match of the planner's plans against 32 gold plans or refusals; 14 live calls | 11 of 32 questions run: valid 2 of 11, exact 2 of 11. The other 9 replies were refused by the validator (the model filled every field of the strict flat reply and set `refuse` beside a full plan); none was executed (`query_plan.json`) |
 
 Gates: `python -m evals.check_versions` fails unless the committed results name each current prompt and rule version; `python -m evals.export_results --check` and `evals/ablation.py --check` regenerate the files byte for byte. The ablation is n = 3 synthetic users (`docs/EVALUATION.md`).
 
@@ -536,18 +564,19 @@ Request id and one JSON line per request, Sentry in three tiers, optional OpenTe
 
 ## 10. Verification
 
-### 10.1 Test suites (measured 2026-12-17; fillscore-metrics 2026-12-15, not re-run in Part A)
+### 10.1 Test suites (measured 2026-12-17, after Part B; fillscore-metrics 2026-12-15, not re-run in Part A or B)
 
 | Suite | Command | Result |
 |---|---|---|
-| backend | `cd backend && npx vitest run` | `Test Files 198 passed (198)`, `Tests 1884 passed (1884)` |
-| frontend | `cd frontend && npx vitest run` | `Test Files 125 passed (125)`, `Tests 1243 passed (1243)` |
-| ml-service | `cd ml-service && ... .venv/bin/pytest -p no:cacheprovider` (`.claude/rules/ml-service.md`) | `2006 passed, 10 deselected, 2 warnings` |
+| backend | `cd backend && npm test -- --no-file-parallelism` (+ `npx tsc --noEmit`, exit 0) | `Test Files 199 passed (199)`, `Tests 1886 passed (1886)` |
+| frontend | `cd frontend && npx vitest run` (+ `tsc --noEmit --incremental false` exit 0, lint `27 problems (0 errors, 27 warnings)`, `npm run build` exit 0) | `Test Files 131 passed (131)`, `Tests 1284 passed (1284)` |
+| ml-service | `cd ml-service && ... .venv/bin/pytest -p no:cacheprovider` (`.claude/rules/ml-service.md`) | `2260 passed, 10 deselected, 2 warnings`; one test (`test_result_files_written_by_their_own_commands_are_not_stray`) was added after that run and its file passed (`11 passed`) |
 | mcp-server | `cd mcp-server && node --test` | `tests 26, pass 26, fail 0` |
 | fillscore-metrics | `cd packages/fillscore-metrics && python3 -m pytest -q -p no:cacheprovider` | `7 passed` |
 | end to end | `cd frontend && npx playwright test` | the full run's summary line is in `docs/PROGRESS.md` (top entry, A6) |
 | guard hook | `bash .claude/hooks/test_guard.sh` | `guard table: 214 passed, 0 failed` |
 
+Gates run in the same pass (`docs/PROGRESS.md`, B8): dependency audit gates `ok (0 failing, 1 noted)` for the backend (the allowlisted `glob` entry), `ok (0 failing, 0 noted)` for the frontend, mcp-server and the pip lock; `python -m evals.check_versions`, `export_results --check`, `evals/ablation.py --check`, `python -m evals.rag_retrieval --check`, `python -m evals.rag_answers --check`, `python -m evals.query_plan_eval --check` and `python -m rag.build_index --check` exit 0; gitleaks over history `no leaks found`. First Load JS (gzip kB, `frontend/scripts/first-load-js.mjs`): Home `/app/(shell)` 320.6 (314.2 on 2026-12-05, +6.4 for the two new tabs), `/methodology` 242.7, `/evals` 233.1.
 Final counts after this order's changes are in `docs/PROGRESS.md` (top entry).
 
 ### 10.2 CI jobs (`.github/workflows/ci.yml`)
@@ -574,6 +603,10 @@ Section 6.4. A change to a prompt, a single prompt, a claim rule version or the 
 10. **Frontend CSP has no `script-src`** (Next.js inlines scripts); LCP targets were missed at the last measurement (section 9).
 11. **WebKit was never run**; Atlas index builds and the aggregate rebuild are the owner's steps (`docs/PROGRESS.md`, Waiting for Deepanshu).
 12. The saved-views end-to-end flake (F3) did not reproduce and its cause is unknown (`docs/PROGRESS.md`, F3 BLOCKED).
+13. **The query planner's recorded validity is low.** 2 of 11 recorded replies were valid plans; the strict flat reply format makes the model fill every field. A reply with `"limit": null` is refused although the schema says null means absent. The validator never ran a wrong plan; the fix (drop null fields, ignore fields beside a refusal, a prompt-described JSON) changes the rules version and needs a new recording (`docs/PROGRESS.md`, B5). Only 11 of the 32 questions were run live (the order allows 40 live calls for the whole part).
+14. **Ask the method answers from documents word for word,** so a stale document gives a stale answer (one was found and fixed on 2026-12-17: the package page said `fillscore-metrics` was not published). Retrieval is BM25 only (vectors measured and not shipped, section 6.5); a question that shares no word with its answer misses. The live run covered 16 of 38 in-scope questions and its relevance judge is a model of the same provider family.
+15. **The dependency audit gate now fails on every severity and covers development dependencies and every manifest** (`scripts/audit_gate.py`); one entry is allowlisted until 2027-03-15: `glob` 7.2.3 through `ts-node-dev` (`SECURITY.md`, `security/audit-allowlist.json`).
+16. The design lab's v3 pages stay in the source tree and answer 404 in production; an end-to-end check lists every one of them (`frontend/e2e/design-lab-guard.spec.ts`).
 
 ---
 
@@ -600,6 +633,7 @@ Section 6.4. A change to a prompt, a single prompt, a claim rule version or the 
 | FR-17 | `backend/src/routes/views.ts` | `routes/__tests__/views.test.ts` |
 | FR-18 | `backend/src/routes/apiKeys.ts`, `services/apiKeys.ts` | `routes/__tests__/apiKeys.test.ts` |
 | FR-19 | `mcp-server/lib.mjs`, `server.mjs` | `mcp-server/test/` |
+| FR-19a | `backend/src/services/coverage.ts`, `routes/audit.ts` (coverage) | `services/__tests__/coverage.test.ts`, `routes/__tests__/coverageRoute.test.ts`, `frontend/e2e/coverage.spec.ts` |
 | FR-20 | `backend/src/webhooks/`, `routes/webhooks.ts` | `webhooks/__tests__/`, `routes/__tests__/webhooksRoute.test.ts` |
 | FR-21 | `ml-service/csv_import/`, `backend/src/routes/checkSample.ts` | `ml-service/tests/csv_import/` |
 | FR-22 | `backend/src/routes/account.ts` | `routes/__tests__/accountRights.test.ts` |
@@ -610,5 +644,7 @@ Section 6.4. A change to a prompt, a single prompt, a claim rule version or the 
 | FR-27 | `backend/src/routes/analytics.ts` | `routes/__tests__/analytics.test.ts` |
 | FR-28 | `ml-service/demo_v2/` | `routes/__tests__/demoReadOnly.test.ts`, `rebuiltDemo.test.ts` |
 | FR-29 | `packages/fillscore-metrics/`, `mcp-server/` | `packages/fillscore-metrics/tests/`, `mcp-server/test/` |
+| FR-30 | `ml-service/rag/`, `frontend/app/components/ask/AskMethod.tsx` | `ml-service/tests/test_rag_*.py`, `frontend/app/components/ask/AskMethod.test.tsx` |
+| FR-31 | `ml-service/query_plan/`, `frontend/app/components/ask/FindOrders.tsx` | `ml-service/tests/test_query_plan_*.py`, `frontend/app/components/ask/FindOrders.test.tsx` |
 
 Route-level access control for every route: `backend/src/routes/__tests__/routeAuthMatrix.test.ts` (added by the audit of this order).

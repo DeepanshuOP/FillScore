@@ -124,3 +124,11 @@ def test_check_passes_on_the_committed_files_and_fails_on_a_changed_one(tmp_path
     assert "ask_typed_claims.json is missing" in ex.check_results(str(tmp_path))
     (tmp_path / "stray.json").write_text("{}")
     assert "stray.json is not produced by the exporter" in ex.check_results(str(tmp_path))
+
+
+def test_result_files_written_by_their_own_commands_are_not_stray(tmp_path):
+    # order 2026-12-17: the Ask-the-method and query-plan results have their own commands and --check; the exporter must not call them stray
+    ex.write_results(str(tmp_path))
+    for name in ("rag_retrieval.json", "rag_answers.json", "query_plan.json", "rag_memory.json"):
+        (tmp_path / name).write_text("{}")
+    assert ex.check_results(str(tmp_path)) == []

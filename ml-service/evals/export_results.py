@@ -202,6 +202,15 @@ def write_results(directory: str = RESULTS_DIR) -> None:
             f.write(_dump(d))
 
 
+# Result files written by their own commands, each with its own --check (or, for the memory file, none: its numbers move run to run).
+OWN_COMMAND_RESULTS = {
+    "rag_retrieval.json": "python -m evals.rag_retrieval --check",
+    "rag_answers.json": "python -m evals.rag_answers --check",
+    "query_plan.json": "python -m evals.query_plan_eval --check",
+    "rag_memory.json": "python scripts/measure_rag_rss.py (measured; not recomputed by a check)",
+}
+
+
 def check_results(directory: str = RESULTS_DIR) -> list[str]:
     problems = []
     built = build_results()
@@ -213,7 +222,7 @@ def check_results(directory: str = RESULTS_DIR) -> list[str]:
             problems.append(f"{name} differs from what the committed inputs produce")
     for p in sorted(glob.glob(os.path.join(directory, "*.json"))):
         n = os.path.basename(p)
-        if n not in built and n != "VERSIONS.json":
+        if n not in built and n != "VERSIONS.json" and n not in OWN_COMMAND_RESULTS:
             problems.append(f"{n} is not produced by the exporter")
     return problems
 
