@@ -53,6 +53,9 @@ def test_the_answer_is_the_selected_source_sentences_word_for_word_with_citation
     assert llm.calls == 1 and r["n_calls"] == 1 and r["answered"] and not r["refused"] and not r["degraded"]
     assert [s["text"] for s in r["sentences"]] == [src(HALF, 0), src(HALF, 1)]
     assert r["answer"] == src(HALF, 0) + " " + src(HALF, 1)                                  # the answer is the sentences and nothing else
+    # each cited chunk comes with its whole passage, so a citation can open its source (the sentence ids index into this list)
+    assert r["passages"] == {HALF: {"title": "fill.effective_half_spread_bps", "path": "frontend/app/methodology/methodology.json",
+                                    "sentences": list(IX.chunk(HALF).sentences)}}
     c = r["sentences"][0]["citation"]
     assert c == {"chunkId": HALF, "sentenceId": "s0", "role": "FORMULA", "kind": "document", "title": "fill.effective_half_spread_bps",
                  "path": "frontend/app/methodology/methodology.json", "label": "method"}

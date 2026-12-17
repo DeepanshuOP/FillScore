@@ -102,6 +102,21 @@ def _compose(sentences: list[dict]) -> str:
     return " ".join(s["text"] for s in sentences)
 
 
+def _passages(sentences: list[dict], index: PublicIndex, account_real: list[str]) -> dict[str, dict]:
+    """The whole source passage of every cited chunk, so a citation can open it: sentence ids index into `sentences`."""
+    out: dict[str, dict] = {}
+    for s in sentences:
+        cid = s["citation"]["chunkId"]
+        if cid in out:
+            continue
+        if cid == ACCOUNT_CHUNK:
+            out[cid] = {"title": "Your costliest orders", "path": "your measured orders", "sentences": list(account_real)}
+        else:
+            c = index.chunk(cid)
+            out[cid] = {"title": c.title, "path": c.path, "sentences": list(c.sentences)}
+    return out
+
+
 def validate_selections(parsed: list[Selection], offered: dict[tuple[str, str], str]) -> tuple[list[Selection], int]:
     """Keep selections whose (chunk id, sentence id) was offered and whose role is in ROLES; no repeat; at most MAX_SELECTIONS. Returns (kept, dropped)."""
     kept: list[Selection] = []
@@ -135,7 +150,7 @@ async def rag_answer(question: str, *, account_id: str, is_demo: bool, llm, inde
     index = index or load_public_index()
     q = clean_question(question)
     base = {"mode": "rag", "answered": False, "refused": False, "degraded": False, "fallback": None, "answer": "", "sentences": [], "dropped": 0,
-            "notes": [], "retrieved": [], "n_calls": 0, "scope": "public" if is_demo else "public+account",
+            "notes": [], "retrieved": [], "passages": {}, "n_calls": 0, "scope": "public" if is_demo else "public+account",
             "provenance": "synthetic-demo" if is_demo else "real-user",
             "ragPromptVersion": RAG_PROMPT_VERSION, "ragRulesVersion": RAG_RULES_VERSION}
     if not q:
@@ -148,6 +163,7 @@ async def rag_answer(question: str, *, account_id: str, is_demo: bool, llm, inde
     real_account: list[str] = []
     masked_account: list[str] = []
     account_ids: list[str] = []            # sentence ids stay those of the full list, so a citation names the order's rank
+    real_all: list[str] = []
     if not is_demo:
         if load_notes is not None:
             rows = load_notes(account_id)
@@ -196,6 +212,7 @@ async def rag_answer(question: str, *, account_id: str, is_demo: bool, llm, inde
         why = err or "no_valid_selection"
         best = hits[0][0] if hits else None
         sents = _best_match(q, best, index) if best else []
-        return {**base, "degraded": True, "fallback": why, "answered": bool(sents), "sentences": sents, "answer": _compose(sents) or NO_ANSWER_TEXT}
+        return {**base, "degraded": True, "fallback": why, "answered": bool(sents), "sentences": sents, "answer": _compose(sents) or NO_ANSWER_TEXT,
+                "passages": _passages(sents, index, real_all)}
     sents = [{"text": offered[(s.chunkId, s.sentenceId)], "citation": _citation(s.chunkId, s.sentenceId, s.role, index)} for s in kept]
-    return {**base, "answered": True, "sentences": sents, "answer": _compose(sents)}
+    return {**base, "answered": True, "sentences": sents, "answer": _compose(sents), "passages": _passages(sents, index, real_all)}
