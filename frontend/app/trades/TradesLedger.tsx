@@ -1,7 +1,7 @@
 'use client'
 
 import { pageWindow } from '../utils/pagination';
-import React, { useState, useEffect, Suspense } from 'react'
+import React, { useState, useEffect } from 'react'
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Download, StickyNote } from 'lucide-react'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '../../lib/utils'
@@ -673,10 +673,8 @@ function TradesContent() {
   )
 }
 
+/** No <Suspense> here: the page renders per request, and a boundary around it would be sent as a hidden second copy of the page
+ *  (e2e/single-copy.spec.ts). */
 export default function Trades() {
-  return (
-    <Suspense fallback={<div className="min-h-dvh bg-ui-surface" />}>
-      <TradesContent />
-    </Suspense>
-  )
+  return <TradesContent />
 }

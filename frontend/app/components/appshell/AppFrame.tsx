@@ -28,6 +28,9 @@ const PhoneMoreSheet = dynamic(() => import('./PhoneMoreSheet'), { ssr: false })
 const MQ_NARROW = '(max-width: 1279px)'
 const subscribeNarrow = (cb: () => void) => { const m = window.matchMedia(MQ_NARROW); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) }
 const isNarrow = () => window.matchMedia(MQ_NARROW).matches
+// false on the server and while React is hydrating, true from the first render after it
+const subscribeNever = () => () => {}
+const useInteractive = () => useSyncExternalStore(subscribeNever, () => true, () => false)
 
 const GROUPS: SectionGroup[] = ['main', 'review', 'tools']
 const itemClass = 'flex min-h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] font-medium text-ui-graphite no-underline transition-colors hover:bg-ui-overlay hover:text-ui-ink pointer-coarse:min-h-11 aria-[current=page]:bg-ui-raised aria-[current=page]:text-ui-ink aria-[current=page]:shadow-[inset_0_0_0_1px_var(--ui-rule)]'
@@ -260,7 +263,8 @@ function Palette({ open, onOpenChange }: { open: boolean; onOpenChange: (o: bool
  * The app frame (design v5): a neutral grey ground (`data-app`, tokens.css) with a sidebar of nouns and icons (a 64 px rail from 1024
  * to 1279 px, the phone's top bar and bottom bar below 1024), the provenance banner and page header, and the lazy palette.
  * It lives in the layout, so it stays while the page changes. Pages report their provenance, period, title and sentence through
- * `AppPage`; they own their data.
+ * `AppPage`; they own their data. The frame reads the address without a <Suspense>: every page under it renders per request, and a
+ * boundary here is sent as a hidden second copy of the sidebar or header (e2e/single-copy.spec.ts).
  */
 export function AppFrame({ children }: { children: ReactNode }) {
   const narrow = useSyncExternalStore(subscribeNarrow, isNarrow, () => false)
@@ -268,24 +272,27 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const rail = choice && choice.narrow === narrow ? choice.rail : narrow
   const palette = usePalette()
   const pathname = usePathname()
+  const interactive = useInteractive()
   return (
     <ShellHeaderProvider>
+      {/* The server's HTML is on screen a moment before React can handle a click. Buttons and inputs wait for that moment, so a
+          click is never dropped; links need no scripts and are not affected (e2e/before-ready.spec.ts). */}
+      <fieldset className="fa-ready" disabled={!interactive}>
       <div className="fa-app" data-app data-rail={rail}>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-ui-raised focus:px-3 focus:py-2">Skip to content</a>
-        <Suspense fallback={<aside className="fa-side" aria-hidden="true" />}>
-          <Sidebar rail={rail} onToggleRail={() => setChoice({ narrow, rail: !rail })} onOpenPalette={palette.openIt} />
-        </Suspense>
+        <Sidebar rail={rail} onToggleRail={() => setChoice({ narrow, rail: !rail })} onOpenPalette={palette.openIt} />
         <div className="flex min-h-dvh min-w-0 flex-col">
-          <Suspense fallback={<div className="fa-top" aria-hidden="true" />}><PhoneTopBar onOpenPalette={palette.openIt} /></Suspense>
-          <Suspense fallback={<header className="fa-head" aria-hidden="true"><div className="h-9" /></header>}><PageHeader /></Suspense>
+          <PhoneTopBar onOpenPalette={palette.openIt} />
+          <PageHeader />
           <main id="main" key={pathname} className="fa-page w-full max-w-[1440px] flex-1 px-[var(--ui-gutter)] pt-2 pb-16">{children}</main>
           <footer className="border-t border-ui-rule px-[var(--ui-gutter)] py-4 text-[13px] text-ui-graphite">
             FillScore audits past execution. It is not financial advice.
           </footer>
         </div>
-        <Suspense fallback={null}><PhoneBar /></Suspense>
+        <PhoneBar />
         {palette.loaded ? <Suspense fallback={null}><Palette open={palette.open} onOpenChange={palette.setOpen} /></Suspense> : null}
       </div>
+      </fieldset>
     </ShellHeaderProvider>
   )
 }

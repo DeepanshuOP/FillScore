@@ -5,6 +5,9 @@
 
 .fa-app { --fa-side-w: 248px; display: grid; grid-template-columns: var(--fa-side-w) minmax(0, 1fr); min-height: 100dvh; background: var(--ui-surface); color: var(--ui-ink); }
 .fa-app[data-rail="true"] { --fa-side-w: 64px; }
+/* Controls are disabled until the page is interactive (AppFrame). The wrapper takes no box, and it does not dim them for that moment. */
+.fa-ready { display: contents; }
+.fa-ready:disabled :disabled { opacity: 1; cursor: default; }
 @media (max-width: 1023px) { .fa-app { grid-template-columns: minmax(0, 1fr); padding-bottom: calc(56px + env(safe-area-inset-bottom)); } }
 
 .fa-side { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 16px; padding: 16px 12px 12px;

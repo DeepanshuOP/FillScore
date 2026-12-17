@@ -46,13 +46,14 @@ import { EvidencePanel } from '../components/EvidencePanel';
 import type { DemoInitial } from './demoInitial';
 
 // Design v2: only the overview ships with the page; each other section (and its table, chart or drawer code) loads when opened.
-const section = () => <div className="panel h-64 opacity-60" aria-hidden="true" />;
-const OrdersView = dynamic(() => import('./OrdersView'), { loading: section });
+// These four are rendered on the server and take no `loading`: `loading` puts a <Suspense> around the section, and React sends a large
+// boundary as a hidden second copy of it (orders of 2026-12-18, item 0.1; e2e/single-copy.spec.ts).
+const OrdersView = dynamic(() => import('./OrdersView'));
 // design v3.1: a bar of the overview's month tape opens its receipt in place (the same receipt as the Orders ledger)
 const OrderReplay = dynamic(() => import('./OrderReplay').then((m) => m.OrderReplay));
-const RulesView = dynamic(() => import('./RulesView'), { loading: section });
-const RankingsView = dynamic(() => import('./RankingsView'), { loading: section });
-const AgentCouncil = dynamic(() => import('../components/AgentCouncil'), { loading: section });
+const RulesView = dynamic(() => import('./RulesView'));
+const RankingsView = dynamic(() => import('./RankingsView'));
+const AgentCouncil = dynamic(() => import('../components/AgentCouncil'));
 // ScoreRecord and EvidencePanel are small and are the whole of the Reports page, so they ship with the page: a placeholder of another
 // height shifted the cards below it when they loaded (layout shift found in the design v5 audit, step 8).
 
@@ -380,10 +381,13 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
             )}
             {view === 'costs' && dashboardMode !== null && <CoveragePanel request={explainRequest} query={query} />}
             {(view === 'costs' || view === 'home') && tapeReceipt && dashboardMode !== null && (
-              <OrderReplay open={tapeOpen} onOpenChange={setTapeOpen} orderId={tapeReceipt.row.orderId} symbol={tapeReceipt.row.symbol}
-                query={query} request={explainRequest} row={tapeReceipt.row} origin={tapeReceipt.origin} demo={dashboardMode === 'demo'}
-                evidenceHref={dashboardMode === 'real' ? viewHref('reports', shellUser, !!accessToken) : undefined}
-                onCloseAutoFocus={(e) => { const el = tapeReceipt.focus; if (el?.isConnected) { e.preventDefault(); el.focus() } }} />
+              // its own boundary: it first loads on a click, and it is never in the server's HTML
+              <Suspense fallback={null}>
+                <OrderReplay open={tapeOpen} onOpenChange={setTapeOpen} orderId={tapeReceipt.row.orderId} symbol={tapeReceipt.row.symbol}
+                  query={query} request={explainRequest} row={tapeReceipt.row} origin={tapeReceipt.origin} demo={dashboardMode === 'demo'}
+                  evidenceHref={dashboardMode === 'real' ? viewHref('reports', shellUser, !!accessToken) : undefined}
+                  onCloseAutoFocus={(e) => { const el = tapeReceipt.focus; if (el?.isConnected) { e.preventDefault(); el.focus() } }} />
+              </Suspense>
             )}
 
             {view === 'orders' && dashboardMode !== null && (
@@ -449,12 +453,9 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
 
 /** One section of the audit; the route files under app/app/ pick the section. */
 export function DashboardSection({ view, initial }: { view: View; initial?: DemoInitial | null }) {
-  return (
-    <Suspense fallback={<div className="min-h-dvh bg-ui-surface" />}>
-      {/* keyed by the account on screen (server features 2, step 2): a client-side move between the own account and a sample account is a
-          new page, never the old state under a new address. Without the key a signed-in account that opened the sample kept its own
-          (empty) state under the sample banner, and its figures and the sample's could meet on one screen. */}
-      <DashboardContent key={initial?.userId ?? 'own'} view={view} initial={initial} />
-    </Suspense>
-  );
+  // No <Suspense> here: these pages render per request, and a boundary around the page would be sent as a hidden second copy of it
+  // (e2e/single-copy.spec.ts). Keyed by the account on screen (server features 2, step 2): a client-side move between the own account
+  // and a sample account is a new page, never the old state under a new address. Without the key a signed-in account that opened the
+  // sample kept its own (empty) state under the sample banner, and its figures and the sample's could meet on one screen.
+  return <DashboardContent key={initial?.userId ?? 'own'} view={view} initial={initial} />;
 }
