@@ -15,6 +15,7 @@ B = 0.75
 STOP = frozenset("the a an of to is are was were in on for and or how what which who when why do does did my me i it its this that with by at as be "
                  "can you your from about there their".split())
 _TOKEN = re.compile(r"[a-z0-9]+(?:[._][a-z0-9]+)*")
+_VERSION = re.compile(r"^v\d[\d.]*$")
 
 
 def _stem(w: str) -> str:
@@ -27,6 +28,8 @@ def tokenize(text: str) -> list[str]:
     out: list[str] = []
     for m in _TOKEN.finditer(text.lower()):
         tok = m.group(0)
+        if _VERSION.match(tok):
+            tok = tok[1:]                               # "v2.3.0" and "2.3.0" are one token
         if tok in STOP:
             continue
         out.append(_stem(tok))

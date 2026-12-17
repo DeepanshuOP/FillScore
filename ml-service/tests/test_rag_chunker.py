@@ -82,6 +82,11 @@ def test_text_fences_are_read_only_when_asked():
     assert [c.sentences for c in got] == [("Benchmarks come from prints.", "Prints are public.")]
 
 
+def test_a_list_item_that_wraps_onto_the_next_line_is_one_sentence():
+    doc = "# D\n## S\n- First item that wraps\n  onto a second line.\n- Second item.\n"
+    assert [c.sentences for c in chunk_markdown(doc, path="d.md", slug="d")] == [("First item that wraps onto a second line.", "Second item.")]
+
+
 def test_a_chunk_is_immutable_and_knows_its_sentence_ids():
     c = Chunk(id="a:b", source="a", path="p.md", title="B", sentences=("One.", "Two."))
     assert c.sentence_ids() == ["s0", "s1"]

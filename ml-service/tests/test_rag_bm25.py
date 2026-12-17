@@ -14,7 +14,10 @@ def test_tokenize_lowercases_drops_stop_words_and_stems_plurals_only():
 
 def test_tokenize_keeps_a_compound_and_adds_its_parts():
     assert tokenize("fill.eq_ratio") == ["fill.eq_ratio", "fill", "eq", "ratio"]
-    assert tokenize("v2.3.0") == ["v2.3.0", "v2"]                      # digit-only parts are not words
+    # a version with and without its "v" is one token (found on the first retrieval run: "version 2.3.0" did not match "v2.3.0");
+    # digit-only parts are not words
+    assert tokenize("v2.3.0") == ["2.3.0"] and tokenize("version 2.3.0") == ["version", "2.3.0"]
+    assert tokenize("scoring v2") == ["scoring", "2"] and tokenize("vol") == ["vol"]      # a word that starts with v is not a version
 
 
 # Fixture: d0 = "cat sat mat" (3 terms), d1 = "dog sat" (2), d2 = "cat dog bird fish" (4). N = 3, avgdl = (3+2+4)/3 = 3, k1 = 1.5, b = 0.75.

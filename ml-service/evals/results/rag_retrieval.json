@@ -1,0 +1,599 @@
+{
+  "bm25": {
+    "b": 0.75,
+    "k1": 1.5
+  },
+  "chunks": 68,
+  "command": "python -m evals.rag_retrieval",
+  "indexSha256": "a8b8ad413f10a92dd70034bbe8ae10d059281c3a0ef9a6b03e6438d0a7eca028",
+  "k": 5,
+  "missed": [
+    "q09",
+    "q10"
+  ],
+  "mrr": 0.809211,
+  "questions": 38,
+  "questionsSha256": "beb78da5a043e33a2f2e07dc5ba81b25541e63af4176de8bbbf9c60e31542841",
+  "recallAt1": 0.710526,
+  "recallAt3": 0.921053,
+  "recallAt5": 0.947368,
+  "retrieval": "bm25",
+  "rows": [
+    {
+      "gold": [
+        "methodology:metric/fill.effective_half_spread_bps"
+      ],
+      "id": "q01",
+      "question": "How is the effective half-spread of a fill computed?",
+      "rank": 2,
+      "top5": [
+        "methodology:metric/fill.eq_ratio",
+        "methodology:metric/fill.effective_half_spread_bps",
+        "methodology:metric/fill.realized_half_spread_bps",
+        "methodology:scoring/execution",
+        "methodology:scoring/timing"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:metric/fill.effective_half_spread_bps"
+      ],
+      "id": "q02",
+      "question": "What does a negative effective half-spread mean?",
+      "rank": 1,
+      "top5": [
+        "methodology:metric/fill.effective_half_spread_bps",
+        "methodology:metric/fill.eq_ratio",
+        "methodology:scoring/timing",
+        "methodology:scoring/execution",
+        "methodology:metric/fill.realized_half_spread_bps"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:metric/fill.eq_ratio"
+      ],
+      "id": "q03",
+      "question": "What is the E/Q ratio of a fill?",
+      "rank": 1,
+      "top5": [
+        "methodology:metric/fill.eq_ratio",
+        "expected-cost:ec1.0.0",
+        "methodology:metric/fill.effective_half_spread_bps",
+        "methodology:metric/fill.realized_half_spread_bps",
+        "methodology:metric/fill.vs_public_bps"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:metric/fill.price_impact_bps"
+      ],
+      "id": "q04",
+      "question": "How is price impact defined?",
+      "rank": 1,
+      "top5": [
+        "methodology:metric/fill.price_impact_bps",
+        "methodology:benchmarks",
+        "measurement:benchmarks~3",
+        "changelog:1.0.0",
+        "methodology:scoring/unfilled"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:benchmarks",
+        "measurement:benchmarks~3"
+      ],
+      "id": "q05",
+      "question": "Over which time horizons are realized spread and price impact measured?",
+      "rank": 1,
+      "top5": [
+        "methodology:benchmarks",
+        "measurement:benchmarks~3",
+        "methodology:metric/fill.realized_half_spread_bps",
+        "changelog:1.0.0",
+        "methodology:scoring/unfilled"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:metric/fill.realized_half_spread_bps"
+      ],
+      "id": "q06",
+      "question": "What is the realized half-spread?",
+      "rank": 1,
+      "top5": [
+        "methodology:metric/fill.realized_half_spread_bps",
+        "measurement:benchmarks~3",
+        "methodology:metric/fill.eq_ratio",
+        "methodology:metric/fill.effective_half_spread_bps",
+        "methodology:benchmarks"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:metric/fill.vs_public_bps"
+      ],
+      "id": "q07",
+      "question": "How does a fill compare with the public price at its second?",
+      "rank": 1,
+      "top5": [
+        "methodology:metric/fill.vs_public_bps",
+        "methodology:metric/fill.realized_half_spread_bps",
+        "product:2026-12-03",
+        "methodology:metric/fill.price_impact_bps",
+        "methodology:benchmarks"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:metric/order.implementation_shortfall_bps"
+      ],
+      "id": "q08",
+      "question": "What is implementation shortfall and who introduced it?",
+      "rank": 3,
+      "top5": [
+        "changelog:v2.3.0",
+        "changelog:1.0.0",
+        "methodology:metric/order.implementation_shortfall_bps",
+        "scoring-version:v2.3.0",
+        "methodology:scoring/execution"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:scoring/fees"
+      ],
+      "id": "q09",
+      "question": "How is the fee part of the score worked out?",
+      "rank": 9,
+      "top5": [
+        "methodology:scoring/execution",
+        "methodology:scoring/unfilled",
+        "scoring-version:v2.3.0",
+        "scoring-version:v2.0.0",
+        "scoring-version:v2.1.0"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:scoring/bands"
+      ],
+      "id": "q10",
+      "question": "What points do the letter grades A to D stand for?",
+      "rank": 6,
+      "top5": [
+        "package:fillscore-metrics",
+        "changelog:v2.0.0",
+        "mcp:3-the-demo-account-call-to-try",
+        "release-notes:1-0-0-2026-12-05/unchanged",
+        "release-notes:changelog"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:scoring/anchors"
+      ],
+      "id": "q11",
+      "question": "How are the anchors of a score chosen?",
+      "rank": 1,
+      "top5": [
+        "methodology:scoring/anchors",
+        "methodology:scoring/unfilled",
+        "changelog:v2.0.0",
+        "methodology:scoring/bands",
+        "methodology:scoring/execution"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:scoring/execution"
+      ],
+      "id": "q12",
+      "question": "What does the execution component of the score cover?",
+      "rank": 1,
+      "top5": [
+        "methodology:scoring/execution",
+        "changelog:v2.1.0",
+        "scoring-version:v2.3.0",
+        "changelog:v2.3.0",
+        "methodology:scoring/unfilled"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:scoring/unfilled"
+      ],
+      "id": "q13",
+      "question": "How does the score treat the unfilled part of an order?",
+      "rank": 1,
+      "top5": [
+        "methodology:scoring/unfilled",
+        "methodology:scoring/execution",
+        "methodology:metric/order.implementation_shortfall_bps",
+        "scoring-version:v2.3.0",
+        "mcp:3-the-demo-account-call-to-try"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:scoring/timing"
+      ],
+      "id": "q14",
+      "question": "Is the hour of the day part of the score?",
+      "rank": 1,
+      "top5": [
+        "methodology:scoring/timing",
+        "expected-cost:ec1.0.0",
+        "methodology:scoring/execution",
+        "changelog:ec1.0.0",
+        "methodology:scoring/unfilled"
+      ]
+    },
+    {
+      "gold": [
+        "scoring-version:v2.3.0"
+      ],
+      "id": "q15",
+      "question": "What weights does scoring v2.3.0 give its components?",
+      "rank": 1,
+      "top5": [
+        "scoring-version:v2.3.0",
+        "changelog:v2.3.0",
+        "scoring-version:v2.0.0",
+        "scoring-version:v2.1.0",
+        "scoring-version:v2.2.0"
+      ]
+    },
+    {
+      "gold": [
+        "changelog:v2.3.0"
+      ],
+      "id": "q16",
+      "question": "What did version 2.3.0 change?",
+      "rank": 1,
+      "top5": [
+        "changelog:v2.3.0",
+        "scoring-version:v2.3.0",
+        "package:it-cannot-drift-from-the-product",
+        "evaluation:evaluation",
+        "mcp:3-the-demo-account-call-to-try"
+      ]
+    },
+    {
+      "gold": [
+        "changelog:v2.1.0"
+      ],
+      "id": "q17",
+      "question": "What changed in scoring v2.1.0?",
+      "rank": 2,
+      "top5": [
+        "scoring-version:v2.1.0",
+        "changelog:v2.1.0",
+        "changelog:v2.2.0",
+        "scoring-version:v2.3.0",
+        "scoring-version:v2.2.0"
+      ]
+    },
+    {
+      "gold": [
+        "changelog:v2.0.0"
+      ],
+      "id": "q18",
+      "question": "When was scoring 2.0.0 published?",
+      "rank": 1,
+      "top5": [
+        "changelog:v2.0.0",
+        "scoring-version:v2.0.0",
+        "changelog:v2.1.0",
+        "changelog:v2.2.0",
+        "changelog:v2.3.0"
+      ]
+    },
+    {
+      "gold": [
+        "scoring-version:v2.3.0"
+      ],
+      "id": "q19",
+      "question": "How many fills does scoring v2.3.0 need?",
+      "rank": 1,
+      "top5": [
+        "scoring-version:v2.3.0",
+        "changelog:v2.3.0",
+        "scoring-version:v2.0.0",
+        "scoring-version:v2.1.0",
+        "scoring-version:v2.2.0"
+      ]
+    },
+    {
+      "gold": [
+        "expected-cost:ec1.0.0"
+      ],
+      "id": "q20",
+      "question": "Which formula does the expected-cost model use?",
+      "rank": 1,
+      "top5": [
+        "expected-cost:ec1.0.0",
+        "changelog:ec1.0.0",
+        "ai:7-limits-stated-plainly",
+        "ai:1-what-the-models-do",
+        "ai:4-typed-claims-for-ask-adr-0018"
+      ]
+    },
+    {
+      "gold": [
+        "changelog:ec1.0.0"
+      ],
+      "id": "q21",
+      "question": "When did expected cost ec1.0.0 come out?",
+      "rank": 1,
+      "top5": [
+        "changelog:ec1.0.0",
+        "expected-cost:ec1.0.0",
+        "ai:7-limits-stated-plainly",
+        "ai:4-typed-claims-for-ask-adr-0018",
+        "product:2026-12-03"
+      ]
+    },
+    {
+      "gold": [
+        "measurement:benchmarks",
+        "measurement:benchmarks~2"
+      ],
+      "id": "q22",
+      "question": "How is the mid price built from public prints?",
+      "rank": 1,
+      "top5": [
+        "measurement:benchmarks",
+        "methodology:metric/fill.vs_public_bps",
+        "changelog:v2.1.0",
+        "measurement:benchmarks~3",
+        "measurement:benchmarks~2"
+      ]
+    },
+    {
+      "gold": [
+        "measurement:benchmarks"
+      ],
+      "id": "q23",
+      "question": "Why can public prints stand in for quotes?",
+      "rank": 1,
+      "top5": [
+        "measurement:benchmarks",
+        "changelog:ec1.0.0",
+        "changelog:v2.1.0",
+        "changelog:1.0.0",
+        "evaluation:evaluation"
+      ]
+    },
+    {
+      "gold": [
+        "measurement:benchmarks~3"
+      ],
+      "id": "q24",
+      "question": "What is the known limit of the print-based spread?",
+      "rank": 1,
+      "top5": [
+        "measurement:benchmarks~3",
+        "ai:7-limits-stated-plainly",
+        "ai:2-grounding-contract-compute-then-judge~2",
+        "measurement:benchmarks",
+        "changelog:v2.1.0"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:benchmarks",
+        "measurement:benchmarks~2"
+      ],
+      "id": "q25",
+      "question": "How long can a quote proxy be before it is considered stale?",
+      "rank": 1,
+      "top5": [
+        "measurement:benchmarks~2",
+        "measurement:benchmarks",
+        "methodology:metric/fill.eq_ratio",
+        "methodology:benchmarks",
+        "measurement:benchmarks~3"
+      ]
+    },
+    {
+      "gold": [
+        "ai:ai-architecture",
+        "ai:4-typed-claims-for-ask-adr-0018"
+      ],
+      "id": "q26",
+      "question": "What may the language models in FillScore write?",
+      "rank": 1,
+      "top5": [
+        "ai:ai-architecture",
+        "ai:2-grounding-contract-compute-then-judge",
+        "evaluation:evaluation~3",
+        "mcp:3-the-demo-account-call-to-try",
+        "ai:4-typed-claims-for-ask-adr-0018"
+      ]
+    },
+    {
+      "gold": [
+        "ai:2-grounding-contract-compute-then-judge"
+      ],
+      "id": "q27",
+      "question": "What happens when a model writes a number of its own?",
+      "rank": 2,
+      "top5": [
+        "evaluation:evaluation~3",
+        "ai:2-grounding-contract-compute-then-judge",
+        "ai:ai-architecture",
+        "ai:4-typed-claims-for-ask-adr-0018",
+        "mcp:3-the-demo-account-call-to-try"
+      ]
+    },
+    {
+      "gold": [
+        "ai:4-typed-claims-for-ask-adr-0018"
+      ],
+      "id": "q28",
+      "question": "How does the Ask answer use typed claims?",
+      "rank": 2,
+      "top5": [
+        "ai:4-typed-claims-for-ask-adr-0018~2",
+        "ai:4-typed-claims-for-ask-adr-0018",
+        "evaluation:evaluation~4",
+        "ai:6-prompt-injection-and-data-exposure",
+        "ai:1-what-the-models-do"
+      ]
+    },
+    {
+      "gold": [
+        "ai:6-prompt-injection-and-data-exposure"
+      ],
+      "id": "q29",
+      "question": "What leaves the system for the model providers?",
+      "rank": 1,
+      "top5": [
+        "ai:6-prompt-injection-and-data-exposure",
+        "evaluation:evaluation~3",
+        "ai:1-what-the-models-do",
+        "ai:4-typed-claims-for-ask-adr-0018",
+        "ai:ai-architecture"
+      ]
+    },
+    {
+      "gold": [
+        "ai:7-limits-stated-plainly"
+      ],
+      "id": "q30",
+      "question": "Does the measured score depend on a model?",
+      "rank": 1,
+      "top5": [
+        "ai:7-limits-stated-plainly",
+        "ai:ai-architecture",
+        "ai:2-grounding-contract-compute-then-judge",
+        "methodology:scoring/unfilled",
+        "ai:4-typed-claims-for-ask-adr-0018"
+      ]
+    },
+    {
+      "gold": [
+        "changelog:v2.1.0"
+      ],
+      "id": "q31",
+      "question": "Which scoring version first used taker events for the spread baseline?",
+      "rank": 1,
+      "top5": [
+        "changelog:v2.1.0",
+        "scoring-version:v2.1.0",
+        "scoring-version:v2.2.0",
+        "methodology:scoring/execution",
+        "scoring-version:v2.3.0"
+      ]
+    },
+    {
+      "gold": [
+        "package:install-and-test"
+      ],
+      "id": "q32",
+      "question": "Is the metrics package on PyPI?",
+      "rank": 1,
+      "top5": [
+        "package:install-and-test",
+        "release-notes:1-0-0-2026-12-05/packaging",
+        "package:it-cannot-drift-from-the-product",
+        "package:fillscore-metrics",
+        "package:what-it-is-not"
+      ]
+    },
+    {
+      "gold": [
+        "package:what-it-is-not"
+      ],
+      "id": "q33",
+      "question": "What does the metrics package not do?",
+      "rank": 4,
+      "top5": [
+        "package:it-cannot-drift-from-the-product",
+        "release-notes:1-0-0-2026-12-05/packaging",
+        "package:fillscore-metrics",
+        "package:what-it-is-not",
+        "package:install-and-test"
+      ]
+    },
+    {
+      "gold": [
+        "mcp:4-your-own-account-after-you-have-scored-real-trades"
+      ],
+      "id": "q34",
+      "question": "How do I connect the MCP server to Claude Code with a key?",
+      "rank": 3,
+      "top5": [
+        "mcp:connect-the-read-only-fillscore-mcp-server-to-claude-code",
+        "mcp:2-add-it-to-claude-code-on-a-demo-account-no-key",
+        "mcp:4-your-own-account-after-you-have-scored-real-trades",
+        "product:earlier",
+        "release-notes:1-0-0-2026-12-05/developer-platform"
+      ]
+    },
+    {
+      "gold": [
+        "mcp:2-add-it-to-claude-code-on-a-demo-account-no-key"
+      ],
+      "id": "q35",
+      "question": "Which tools does the MCP server offer?",
+      "rank": 3,
+      "top5": [
+        "mcp:5-the-scorecard-as-an-mcp-app",
+        "mcp:connect-the-read-only-fillscore-mcp-server-to-claude-code",
+        "mcp:2-add-it-to-claude-code-on-a-demo-account-no-key",
+        "release-notes:1-0-0-2026-12-05/packaging",
+        "product:earlier"
+      ]
+    },
+    {
+      "gold": [
+        "methodology:metric/fee.effective_rate"
+      ],
+      "id": "q36",
+      "question": "How does the Binance commission discount enter the fee rate?",
+      "rank": 1,
+      "top5": [
+        "methodology:metric/fee.effective_rate",
+        "methodology:scoring/fees",
+        "product:2026-11-26",
+        "changelog:1.0.0",
+        "product:2026-12-02"
+      ]
+    },
+    {
+      "gold": [
+        "product:2026-12-03"
+      ],
+      "id": "q37",
+      "question": "What does the sample-data switch do?",
+      "rank": 2,
+      "top5": [
+        "package:what-it-is-not",
+        "product:2026-12-03",
+        "product:2026-12-03~2",
+        "package:fillscore-metrics",
+        "ai:6-prompt-injection-and-data-exposure"
+      ]
+    },
+    {
+      "gold": [
+        "ai:2-grounding-contract-compute-then-judge",
+        "evaluation:evaluation~3"
+      ],
+      "id": "q38",
+      "question": "How many Council runs wrote their synthesis text unchanged?",
+      "rank": 1,
+      "top5": [
+        "evaluation:evaluation~3",
+        "ai:2-grounding-contract-compute-then-judge",
+        "evaluation:evaluation~4",
+        "release-notes:1-0-0-2026-12-05/unchanged",
+        "ai:6-prompt-injection-and-data-exposure"
+      ]
+    }
+  ],
+  "schema": 1
+}

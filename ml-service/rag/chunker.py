@@ -137,9 +137,9 @@ def chunk_markdown(text: str, path: str, slug: str, max_sentences: int = MAX_SEN
                 end_para()
                 continue
             item = _LIST.match(ln)
-            if item:
-                end_para()
-                sentences.extend(split_sentences(strip_markup(item.group(1))))
+            if item:                                   # a list item starts a new buffer; its continuation lines (markdown's lazy
+                end_para()                             # continuation) and a paragraph's lines join the buffer they follow
+                para.append(item.group(1).strip())
             else:
                 para.append(ln.strip())
         end_para()

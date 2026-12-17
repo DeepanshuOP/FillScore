@@ -42,7 +42,7 @@ pip install ./packages/fillscore-metrics          # from the FillScore repositor
 cd packages/fillscore-metrics && python -m pytest tests   # the worked examples from the metric documentation
 ```
 
-Not published to PyPI: publishing is an outward-facing step for the project owner.
+Published on PyPI as `fillscore-metrics` 1.0.0 (checked on 2026-12-17 against `https://pypi.org/pypi/fillscore-metrics/json`): `pip install fillscore-metrics`.
 
 ## What it is not
 
