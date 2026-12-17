@@ -550,6 +550,26 @@ async def ask_endpoint(req: AskRequest, request: Request) -> Any:
         raise HTTPException(status_code=_HTTP_STATUS_FOR_CODE.get(code, 500), detail={"code": code, "message": safe_message(code)}, headers=headers)
 
 
+class RagAskRequest(BaseModel):
+    userId: str | None = None                       # only a demo id is accepted here (public corpus only); a signed-in account sends its token
+    question: str = Field(max_length=2000)
+
+
+@app.post("/ml/rag/ask")
+async def rag_ask_endpoint(req: RagAskRequest, request: Request) -> Any:
+    """Ask the method and my receipts (F01): the answer is sentences of the public documents (and, for a signed-in account, sentences code builds
+    about its costliest orders), chosen by a model that returns ids only; the account's notes are searched here and never sent to a model. A
+    demo account or an anonymous visitor (a demo id) reads the public corpus only. Advice and prediction questions are refused by rule."""
+    account_id = get_account_id(req.userId, request)
+    from rag.service import ask_rag
+    try:
+        return await ask_rag(account_id, req.question)
+    except Exception as e:
+        code = classify_exception(e)
+        print(f"[rag] failed code={code} type={type(e).__name__}")
+        raise HTTPException(status_code=_HTTP_STATUS_FOR_CODE.get(code, 500), detail={"code": code, "message": safe_message(code)})
+
+
 @app.get("/ml/agents/council/budget")
 async def council_budget_status(request: Request, userId: str = None):
     """What is left of the audit budget for this account and for the day, in units (Deep 9, Quick 1), and whether one more
