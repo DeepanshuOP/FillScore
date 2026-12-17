@@ -536,17 +536,17 @@ Request id and one JSON line per request, Sentry in three tiers, optional OpenTe
 
 ## 10. Verification
 
-### 10.1 Test suites (measured 2026-12-15, before the audit's new tests)
+### 10.1 Test suites (measured 2026-12-17; fillscore-metrics 2026-12-15, not re-run in Part A)
 
 | Suite | Command | Result |
 |---|---|---|
-| backend | `cd backend && npx vitest run` | `Test Files 186 passed (186)`, `Tests 1735 passed (1735)` |
-| frontend | `cd frontend && npx vitest run` | `Test Files 122 passed (122)`, `Tests 1219 passed (1219)` |
-| ml-service | `cd ml-service && ... .venv/bin/pytest -p no:cacheprovider` (`.claude/rules/ml-service.md`) | `2003 passed, 10 deselected, 2 warnings` |
+| backend | `cd backend && npx vitest run` | `Test Files 198 passed (198)`, `Tests 1884 passed (1884)` |
+| frontend | `cd frontend && npx vitest run` | `Test Files 125 passed (125)`, `Tests 1243 passed (1243)` |
+| ml-service | `cd ml-service && ... .venv/bin/pytest -p no:cacheprovider` (`.claude/rules/ml-service.md`) | `2006 passed, 10 deselected, 2 warnings` |
 | mcp-server | `cd mcp-server && node --test` | `tests 26, pass 26, fail 0` |
 | fillscore-metrics | `cd packages/fillscore-metrics && python3 -m pytest -q -p no:cacheprovider` | `7 passed` |
-| end to end | `cd frontend && npx playwright test` | 34 spec files; the last recorded full run is `133 passed` (`docs/PROGRESS.md`); re-run at the end of this order |
-| guard hook | `bash .claude/hooks/test_guard.sh` | last recorded `214 passed, 0 failed` |
+| end to end | `cd frontend && npx playwright test` | the full run's summary line is in `docs/PROGRESS.md` (top entry, A6) |
+| guard hook | `bash .claude/hooks/test_guard.sh` | `guard table: 214 passed, 0 failed` |
 
 Final counts after this order's changes are in `docs/PROGRESS.md` (top entry).
 
