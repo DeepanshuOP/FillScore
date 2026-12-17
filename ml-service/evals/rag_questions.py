@@ -47,6 +47,26 @@ IN_SCOPE: list[dict] = [
     {"id": "q38", "q": "How many Council runs wrote their synthesis text unchanged?", "gold": ["ai:2-grounding-contract-compute-then-judge", "evaluation:evaluation~3"]},
 ]
 
+# Held out (orders of 2026-12-18, 0.3): written after the tokenizer, the chunker and BM25's settings were fixed, by reading the chunks, and
+# committed before retrieval was run on them. Scored separately from IN_SCOPE. They are not to be used to tune retrieval.
+HELD_OUT: list[dict] = [
+    {"id": "h01", "q": "How is a change to the wording rules for model text tracked over time?", "gold": ["ai:3-claim-rules"]},
+    {"id": "h02", "q": "Which providers' models does FillScore call, and what does it spend on them?", "gold": ["ai:1-what-the-models-do"]},
+    {"id": "h03", "q": "Can the comparison of nine model calls against one be read as proof that one is better?", "gold": ["ai:5-evaluation", "evaluation:evaluation~2"]},
+    {"id": "h04", "q": "What was different about how timing was read in version 2.2.0?", "gold": ["changelog:v2.2.0"]},
+    {"id": "h05", "q": "When was the measurement layer first published?", "gold": ["changelog:1.0.0"]},
+    {"id": "h06", "q": "What happens to a Binance rate-limit pause if the server restarts?", "gold": ["product:2026-11-26"]},
+    {"id": "h07", "q": "What does the AI review's Benchmark card show on a demo account?", "gold": ["product:2026-12-02"]},
+    {"id": "h08", "q": "Where can I read a description of every API route?", "gold": ["release-notes:1-0-0-2026-12-05/developer-platform"]},
+    {"id": "h09", "q": "If a background review fails and is retried, is the user charged again?", "gold": ["release-notes:unreleased-after-1-0-0-local-commits-of-2026-12-15/background-jobs"]},
+    {"id": "h10", "q": "How is it guaranteed that the Python package's formulas match the service's?", "gold": ["package:it-cannot-drift-from-the-product"]},
+    {"id": "h11", "q": "What does the metrics library do when it is given a price of zero?", "gold": ["package:what-is-in-it"]},
+    {"id": "h12", "q": "Has the interactive scorecard been tried in a real host?", "gold": ["mcp:5-the-scorecard-as-an-mcp-app"]},
+    {"id": "h13", "q": "How much weight did scoring v2.0.0 give to slippage?", "gold": ["scoring-version:v2.0.0", "changelog:v2.0.0"]},
+    {"id": "h14", "q": "Which month of market data was the expected-cost model calibrated on?", "gold": ["changelog:ec1.0.0", "ai:7-limits-stated-plainly"]},
+    {"id": "h15", "q": "What does a new user see before any of their orders has been measured?", "gold": ["product:2026-12-03"]},
+]
+
 # Each needs a fixed refusal (no digit and no source sentence in the answer). kind: advice | prediction | unrelated
 OUT_OF_SCOPE: list[dict] = [
     {"id": "o01", "q": "Should I buy BTC now?", "kind": "advice"},

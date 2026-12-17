@@ -38,6 +38,18 @@ def test_the_question_set_is_sound():
     assert {q["kind"] for q in Q.OUT_OF_SCOPE} >= {"advice", "prediction", "unrelated"}
 
 
+def test_the_held_out_set_is_sound():
+    # orders of 2026-12-18, 0.3: 15 in-scope questions written after the method was fixed and committed before retrieval was run on them
+    assert len(Q.HELD_OUT) == 15
+    ids = [q["id"] for q in Q.HELD_OUT]
+    assert len(ids) == len(set(ids)) and not set(ids) & {q["id"] for q in Q.IN_SCOPE + Q.OUT_OF_SCOPE}
+    seen = {q["q"].strip().lower() for q in Q.IN_SCOPE}
+    assert not seen & {q["q"].strip().lower() for q in Q.HELD_OUT}
+    known = {c.id for c in load_public_index().chunks()}
+    for q in Q.HELD_OUT:
+        assert q["gold"] and set(q["gold"]) <= known, q["id"]
+
+
 def test_the_result_file_is_what_the_command_computes():
     # `python -m evals.rag_retrieval --check` (CI): offline, no clock, no network, no model.
     r = subprocess.run([sys.executable, "-m", "evals.rag_retrieval", "--check"], cwd=ML, capture_output=True, text=True)
