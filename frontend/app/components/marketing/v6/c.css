@@ -1,0 +1,72 @@
+/* Direction C "Plate": ink ground, cream ink, Cabinet Grotesk. Default theme is the ink ground; ?theme=light flips to paper. Ratios in DIRECTION.md 2.2. */
+.v6c {
+  --bg: #0A0A0A; --surface: #151515; --ink: #F1EDE4; --muted: #A9A599; --rule: #2B2B2A; --edge: #7C7A72; --accent: #FF5A3C; --focus: #FF5A3C;
+  --action: #F1EDE4; --on-action: #0A0A0A; --hover: #1E1E1D; --radius: 4px; --btn-radius: 999px; --gut: clamp(16px, 4.4vw, 64px);
+  --banner: #1D1A12; --banner-edge: #3D3520; --banner-ink: #F0DDA8; --series: #F1EDE4; --bar: #262624;
+  --paper: #F1EDE4; --paper-ink: #0A0A0A; --paper-muted: #55534C;
+  --font-display: var(--f-cabinet), var(--f-geist), ui-sans-serif, sans-serif; --head-weight: 900; --figure-weight: 700;
+}
+.v6c[data-theme='light'] {
+  --bg: #F1EDE4; --surface: #FAF7F0; --ink: #0A0A0A; --muted: #55534C; --rule: #D6D1C4; --edge: #7C7A72; --accent: #C8321A; --focus: #C8321A;
+  --action: #0A0A0A; --on-action: #F1EDE4; --hover: #E6E1D4; --banner: #FFF4D6; --banner-edge: #E8D49A; --banner-ink: #5A4210; --series: #0A0A0A; --bar: #E3DED0;
+  --paper: #0A0A0A; --paper-ink: #F1EDE4; --paper-muted: #A9A599;
+}
+.c-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px var(--gut); flex-wrap: wrap; }
+.c-nav nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.c-logo { font-family: var(--font-display); font-weight: 900; font-size: 18px; letter-spacing: 0.04em; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.c-hero { padding: 24px var(--gut) 56px; display: grid; gap: 32px; min-height: calc(100svh - 72px); align-content: space-between; }
+.c-display { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(48px, 11.5vw, 190px); line-height: 0.9; letter-spacing: -0.045em; text-transform: none; }
+.c-hero__row { display: grid; gap: 32px; align-items: end; }
+.c-lead { margin: 0; font-size: 18px; line-height: 28px; color: var(--muted); max-width: 46ch; }
+.c-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.c-gradebox { display: flex; gap: 20px; align-items: flex-end; min-height: 220px; }
+.c-gradebox__letter { font-family: var(--font-display); font-weight: 900; font-size: clamp(140px, 20vw, 280px); line-height: 0.8; color: var(--accent); min-width: 0.6em; display: inline-block; }
+.c-gradebox__skel { display: block; width: 0.6em; height: 0.72em; background: var(--rule); border-radius: 6px; }
+.c-gradebox__meta { display: grid; gap: 4px; min-width: 0; padding-bottom: 8px; }
+.c-gradebox__score { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 32px; }
+.c-gradebox__cost { margin: 0; font-size: 16px; line-height: 24px; min-height: 24px; }
+.c-gradebox__src { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.c-gradebox__state { margin: 0; font-size: 14px; line-height: 20px; color: var(--muted); min-height: 40px; max-width: 34ch; }
+.c-s2 { position: relative; color: var(--paper-ink); padding: 96px var(--gut) 120px; isolation: isolate; }
+.c-plate { position: absolute; inset: 0; background: var(--paper); z-index: -1; }
+.c-s2__in { position: relative; }
+.c-s2 .c-h2 { color: var(--paper-ink); }
+.c-h2 { margin: 0; font-family: var(--font-display); font-weight: 900; font-size: clamp(40px, 7vw, 112px); line-height: 0.92; letter-spacing: -0.04em; }
+.c-facts { list-style: none; margin: 48px 0 0; padding: 0; display: grid; gap: 32px; }
+.c-fact { border-top: 3px solid var(--paper-ink); padding-top: 12px; max-width: 420px; }
+.c-fact__n { font-family: var(--font-mono); font-size: 14px; color: var(--paper-muted); }
+.c-fact h3 { margin: 8px 0; font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 32px; letter-spacing: -0.02em; }
+.c-fact p { margin: 0; color: var(--paper-muted); font-size: 16px; line-height: 24px; }
+.c-s3 { padding: 96px var(--gut) 96px; }
+.c-s3 .c-lead { margin-top: 20px; }
+.c-cards { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 16px; }
+.c-card { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 24px; display: flex; flex-direction: column; gap: 8px; min-height: 440px; }
+.c-card__name { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 24px; line-height: 28px; letter-spacing: -0.02em; }
+.c-card__prov { margin: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
+.c-card__grade { display: flex; align-items: baseline; gap: 12px; min-height: 120px; margin-top: 8px; }
+.c-card__letter { font-family: var(--font-display); font-weight: 900; font-size: 120px; line-height: 104px; color: var(--accent); }
+.c-card__score { font-size: 16px; }
+.c-card__total { display: flex; flex-direction: column; min-height: 64px; }
+.c-card__usd { font-family: var(--font-display); font-weight: 700; font-size: 32px; line-height: 40px; letter-spacing: -0.03em; }
+.c-card__bps { font-size: 14px; line-height: 20px; color: var(--muted); }
+.c-card__skel { display: block; height: 80px; width: 80px; background: var(--rule); border-radius: 4px; }
+.c-card__skel--short { height: 32px; width: 96px; }
+.c-card__src { margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.c-card__state { min-height: 84px; font-size: 14px; line-height: 20px; color: var(--muted); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.c-card__state p { margin: 0; }
+.c-card__link { margin-top: auto; align-self: flex-start; }
+.c-foot { padding: 32px var(--gut) 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--rule); }
+.c-foot p { margin: 0; }
+@media (min-width: 900px) {
+  .c-hero__row { grid-template-columns: 5fr 7fr; }
+  .c-facts { grid-template-columns: repeat(3, 1fr); gap: 48px; }
+  .c-cards { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 899px) { .c-gradebox { min-height: 180px; } }
+
+/* Home screen, direction C: no sidebar; giant figures on the ink ground, hairline tables. */
+.v6c .v6h__head h1 { font-size: clamp(56px, 8vw, 120px); line-height: 0.9; letter-spacing: -0.045em; }
+.v6c .v6h__tile { background: transparent; border: 0; border-top: 3px solid var(--ink); border-radius: 0; padding: 12px 0 0; }
+.v6c .v6h__figure { font-size: clamp(32px, 4.4vw, 56px); line-height: 1; letter-spacing: -0.04em; }
+.v6c .v6h__chart, .v6c .v6h__table { background: transparent; border-color: var(--rule); }
+@media (min-width: 900px) { .v6c .v6h__table { grid-column: span 6; } }

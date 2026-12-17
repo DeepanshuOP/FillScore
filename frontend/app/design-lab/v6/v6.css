@@ -1,0 +1,81 @@
+/*
+ * Design v6 prototypes (docs/design/v6/DIRECTION.md). Shared base for the three directions: the Home screen's structure, buttons,
+ * skeletons, the focus ring and the one reveal. Each direction sets the variables below on its root (.v6a, .v6b, .v6c) in its own
+ * stylesheet. Rules kept here: nothing under 12 px, body 16 px, 44 px targets, focus ring 2 px + 2 px offset, only transform and opacity
+ * animate, and with prefers-reduced-motion nothing moves. No number is ever animated.
+ */
+.v6 {
+  --font-ui: var(--f-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--f-departure), ui-monospace, monospace;
+  --m-fast: 120ms; --m-base: 200ms; --m-reveal: 500ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 16px; line-height: 1.5;
+  font-variant-numeric: tabular-nums lining-nums; -webkit-font-smoothing: antialiased;
+}
+.v6 *, .v6 *::before, .v6 *::after { box-sizing: border-box; }
+.v6 :where(a) { color: inherit; }
+.v6 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.v6 html { scroll-padding-top: 88px; }
+
+.v6-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px;
+  border: 1px solid var(--edge); border-radius: var(--btn-radius, 8px); background: transparent; color: var(--ink);
+  font: inherit; font-size: 16px; font-weight: 500; text-decoration: none; cursor: pointer;
+  transition: background-color var(--m-fast) var(--ease-out), transform var(--m-fast) var(--ease-out), border-color var(--m-fast) var(--ease-out);
+}
+.v6-btn:hover { background: var(--hover); }
+.v6-btn:active { transform: scale(0.98); }
+.v6-btn--primary { background: var(--action); color: var(--on-action); border-color: var(--action); }
+.v6-btn--primary:hover { background: var(--action); opacity: 0.9; }
+.v6-skip { position: absolute; left: 8px; top: -60px; z-index: 50; background: var(--action); color: var(--on-action); padding: 12px 16px; border-radius: 8px; }
+.v6-skip:focus { top: 8px; }
+
+.v6-rise { animation: v6-rise var(--m-reveal) var(--ease-out) both; }
+@keyframes v6-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Home screen (all variants) ---------- */
+.v6h { display: grid; grid-template-columns: 1fr; min-height: 100vh; background: var(--bg); color: var(--ink); }
+.v6h__side { display: none; }
+.v6h__main { display: grid; gap: 24px; padding: 16px; align-content: start; min-width: 0; }
+.v6h__banner { margin: 0; padding: 12px 16px; border: 1px solid var(--banner-edge); background: var(--banner); color: var(--banner-ink); border-radius: var(--radius); font-size: 14px; line-height: 20px; }
+.v6h__head h1 { margin: 0; font-family: var(--font-display); font-weight: var(--head-weight); font-size: 32px; line-height: 38px; letter-spacing: -0.02em; }
+.v6h__head p { margin: 8px 0 0; color: var(--muted); font-size: 16px; max-width: 62ch; }
+.v6h__strip { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.v6h__tile { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 16px; min-width: 0; }
+.v6h__label { margin: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
+.v6h__figure { margin: 4px 0 0; font-family: var(--font-display); font-weight: var(--figure-weight); font-size: 28px; line-height: 32px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.v6h__sub { margin: 6px 0 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.v6h__source { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 16px; color: var(--muted); }
+.v6h__chart, .v6h__table { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 16px; min-width: 0; }
+.v6h__chart h2, .v6h__table h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; letter-spacing: -0.01em; }
+.v6h__sentence { margin: 4px 0 12px; color: var(--muted); font-size: 14px; line-height: 20px; }
+.v6h__fig { margin: 0; }
+.v6h__svg { display: block; width: 100%; height: auto; overflow: visible; }
+.v6h__grid { stroke: var(--rule); stroke-width: 1; }
+.v6h__tick { fill: var(--muted); font-size: 12px; font-family: var(--font-ui); }
+.v6h__col { fill: var(--series); }
+.v6h__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.v6h__rows li {
+  position: relative; display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 52px; padding: 6px 10px;
+  border-top: 1px solid var(--rule); isolation: isolate;
+}
+.v6h__rows li::before { content: ""; position: absolute; inset: 4px auto 4px 0; width: var(--w); background: var(--bar); border-radius: 4px; z-index: -1; }
+.v6h__rows li.is-neg::before { background: repeating-linear-gradient(135deg, var(--bar) 0 6px, transparent 6px 10px); outline: 1px dashed var(--edge); outline-offset: -1px; }
+.v6h__name, .v6h__val { display: flex; flex-direction: column; font-size: 14px; line-height: 20px; font-weight: 500; }
+.v6h__val { text-align: right; }
+.v6h__name small, .v6h__val small { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--muted); }
+.v6h__wait p { margin: 0 0 16px; color: var(--muted); }
+.v6h__skeleton { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.v6h__skeleton i { display: block; height: 96px; border-radius: var(--radius); background: var(--rule); }
+.v6h__skeleton i:nth-child(n+3) { height: 220px; grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .v6h__main { padding: 24px 32px 48px; gap: 24px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .v6h__main > * { grid-column: 1 / -1; }
+  .v6h__strip { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+}
+
+/* the one reveal never runs for visitors who asked for less motion, and the skeleton is static */
+@media (prefers-reduced-motion: reduce) {
+  .v6-rise { animation: none; }
+  .v6 *, .v6 *::before, .v6 *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

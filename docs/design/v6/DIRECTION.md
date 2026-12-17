@@ -258,17 +258,19 @@ copy or an honest "not loaded" at 8 s, and an end.** No state is allowed to read
 | 0 to 0.2 s | none | the layout is already there (fixed-height skeleton block) |
 | 0.2 to 3 s | `loading` | a static skeleton; text "Reading the audit." (a sentence, not a bare "LOADING"); the link to the full audit works |
 | 3 to 8 s | `waking` | "The server is starting (free tier, up to a minute). Figures appear when it answers." plus, for the demo cards, nothing else changes |
-| at 8 s | `saved-copy` | the **saved copy** appears, labelled "Saved copy of <date>. Live figures have not arrived." with a Retry button; polling continues in the background |
-| live answer arrives (any time) | `live` | the card cross-fades from skeleton or saved copy to the live figures as a whole (no digit animation); the label disappears |
-| third failed or 20 s per call | `not-loaded` | "Not loaded: the service did not answer. Retry." plus the link to the audit; the saved copy stays if there is one |
+| at 8 s | `saved-copy` | the **saved copy** appears, labelled "Stored copy of <date>. Live figures have not arrived yet." (the word "saved" is banned in app copy by the advice scan, which reads it as savings language) with a Retry button; the request keeps running |
+| live answer arrives (any time) | `live` | the card replaces the skeleton or saved copy with the live figures as a whole (no digit animation); the label disappears |
+| third attempt failed or timed out (25 s per attempt) | `not-loaded` | with a saved copy: "Stored copy of <date>. Live figures could not be loaded." and Retry; without one: "Not loaded: the service did not answer." and Retry |
 
 **The landing demo cards (today: `DemoCards.tsx` prints "LOADING" until all fetches end, with no time limit and no fallback while
 Render wakes). The fix, designed:**
 1. **Wake early.** Render's free service sleeps when idle and takes about a minute to wake (`docs/FREE_HOSTING.md`,
    `docs/FIRST_REAL_USER.md`). The landing page sends one cheap request to the API's existing `GET /health` route on mount (read-only)
    so the server starts while the visitor reads the hero.
-2. **Per-card state machine** as the table above, one card independent of the others; each fetch has an `AbortController` timeout of
-   10 s and is retried at 10 s, 20 s and 40 s, then stops at `not-loaded`.
+2. **Per-card state machine** as the table above, one card independent of the others; each attempt has an `AbortController` timeout of
+   25 s, with at most 3 attempts, then it stops at `not-loaded`. (The first draft said 10 s per attempt; the prototype measured
+   Render's free service taking 27.6 s to answer `/health` from asleep on 2026-12-17, so 10 s would abort the wake it is waiting for.
+   25 s is one wake; the next attempt then meets a running service. Implemented and tested in `design-lab/v6/loadMachine.ts`.)
 3. **Saved copy that is real.** A committed JSON snapshot of the three demo cards' served answers (grade letter, score, scoring
    version, total cost, bps), taken once from the read-only public GET routes with its date and source recorded, and **checked by a
    test against the locked grades** (`demo-disciplined` 95.88542572161496 A, `demo-moderate` 84.80888516669383 B, `demo-aggressive`

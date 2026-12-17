@@ -12,6 +12,7 @@
     "lint": "eslint",
     "test:e2e": "playwright test",
     "test:lab": "playwright test -c playwright.lab.config.ts",
+    "test:v6": "playwright test -c playwright.v6.config.ts",
     "test:shots": "playwright test -c playwright.shots.config.ts"
   },
   "dependencies": {
