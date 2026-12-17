@@ -178,10 +178,13 @@ From `DESIGN.md` (design v5) and the repository, read on 2026-12-17:
   `ScrollSmoother`, `scrub` and `pin` only under `components/marketing/`, Lenis and ScrollTrigger only by dynamic import).
 - App: sidebar of nouns, 14 px body, 12 px floor, white cards on a neutral grey ground, Geist Sans for UI, Cabinet Grotesk for page
   titles and KPI figures, Departure Mono in receipts. Themes Light, Dark and System.
-- **A conflict with the new order.** `app/ui/Figure.tsx` mounts `@number-flow/react` to roll a number from the old value to the new one
-  after a user action (the old rule was "never on first load"). The new order forbids number tweening outright (the browser must not
-  compute a number, and a rolling digit shows values that were never served). D2 therefore proposes retiring the roll in the full
-  build; it is listed as an open decision for Deepanshu, not changed here.
+- **A conflict with the new order, in code that production does not use.** `app/ui/Figure.tsx` (and the v3 lab's `Counter.tsx`) mount
+  `@number-flow/react` to roll a number from the old value to the new one after a user action (the old rule was "never on first
+  load"). I checked who imports it: only the kept v3 design lab (`design-lab/v3/*`) and its own test; no production page does, so the
+  live app and landing page show no rolling digit today. The new order forbids number tweening outright (the browser must not
+  compute a number, and a rolling digit shows values that were never served). D2 therefore proposes deleting `Figure.tsx`, its test
+  and the `@number-flow/react` dependency together with the v3 lab pages that use them; it is an open decision for Deepanshu, not
+  changed here. (An earlier draft of this note said the app still rolled numbers; that was wrong.)
 - The landing demo cards (`app/components/marketing/DemoCards.tsx`) show the text "LOADING" until all fetches finish and have no time
   limit: while Render wakes (30 to 60 seconds on the free tier) a visitor sees "LOADING" with no explanation. D2 designs the fix and D3
   shows it.
@@ -221,7 +224,8 @@ From `DESIGN.md` (design v5) and the repository, read on 2026-12-17:
 
 ## 6. Open points carried to D2
 
-- Retire `@number-flow/react` rolling in the app (conflicts with principle 5). Decision for Deepanshu.
+- Delete `@number-flow/react`, `Figure.tsx` and the v3 lab pages that import them (conflicts with principle 5; production does not use
+  them). Decision for Deepanshu.
 - Serif or not: Resend, Voyc, Vonder and Trustly all use a serif or italic accent to separate "voice" from "interface". A serif
   headline face (D2 proposes the candidates and licences) would differ from today's Cabinet Grotesk.
 - Whether the marketing site stays paper-toned (my recommendation) or moves to a white and ink page with the paper only in the
