@@ -1,4 +1,12 @@
 {
   "_comment": "Advisories with NO fix that SECURITY.md records as build-time only. Each entry: id (GHSA or pip-audit alias), ecosystem (npm or pip), package, reason, expires (ISO date, inclusive, at most about 90 days ahead). An entry stops applying when a fix exists, when it expires, or when SECURITY.md no longer contains the id. Rules: scripts/audit_gate.py. Empty on 2026-11-19: all audits are clean.",
-  "allow": []
+  "allow": [
+    {
+      "id": "GHSA-c6wh-w8c3-cv3g",
+      "ecosystem": "npm",
+      "package": "glob",
+      "reason": "build-time only: glob 7.2.3 in backend devDependencies through ts-node-dev -> rimraf 2.7.1, used by `npm run dev` only; the patched glob (14.0.6) cannot replace it because rimraf 2 needs glob 7's callback API and ts-node-dev has no newer release. See SECURITY.md.",
+      "expires": "2027-03-15"
+    }
+  ]
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Dependency-audit gate for CI.
 
-    python3 scripts/audit_gate.py npm backend          # npm audit --omit=dev in that folder
+    python3 scripts/audit_gate.py npm backend          # npm audit (development dependencies included) in that folder
     python3 scripts/audit_gate.py pip ml-service/requirements.lock   # pip-audit on the lock file
 
 Fails (exit 1) on a high or critical npm advisory, or on any pip-audit vulnerability, unless security/audit-allowlist.json
@@ -11,7 +11,10 @@ allows it. An allowance applies only while ALL of these hold (so it cannot hide 
   3. the entry has not expired (`expires`, an ISO date, inclusive);
   4. SECURITY.md contains the id (that is where the reason, "build-time only", is recorded for readers).
 When a fix appears or the date passes, the job fails again, which is the signal to upgrade or to review the entry.
-Moderate and low npm advisories are printed, not failing (the same bar as the earlier `--audit-level=high`).
+Since 2026-12-17 (order, B0b) the gate reads what GitHub's Dependabot reads, so the two cannot disagree: the npm audit includes
+development dependencies, EVERY severity fails (a low or moderate advisory is a Dependabot alert too), and COVERED / ALSO below name
+each manifest of the repository; `uncovered_manifests` (tested against `git ls-files`) fails when a new one is not named.
+Before that, `--omit=dev` and a high-only bar let six open alerts pass as "0 failing".
 """
 from __future__ import annotations
 
@@ -24,7 +27,42 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 ALLOWLIST = REPO / "security" / "audit-allowlist.json"
-FAILING_NPM = {"high", "critical"}
+FAILING_NPM = {"info", "low", "moderate", "high", "critical"}
+
+# Every manifest GitHub's dependency graph reads in this repository, and which gate invocation (the ones CI runs) reads it.
+COVERED = {
+    "backend/package-lock.json": "npm backend",
+    "frontend/package-lock.json": "npm frontend",
+    "mcp-server/package-lock.json": "npm mcp-server",
+    "ml-service/requirements.lock": "pip requirements.lock",
+}
+# Manifests that need no run of their own, each with the reason a test checks (tests/test_audit_gate.py).
+ALSO = {
+    "ml-service/requirements.txt": "the direct packages; every one is pinned in requirements.lock, which pip-audit reads",
+    "packages/fillscore-metrics/pyproject.toml": "declares no dependency (dependencies = [])",
+}
+_MANIFEST_NAMES = ("package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Pipfile", "Pipfile.lock", "pyproject.toml")
+
+
+def _is_manifest(path: str, all_paths: list[str]) -> bool:
+    name = path.rsplit("/", 1)[-1]
+    folder = path.rsplit("/", 1)[0] + "/" if "/" in path else ""
+    if name == "package.json":                        # a package.json beside a lock file is covered by the lock
+        return f"{folder}package-lock.json" not in all_paths and f"{folder}npm-shrinkwrap.json" not in all_paths
+    if name in _MANIFEST_NAMES:
+        return True
+    return bool(name.startswith("requirements") and (name.endswith(".txt") or name.endswith(".lock") or name.endswith(".in")))
+
+
+def uncovered_manifests(paths: list[str]) -> list[str]:
+    """Dependency manifests among `paths` (repository-relative, as `git ls-files` prints them) that no gate invocation reads."""
+    known = set(COVERED) | set(ALSO)
+    return sorted(p for p in paths if _is_manifest(p, paths) and p not in known)
+
+
+def npm_audit_command() -> list[str]:
+    """Development dependencies are audited too: Dependabot alerts on them (vite, the test database driver, glob through ts-node-dev)."""
+    return ["npm", "audit", "--json"]
 
 
 @dataclass
@@ -100,7 +138,7 @@ def main(argv: list[str]) -> int:
     security_text = (REPO / "SECURITY.md").read_text(encoding="utf-8")
     today = dt.date.today()
     if kind == "npm":
-        proc = subprocess.run(["npm", "audit", "--omit=dev", "--json"], cwd=REPO / target, capture_output=True, text=True)
+        proc = subprocess.run(npm_audit_command(), cwd=REPO / target, capture_output=True, text=True)
         if not proc.stdout.strip():
             print(f"npm audit gave no output (exit {proc.returncode}): the gate cannot judge, failing")
             return 1

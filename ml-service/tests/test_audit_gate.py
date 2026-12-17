@@ -40,9 +40,67 @@ def test_a_high_advisory_with_no_allowance_fails():
     assert len(r.failures) == 1 and GHSA in r.failures[0]
 
 
-def test_moderate_is_reported_not_failing():
-    r = g.evaluate_npm(npm_report(severity="moderate"), [], TODAY, "")
-    assert r.failures == [] and len(r.notes) == 1
+def test_every_severity_fails_like_a_dependabot_alert():
+    # Order 2026-12-17 (B0b). Until then a moderate or low advisory was only printed, while GitHub lists an alert for every severity: the gate
+    # said "0 failing" and Dependabot showed 6 open alerts. The old test here expected moderate to be "reported, not failing"; that
+    # expectation is changed on purpose, because it is the disagreement the order asks to remove.
+    for sev in ("low", "moderate", "high", "critical"):
+        r = g.evaluate_npm(npm_report(severity=sev), [], TODAY, "")
+        assert len(r.failures) == 1 and GHSA in r.failures[0], sev
+    # the allowance works the same way at every severity
+    sec = f"build-time only: {GHSA}"
+    assert g.evaluate_npm(npm_report(severity="moderate"), [entry()], TODAY, sec).failures == []
+
+
+def test_the_npm_audit_includes_development_dependencies():
+    # Dependabot alerts on dev dependencies (vite, mongodb-memory-server's driver, glob through ts-node-dev). `--omit=dev` hid all of them.
+    cmd = g.npm_audit_command()
+    assert cmd[:2] == ["npm", "audit"] and "--json" in cmd
+    assert not any(a.startswith("--omit") or a.startswith("--production") for a in cmd)
+
+
+def test_a_manifest_the_gate_does_not_know_is_reported():
+    paths = ["backend/package-lock.json", "newtier/package-lock.json", "tools/requirements.txt", "README.md"]
+    assert g.uncovered_manifests(paths) == ["newtier/package-lock.json", "tools/requirements.txt"]
+    # a lock file is covered by its folder, a package.json without a lock is itself a manifest to cover
+    assert g.uncovered_manifests(["backend/package-lock.json", "frontend/package-lock.json", "mcp-server/package-lock.json",
+                                  "ml-service/requirements.lock"]) == []
+    assert g.uncovered_manifests(["other/package.json"]) == ["other/package.json"]
+
+
+def _tracked() -> list[str]:
+    import subprocess
+    out = subprocess.run(["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=True).stdout
+    return [p for p in out.splitlines() if (REPO / p).exists()]
+
+
+def test_every_manifest_in_the_repository_is_audited():
+    # The files GitHub's dependency graph reads for npm and pip alerts. A new one that is not covered fails here, in CI.
+    assert g.uncovered_manifests(_tracked()) == []
+
+
+def test_every_covered_manifest_is_run_by_ci_and_the_covered_files_exist():
+    ci = (REPO / ".github" / "workflows" / "ci.yml").read_text()
+    for manifest, how in g.COVERED.items():
+        assert (REPO / manifest).exists(), manifest
+        if how.startswith("npm "):
+            assert f"audit_gate.py {how}" in ci, manifest
+        if how.startswith("pip "):
+            assert f"audit_gate.py {how}" in ci, manifest
+
+
+def test_the_covered_by_another_manifest_claims_hold():
+    # requirements.txt lists the direct packages; the lock is their compiled closure, which pip-audit reads. Every direct package must be in it.
+    import re
+    lock = (REPO / "ml-service" / "requirements.lock").read_text().lower().replace("_", "-")
+    for ln in (REPO / "ml-service" / "requirements.txt").read_text().splitlines():
+        m = re.match(r"^([A-Za-z0-9][A-Za-z0-9._-]*)", ln.strip())
+        if m and not ln.strip().startswith("#"):
+            name = m.group(1).lower().replace("_", "-")
+            assert re.search(rf"^{re.escape(name)}(\[.*\])?==", lock, re.M), f"{name} is in requirements.txt but not pinned in the lock file"
+    # the metrics package declares no dependency, so there is nothing for an audit to read
+    import tomllib
+    assert tomllib.loads((REPO / "packages" / "fillscore-metrics" / "pyproject.toml").read_text())["project"]["dependencies"] == []
 
 
 def test_allowance_needs_every_condition():
