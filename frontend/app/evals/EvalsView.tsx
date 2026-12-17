@@ -46,7 +46,7 @@ export function RagEvals({ rag }: { rag: RagResults }) {
         <Table head={['Questions', 'Chunks in the index', 'Recall at rank one', 'Recall at rank three', `Recall within the top ${r.k}`, 'Mean reciprocal rank']}>
           <tr><Td>{r.questions}</Td><Td>{r.chunks}</Td><Td>{frac(r.recallAt1)}</Td><Td>{frac(r.recallAt3)}</Td><Td>{frac(r.recallAt5)}</Td><Td>{frac(r.mrr)}</Td></tr>
         </Table>
-        <p className="mt-4 text-[14px] text-ui-graphite">Retrieval is keyword ranking over the public index. Questions that missed the top {r.k}: {r.missed.length ? r.missed.join(', ') : 'none'}.</p>
+        <p className="mt-4 text-[14px] text-ui-graphite">Retrieval is keyword ranking over the public index. Questions whose answer chunk was not among the top {r.k}: {r.missed.length ? r.missed.join(', ') : 'none'}.</p>
         <Caveats items={r.caveats} />
       </section>
 
