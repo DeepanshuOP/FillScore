@@ -47,7 +47,9 @@ def test_every_file_matches_its_sha256_in_the_manifest(man):
 
 def test_no_unlisted_file_sits_in_the_tiles_folder(man):
     listed = {t["file"] for t in man["tiles"].values()} | {"manifest.json"}
-    assert {p.name for p in TILES.iterdir()} == listed
+    # `[file]/` is the Next.js route handler that serves these files (code, not data); every other entry must be a listed tile
+    assert {p.name for p in TILES.iterdir() if p.name != "[file]"} == listed
+    assert (TILES / "[file]").is_dir() and [p.name for p in (TILES / "[file]").iterdir()] == ["route.ts"]
 
 
 def test_the_budgets_hold(man):

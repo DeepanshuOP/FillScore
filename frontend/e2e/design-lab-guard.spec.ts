@@ -18,7 +18,11 @@ for (const path of ['/design-lab', '/design-lab/dashboard', '/design-lab/hero', 
   '/design-lab/v3/grid/hero', '/design-lab/v3/grid/overview', '/design-lab/v3/grid/receipt', '/design-lab/v3/grid/tokens',
   // design v6 (order 2026-12-18, D3): the three direction prototypes, their Home screens and the index. Deleted on 2026-12-18 (v7 step 1);
   // the paths stay in the list, as a removed path must also not be served.
-  '/design-lab/v6', '/design-lab/v6/a', '/design-lab/v6/b', '/design-lab/v6/c', '/design-lab/v6/a/app', '/design-lab/v6/b/app', '/design-lab/v6/c/app']) {
+  '/design-lab/v6', '/design-lab/v6/a', '/design-lab/v6/b', '/design-lab/v6/c', '/design-lab/v6/a/app', '/design-lab/v6/b/app', '/design-lab/v6/c/app',
+  // design v7 (order 2026-12-18, step 5): the index, the storyboard, and the two route handlers that serve files (they do not pass through
+  // the lab layout, so each answers 404 by itself; the names are real files, so a 404 here is the guard and not a missing file).
+  '/design-lab/v7', '/design-lab/v7/storyboard', '/design-lab/v7/storyboard/frames/sb-1-day.png', '/design-lab/v7/tiles/manifest.json',
+  '/design-lab/v7/tiles/day24h.bin', '/design-lab/v7/tiles/month.json']) {
   test(`${path} is not found in production`, async ({ request }) => {
     const res = await request.get(path)
     expect(res.status()).toBe(404)

@@ -294,13 +294,19 @@ def frame_second(F: Frame, folder):
     return F.save(fig, folder, "04-second-1s.png")
 
 
-def frame_bracket(F: Frame, folder):
+HEADLINES = {
+    "60": "One minute later the market had moved. The total cost stayed the same; its two parts did not.",
+    "300": "Five minutes later the two parts were larger still. The total cost stayed the same.",
+}
+
+
+def frame_bracket(F: Frame, folder, hz: str = "60", name: str = "05-bracket-60s.png"):
     man, t = F.man, F.t
     f = man["figures"]
-    h = f["horizons"]["60"]
-    tx, th = f["text"], f["text"]["horizons"]["60"]
+    h = f["horizons"][hz]
+    tx, th = f["text"], f["text"]["horizons"][hz]
     fig = F.new()
-    F.chrome(fig, "5m", "+60 s  " + th["at"] + " UTC", "One minute later the market had moved. The total cost stayed the same; its two parts did not.")
+    F.chrome(fig, "5m", ("+5 min  " if hz == "300" else f"+{hz} s  ") + th["at"] + " UTC", HEADLINES[hz])
     ax = fig.add_axes([PLOT[0] / W, 1 - PLOT[3] / H, (PLOT[2] - PLOT[0]) / W, (PLOT[3] - PLOT[1]) / H], facecolor=t["ground"])
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
@@ -321,7 +327,7 @@ def frame_bracket(F: Frame, folder):
     ax.scatter([0], [0], marker="|", s=420, color=t["ink"], linewidths=1.6, zorder=9)
     # the later mids of the four horizons sit where their price impact puts them on this axis
     for k, hz in f["horizons"].items():
-        on = k == "60"
+        on = k == hz
         ax.scatter([hz["impactBps"]], [0], s=70 if on else 34, facecolors=t["ink"] if on else t["ground"], edgecolors=t["ink"], linewidths=1.3, zorder=8)
         ax.text(hz["impactBps"], 0.5, f"+{k} s" if k != "300" else "+5 min", ha="center", va="bottom", fontsize=11.5, family=F.mono, color=t["ink"] if on else t["mute"])
     ax.text(0, -0.42, "mid at the fill", ha="center", va="top", fontsize=11.5, family=F.sans, color=t["mute"])
@@ -340,7 +346,7 @@ def frame_bracket(F: Frame, folder):
     fig.text(1520 / W, 1 - 178 / H, f"effective {tx['effective']['bps']} = realized {th['realizedBps']} + impact {th['impactBps']}  bps", fontsize=15, color=t["ink"], family=F.mono, ha="right",
              fontweight="bold")
     fig.text(1520 / W, 1 - 206 / H, f"{tx['effective']['usd4']} = {th['realizedUsd4']} + {th['impactUsd4']}", fontsize=13, color=t["mute"], family=F.mono, ha="right")
-    return F.save(fig, folder, "05-bracket-60s.png")
+    return F.save(fig, folder, name)
 
 
 def frame_month(F: Frame, folder):
