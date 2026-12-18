@@ -1,0 +1,266 @@
+'use client'
+
+import { Fragment, useCallback, useEffect, useState } from 'react'
+import { describeStrip } from '../../../dashboard/costStrip'
+import { costByDayView } from '../../../dashboard/costByDayView'
+import { describeQueue } from '../../../dashboard/explainView'
+import { describeHeadline, gradeView } from '../../../dashboard/headline'
+import { kpiTiles } from '../../../dashboard/tiles'
+import { recordedAnswers, type RecordedAnswer, type RecordedDoc } from '../../../dashboard/askRecorded'
+import { apiBase as defaultApiBase } from '../../../lib/apiBase'
+import { formatPeriodLabel } from '../../../utils/periodLabel'
+import { Button } from '../Button'
+import { Card } from '../Card'
+import { ViewToggle } from '../ViewToggle'
+import { CostColumns } from './CostColumns'
+import { loadJson, stillLoadingText, type JsonResult } from './loadJson'
+
+const NAMES = ['score', 'v2', 'orders-summary', 'cost-by-day', 'coverage', 'exceptions'] as const
+type Name = (typeof NAMES)[number]
+type Results = Partial<Record<Name, JsonResult>>
+const VENUES: Record<string, string> = { binance: 'Binance', bybit: 'Bybit', okx: 'OKX', multi: 'Several venues' }
+
+const waited = (ms: number) => (ms >= 1000 ? `${ms / 1000} seconds` : `${ms} ms`)
+const bodyOf = (r: JsonResult | undefined): unknown => (r && r.state === 'ok' ? r.body : null)
+const statusOf = (r: JsonResult | undefined): number | null => (r && r.state === 'ok' ? r.status : null)
+const failure = (r: JsonResult | undefined, timeoutMs: number): string | null =>
+  !r ? null : r.state === 'timeout' ? `did not answer within ${waited(timeoutMs)}` : r.state === 'error' ? `could not be reached (${r.message})` : null
+
+function Skeleton({ h }: { h: number }) { return <div className="v8-skel" style={{ height: h }} aria-hidden="true" /> }
+
+function Tile({ label, value, sub, testid }: { label: string; value: string; sub?: string; testid: string }) {
+  const none = value === 'not computed' || value === 'insufficient data'
+  return (
+    <div className="v8-kpi" data-testid={testid}>
+      <p className="v8-kpi-label">{label}</p>
+      <p className="v8-kpi-value v8-figure" data-none={none ? 'true' : 'false'}>{value}</p>
+      {sub ? <p className="v8-kpi-sub">{sub}</p> : null}
+    </div>
+  )
+}
+
+/** Where the cost came from: the three served parts as one bar, and the sentence the server's numbers support. */
+function Strip({ body, feesNotMeasured }: { body: unknown; feesNotMeasured: boolean }) {
+  const strip = describeStrip(body, feesNotMeasured)
+  if (!strip) return <p className="v8-note">insufficient data: the cost of these orders was not measured.</p>
+  return (
+    <div className="v8-strip-ui">
+      <div className="v8-bar" role="img" aria-label={strip.sentence}>
+        {strip.parts.filter((p) => p.drawn).map((p) => <span key={p.key} className="v8-bar-part" data-part={p.key} data-dashed={p.dashed ? 'true' : 'false'} style={{ width: p.width }} />)}
+      </div>
+      {strip.parts.some((p) => p.below) ? (
+        <div className="v8-bar v8-bar-below" aria-hidden="true">
+          {strip.parts.filter((p) => p.below).map((p) => <span key={p.key} className="v8-bar-part" data-part="improvement" style={{ width: p.below! }} />)}
+        </div>
+      ) : null}
+      <p className="v8-strip-sentence">{strip.sentence}</p>
+      <ul className="v8-legend">
+        {strip.parts.map((p) => (
+          <li key={p.key}><i className="v8-swatch" data-part={p.key} data-dashed={p.dashed ? 'true' : 'false'} aria-hidden="true" /><span>{p.label}</span><b className="v8-figure">{p.amount}</b>{p.caption ? <small>{p.caption}</small> : null}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+type Coverage = { fillsImported: number; window: { first: string; last: string } | null; symbols: string[]; venues: { exchange: string; fills: number; status: string }[]; measurement: { state: string; measuredSharePct: number | null; note: string; notMeasured: { reason: string; fills: number }[]; awaiting: number | null } }
+const utcMinute = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`
+
+function CoverageUi({ c }: { c: Coverage }) {
+  return (
+    <div className="v8-cov">
+      <p className="v8-cov-state" data-state={c.measurement.state}>
+        <b>{c.measurement.state === 'measured' && c.measurement.measuredSharePct !== null ? `${c.measurement.measuredSharePct}% of fills measured` : c.measurement.state === 'not-computed' ? 'Not computed for this data' : 'Insufficient data'}</b>
+      </p>
+      <p className="v8-note">{c.measurement.note}</p>
+      <dl className="v8-dl">
+        <dt>Fills imported</dt><dd className="v8-figure">{c.fillsImported.toLocaleString('en-US')}</dd>
+        {c.window ? <><dt>Window</dt><dd>{utcMinute(c.window.first)} to {utcMinute(c.window.last)}</dd></> : null}
+        {c.symbols.length ? <><dt>Symbols</dt><dd>{c.symbols.join(', ')}</dd></> : null}
+        {c.venues.map((v) => <Fragment key={v.exchange}><dt>{VENUES[v.exchange] ?? v.exchange}</dt><dd>{v.fills.toLocaleString('en-US')} {v.fills === 1 ? 'fill' : 'fills'}, {v.status}</dd></Fragment>)}
+      </dl>
+      {c.measurement.notMeasured.length ? (
+        <ul className="v8-note-list">{c.measurement.notMeasured.map((g) => <li key={g.reason}>{g.reason}: {g.fills.toLocaleString('en-US')}</li>)}</ul>
+      ) : null}
+    </div>
+  )
+}
+
+function ExceptionsUi({ status, body }: { status: number; body: unknown }) {
+  const v = describeQueue(status, body)
+  return (
+    <div className="v8-exc">
+      {v.summary ? <p className="v8-exc-summary">{v.summary}</p> : null}
+      {v.note ? <p className="v8-note">{v.note}</p> : null}
+      {v.kind === 'empty' ? <p className="v8-note">No measured order met a rule.</p> : null}
+      {v.items.length ? (
+        <ul className="v8-exc-list">
+          {v.items.slice(0, 5).map((i) => (
+            <li key={i.orderId}><span><b>{i.symbol}</b><small>{i.ruleLabels.join(', ')}</small></span><span className="v8-figure">{i.usd}</span></li>
+          ))}
+        </ul>
+      ) : null}
+      {v.threshold ? <p className="v8-note">{v.threshold}</p> : null}
+    </div>
+  )
+}
+
+/** The recorded answers of the Ask agent (ADR-0018): verbatim, labelled, never live. Only the account they were recorded for shows them. */
+function AskUi({ account }: { account: string }) {
+  const [doc, setDoc] = useState<RecordedDoc | null>(null)
+  const [picked, setPicked] = useState(0)
+  useEffect(() => {
+    let live = true
+    void import('../../../lib/ask/ask-recorded-claims-1.1.0.json').then((m) => { if (live) setDoc(m.default as unknown as RecordedDoc) }).catch(() => undefined)
+    return () => { live = false }
+  }, [])
+  if (!doc) return <Skeleton h={120} />
+  if (doc.account !== account) return <p className="v8-note">No recorded questions for this demo trader. Recorded answers exist for demo-moderate.</p>
+  const answers: RecordedAnswer[] = recordedAnswers(doc)
+  const a = answers[picked] ?? answers[0]
+  return (
+    <div className="v8-ask">
+      <ul className="v8-chips" aria-label="Recorded questions">
+        {answers.map((x, i) => <li key={x.question}><button type="button" className="v8-qchip" data-picked={i === picked ? 'true' : 'false'} onClick={() => setPicked(i)}>{x.question}</button></li>)}
+      </ul>
+      {a ? (
+        <div className="v8-slip" data-testid="ask-answer">
+          <p className="v8-slip-tag">RECORDED ANSWER, NOT LIVE</p>
+          <p className="v8-slip-answer">{a.view.error ?? a.view.answer}</p>
+          {a.view.values.length ? <ul className="v8-slip-values v8-figure">{a.view.values.map((v) => <li key={v}>{v}</li>)}</ul> : null}
+          <p className="v8-note">{a.credit}</p>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * The app's Home in the v8 language: four tiles, where the cost came from (with the JSON of the same object), cost per day, coverage,
+ * exceptions, and the recorded Ask. Every figure is a string the existing view models format from the served answers; this file lays
+ * them out. A request has a time limit (`timeoutMs`); when the account does not load, the page says why and offers a retry.
+ */
+export function AppHome({ account, apiBase = defaultApiBase(), fetchImpl, timeoutMs = 12_000 }: { account: string; apiBase?: string; fetchImpl?: typeof fetch; timeoutMs?: number }) {
+  const [attempt, setAttempt] = useState(0)
+  const [got, setGot] = useState<{ key: string; results: Results }>({ key: '', results: {} })
+  const [elapsed, setElapsed] = useState<{ key: string; ms: number }>({ key: '', ms: 0 })
+  const key = `${account}#${attempt}`
+
+  useEffect(() => {
+    let live = true
+    const t0 = Date.now()
+    const tick = setInterval(() => { if (live) setElapsed({ key, ms: Date.now() - t0 }) }, 1000)
+    for (const name of NAMES) {
+      void loadJson(`${apiBase}/audit/${name}?userId=${encodeURIComponent(account)}`, { fetchImpl, timeoutMs }).then((r) => {
+        if (live) setGot((g) => ({ key, results: { ...(g.key === key ? g.results : {}), [name]: r } }))
+      })
+    }
+    return () => { live = false; clearInterval(tick) }
+  }, [account, apiBase, fetchImpl, timeoutMs, key])
+
+  const results = got.key === key ? got.results : {}
+  const ms = elapsed.key === key ? elapsed.ms : 0
+  const retry = useCallback(() => setAttempt((n) => n + 1), [])
+  const score = results.score
+  const down = failure(score, timeoutMs)
+
+  if (!score) {
+    const note = stillLoadingText(ms)
+    return (
+      <div className="v8-home" role="status" aria-label="Loading the audit">
+        <span className="v8-sr-only">Loading the audit.</span>
+        <div className="v8-kpis"><Skeleton h={112} /><Skeleton h={112} /><Skeleton h={112} /><Skeleton h={112} /></div>
+        <div className="v8-two"><Skeleton h={320} /><Skeleton h={320} /></div>
+        {note ? <p className="v8-note" style={{ textAlign: 'center' }}>{note}</p> : null}
+      </div>
+    )
+  }
+  if (down || statusOf(score) !== 200) {
+    return (
+      <div className="v8-home v8-fail">
+        <h2 className="v8-card-title">The audit did not load.</h2>
+        <p className="v8-note">The server {down ?? `answered ${statusOf(score) ?? 'with nothing'} for this account`}. Nothing is shown in its place: no figure is estimated.</p>
+        <Button variant="secondary" onClick={retry}>Try again</Button>
+      </div>
+    )
+  }
+
+  const audit = score.state === 'ok' ? (score.body as { dataSource?: string; exchange?: string; period: { start: string; end: string } }) : null
+  const demo = audit?.dataSource === 'synthetic-demo'
+  const ordersRes = results['orders-summary']
+  const v2 = results.v2
+  const isDemo = demo
+  const headline = describeHeadline(bodyOf(ordersRes), isDemo)
+  const grade = gradeView(statusOf(v2), bodyOf(v2))
+  const band = (bodyOf(v2) as { result?: { band?: [number, number] | null } } | null)?.result?.band ?? null
+  const tiles = ordersRes && v2 ? kpiTiles(headline, bodyOf(ordersRes), grade, band) : null
+  const days = results['cost-by-day'] ? costByDayView(bodyOf(results['cost-by-day'])) : null
+  const cov = results.coverage
+  const exc = results.exceptions
+
+  return (
+    <div className="v8-home" data-testid="app-home">
+      <div className="v8-banner" data-testid="provenance" data-source={audit?.dataSource ?? 'unknown'}>
+        <span>{demo ? <><b>Demo account</b> · synthetic trader, real Binance prices · read-only</> : audit?.dataSource === 'real-user' ? <><b>Your exchange data</b> · read-only keys</> : <>Data source not stated for this account</>}</span>
+        {audit ? <span className="v8-banner-meta">{formatPeriodLabel(audit.period.start, audit.period.end)} · {VENUES[audit.exchange?.toLowerCase() ?? ''] ?? audit.exchange}</span> : null}
+      </div>
+
+      {tiles ? (
+        <div className="v8-kpis" data-testid="kpi-tiles">
+          {tiles.map((t) => <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} testid={`tile-${t.id}`} />)}
+        </div>
+      ) : <div className="v8-kpis"><Skeleton h={112} /><Skeleton h={112} /><Skeleton h={112} /><Skeleton h={112} /></div>}
+
+      <div className="v8-two">
+        <Card title="Where the cost came from" sentence="The parts add up to the total. Switch to API to see the same object as the server returned it." headingLevel={2} stageLabel="Where the cost came from">
+          {!ordersRes ? <Skeleton h={180} />
+            : failure(ordersRes, timeoutMs) ? <p className="v8-note">The cost breakdown {failure(ordersRes, timeoutMs)}.</p>
+              : <ViewToggle ui={<Strip body={bodyOf(ordersRes)} feesNotMeasured={headline?.feesNotMeasured ?? false} />} data={bodyOf(ordersRes)} endpoint={`GET ${apiBase}/audit/orders-summary?userId=${account}`} />}
+        </Card>
+
+        <Card title="Cost per day" sentence="The total cost of the orders placed each day (UTC). A day with no orders has no column." headingLevel={2} stageLabel="Cost per day">
+          <div data-testid="cost-by-day">
+            {!days ? <Skeleton h={200} />
+              : days.kind === 'state' ? <p className="v8-note" data-testid="cost-by-day-state">{days.text}</p>
+                : (
+                  <>
+                    <CostColumns rows={days.rows} />
+                    <details className="v8-details">
+                      <summary>Show the table</summary>
+                      <div className="v8-table-wrap" role="region" aria-label="Cost per day, as a table" tabIndex={0}>
+                        <table className="v8-table">
+                          <caption className="v8-sr-only">The same values as the chart</caption>
+                          <thead><tr><th>Day (UTC)</th><th>Orders</th><th>Total</th><th>Fees</th><th>Unfilled (modelled)</th><th>Execution</th></tr></thead>
+                          <tbody>{days.rows.map((r) => <tr key={r.day}><td>{r.day}</td><td>{r.orders}</td><td>{r.totalText}</td><td>{r.feesText}</td><td>{r.unfilledText}</td><td>{r.executionText}</td></tr>)}</tbody>
+                        </table>
+                      </div>
+                    </details>
+                  </>
+                )}
+          </div>
+        </Card>
+      </div>
+
+      <div className="v8-two">
+        <Card title="Coverage and gaps" sentence="What the stored fills cover, and what was not measured." headingLevel={2} stageLabel="Coverage and gaps">
+          <div data-testid="coverage">
+            {!cov ? <Skeleton h={160} />
+              : failure(cov, timeoutMs) ? <p className="v8-note">The coverage statement {failure(cov, timeoutMs)}.</p>
+                : statusOf(cov) === 200 && bodyOf(cov) ? <CoverageUi c={bodyOf(cov) as Coverage} /> : <p className="v8-note">The coverage statement could not be loaded.</p>}
+          </div>
+        </Card>
+        <Card title="Orders that met a rule" sentence="Orders flagged by one of FillScore's fixed rules, with the rule that flagged them." headingLevel={2} stageLabel="Orders that met a rule">
+          <div data-testid="exceptions">
+            {!exc ? <Skeleton h={160} />
+              : failure(exc, timeoutMs) ? <p className="v8-note">The exception queue {failure(exc, timeoutMs)}.</p>
+                : <ExceptionsUi status={statusOf(exc) ?? 0} body={bodyOf(exc)} />}
+          </div>
+        </Card>
+      </div>
+
+      <Card title="Ask about past orders" sentence="Answers recorded from the real agent, shown verbatim. A demo account runs no model on request." headingLevel={2} stageLabel="Ask about past orders">
+        <AskUi account={account} />
+      </Card>
+    </div>
+  )
+}
