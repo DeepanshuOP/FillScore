@@ -212,7 +212,7 @@ export function AppHome({ account, apiBase = defaultApiBase(), fetchImpl, timeou
       ) : <div className="v8-kpis"><Skeleton h={112} /><Skeleton h={112} /><Skeleton h={112} /><Skeleton h={112} /></div>}
 
       <div className="v8-two">
-        <Card title="Where the cost came from" sentence="The parts add up to the total. Switch to API to see the same object as the server returned it." headingLevel={2} stageLabel="Where the cost came from">
+        <Card title="Where the cost came from" sentence="The parts add up to the total. The API view shows the same object as the server returned it." headingLevel={2} stageLabel="Where the cost came from">
           {!ordersRes ? <Skeleton h={180} />
             : failure(ordersRes, timeoutMs) ? <p className="v8-note">The cost breakdown {failure(ordersRes, timeoutMs)}.</p>
               : <ViewToggle ui={<Strip body={bodyOf(ordersRes)} feesNotMeasured={headline?.feesNotMeasured ?? false} />} data={bodyOf(ordersRes)} endpoint={`GET ${apiBase}/audit/orders-summary?userId=${account}`} />}
