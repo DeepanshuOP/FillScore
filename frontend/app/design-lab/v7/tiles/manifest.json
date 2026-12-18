@@ -1,0 +1,395 @@
+{
+ "account": "demo-moderate",
+ "budgets": {
+  "day24hBytes": 88045,
+  "limitDay24hBytes": 300000,
+  "limitTotalBytes": 1500000,
+  "totalBytes": 368166
+ },
+ "checks": {
+  "fillscoreMetrics": {
+   "effective": true,
+   "horizons": [
+    "1",
+    "15",
+    "60",
+    "300"
+   ],
+   "identity": true
+  }
+ },
+ "figures": {
+  "avgPrice": 42552.18064792311,
+  "effective": {
+   "bps": 0.76003302444323,
+   "usd": 0.0137162451678007
+  },
+  "fills": [
+   {
+    "price": 42553.64,
+    "qty": 0.00049,
+    "tradeId": "v2:syn-moderate-BTCUSDT-176192:0"
+   },
+   {
+    "price": 42551.99,
+    "qty": 0.0037508015088435244,
+    "tradeId": "v2:syn-moderate-BTCUSDT-176192:1"
+   }
+  ],
+  "horizons": {
+   "1": {
+    "impactBps": 3.153535219902222,
+    "impactUsd": 0.056911556248703546,
+    "laterMid": {
+     "ask": {
+      "price": 42542.0,
+      "tsMs": 1704286907893
+     },
+     "bid": {
+      "price": 42541.99,
+      "tsMs": 1704286907875
+     },
+     "mid": 42541.994999999995,
+     "quality": "two_sided"
+    },
+    "realizedBps": -2.3935021954589915,
+    "realizedUsd": -0.04319531108090285
+   },
+   "15": {
+    "impactBps": 10.402906422131426,
+    "impactUsd": 0.18774028279648924,
+    "laterMid": {
+     "ask": {
+      "price": 42511.15,
+      "tsMs": 1704286921778
+     },
+     "bid": {
+      "price": 42511.14,
+      "tsMs": 1704286921879
+     },
+     "mid": 42511.145000000004,
+     "quality": "two_sided"
+    },
+    "realizedBps": -9.642873397688193,
+    "realizedUsd": -0.17402403762868854
+   },
+   "300": {
+    "impactBps": -30.95963228181419,
+    "impactUsd": -0.5587255987901344,
+    "laterMid": {
+     "ask": {
+      "price": 42687.46,
+      "tsMs": 1704287206851
+     },
+     "bid": {
+      "price": 42686.87,
+      "tsMs": 1704287206851
+     },
+     "mid": 42687.165,
+     "quality": "two_sided"
+    },
+    "realizedBps": 31.719665306257422,
+    "realizedUsd": 0.5724418439579351
+   },
+   "60": {
+    "impactBps": -23.882977054741925,
+    "impactUsd": -0.43101386135132025,
+    "laterMid": {
+     "ask": null,
+     "bid": null,
+     "mid": 42657.05,
+     "quality": "last_trade"
+    },
+    "realizedBps": 24.643010079185153,
+    "realizedUsd": 0.4447301065191209
+   }
+  },
+  "qty": 0.004240801508843524,
+  "quote": {
+   "ask": {
+    "price": 42557.19,
+    "tsMs": 1704286906862
+   },
+   "bid": {
+    "price": 42553.64,
+    "tsMs": 1704286906888
+   },
+   "mid": 42555.415,
+   "quality": "two_sided"
+  },
+  "side": -1,
+  "sideLabel": "SELL",
+  "text": {
+   "ask": "42,557.19",
+   "askTime": "13:01:46.862",
+   "avgPrice": "42,552.18",
+   "bid": "42,553.64",
+   "bidTime": "13:01:46.888",
+   "effective": {
+    "bps": "+0.76",
+    "usd": "+$0.0137"
+   },
+   "fillTime": "13:01:46.901",
+   "fills": [
+    {
+     "price": "42,553.64",
+     "qty": "0.000490"
+    },
+    {
+     "price": "42,551.99",
+     "qty": "0.003751"
+    }
+   ],
+   "horizons": {
+    "1": {
+     "at": "13:01:47.901",
+     "impactBps": "+3.15",
+     "impactUsd": "+$0.0569",
+     "laterMid": "42,541.995",
+     "realizedBps": "\u22122.39",
+     "realizedUsd": "\u2212$0.0432"
+    },
+    "15": {
+     "at": "13:02:01.901",
+     "impactBps": "+10.40",
+     "impactUsd": "+$0.19",
+     "laterMid": "42,511.145",
+     "realizedBps": "\u22129.64",
+     "realizedUsd": "\u2212$0.17"
+    },
+    "300": {
+     "at": "13:06:46.901",
+     "impactBps": "\u221230.96",
+     "impactUsd": "\u2212$0.56",
+     "laterMid": "42,687.165",
+     "realizedBps": "+31.72",
+     "realizedUsd": "+$0.57"
+    },
+    "60": {
+     "at": "13:02:46.901",
+     "impactBps": "\u221223.88",
+     "impactUsd": "\u2212$0.43",
+     "laterMid": "42,657.050",
+     "realizedBps": "+24.64",
+     "realizedUsd": "+$0.44"
+    }
+   },
+   "mid": "42,555.415",
+   "qty": "0.004241"
+  },
+  "tsMs": 1704286906901
+ },
+ "levels": [
+  {
+   "id": "24h",
+   "kind": "density",
+   "label": "24 h",
+   "tile": "day24h",
+   "view": {
+    "pHiTicks": 4578500,
+    "pLoTicks": 4046500,
+    "prints": 2071461,
+    "t0Ms": 1704240000000,
+    "t1Ms": 1704326400000,
+    "windowText": "2024-01-03 00:00:00 to 24:00:00 UTC"
+   }
+  },
+  {
+   "id": "1h",
+   "kind": "density",
+   "label": "1 h",
+   "tile": "hour2h",
+   "view": {
+    "pHiTicks": 4286729,
+    "pLoTicks": 4200163,
+    "prints": 225494,
+    "t0Ms": 1704285106901,
+    "t1Ms": 1704288706901,
+    "windowText": "12:31:46.901 to 13:31:46.901 UTC"
+   }
+  },
+  {
+   "id": "1m",
+   "kind": "prints",
+   "label": "1 min",
+   "tile": "prints1min",
+   "view": {
+    "pHiTicks": 4266946,
+    "pLoTicks": 4249253,
+    "prints": 3969,
+    "t0Ms": 1704286876901,
+    "t1Ms": 1704286936901,
+    "windowText": "13:01:16.901 to 13:02:16.901 UTC"
+   }
+  },
+  {
+   "id": "10s",
+   "kind": "prints",
+   "label": "10 s",
+   "tile": "prints10s",
+   "view": {
+    "pHiTicks": 4257963,
+    "pLoTicks": 4252297,
+    "prints": 637,
+    "t0Ms": 1704286901901,
+    "t1Ms": 1704286911901,
+    "windowText": "13:01:41.901 to 13:01:51.901 UTC"
+   }
+  },
+  {
+   "id": "1s",
+   "kind": "prints",
+   "label": "1 s",
+   "tile": "prints10s",
+   "view": {
+    "pHiTicks": 4255820,
+    "pLoTicks": 4253931,
+    "prints": 85,
+    "t0Ms": 1704286906401,
+    "t1Ms": 1704286907401,
+    "windowText": "13:01:46.401 to 13:01:47.401 UTC"
+   }
+  },
+  {
+   "id": "5m",
+   "kind": "prints",
+   "label": "+5 min",
+   "tile": "act34",
+   "view": {
+    "pHiTicks": 4271188,
+    "pLoTicks": 4249012,
+    "prints": 12225,
+    "t0Ms": 1704286901901,
+    "t1Ms": 1704287206901,
+    "windowText": "13:01:41.901 to 13:06:46.901 UTC"
+   }
+  },
+  {
+   "id": "month",
+   "kind": "month",
+   "label": "month",
+   "tile": "month",
+   "view": null
+  }
+ ],
+ "measureVersion": "1.0.0",
+ "orderId": "ord-moderate-BTCUSDT-425940",
+ "provenance": "Synthetic trader, real Binance prints of 2024-01-03",
+ "source": {
+  "checksumLine": "d892320f4e9b1329ee0274f6656d638ea5306db7d83c4e5a8d1884579a62f74a  BTCUSDT-aggTrades-2024-01-03.zip",
+  "checksumUrl": "https://data.binance.vision/data/spot/daily/aggTrades/BTCUSDT/BTCUSDT-aggTrades-2024-01-03.zip.CHECKSUM",
+  "date": "2024-01-03",
+  "dayHighTicks": 4550000,
+  "dayLowTicks": 4075000,
+  "file": "BTCUSDT-aggTrades-2024-01-03.zip",
+  "firstAggId": 2810358431,
+  "lastAggId": 2812429891,
+  "prints": 2071461,
+  "sha256": "d892320f4e9b1329ee0274f6656d638ea5306db7d83c4e5a8d1884579a62f74a",
+  "symbol": "BTCUSDT",
+  "url": "https://data.binance.vision/data/spot/daily/aggTrades/BTCUSDT/BTCUSDT-aggTrades-2024-01-03.zip"
+ },
+ "storedMeasurement": {
+  "arrivalMid": 42555.415,
+  "feesBps": 9.999239966975557,
+  "file": "ml-service/demo_v2/out/demo-moderate/order_measurements.json",
+  "intendedNotional": 180.46906814146234,
+  "spreadBps": 0.7600330244432302,
+  "totalBps": 10.759272991418785
+ },
+ "tiles": {
+  "act34": {
+   "bytes": 61131,
+   "count": 12225,
+   "file": "act34.bin",
+   "firstAggId": 2811532315,
+   "format": "u32 count; time width; price width; time steps; relative price ticks; flag bytes (bucket*2 + buyer-initiated)",
+   "kind": "prints",
+   "lastAggId": 2811544539,
+   "refTicks": 4255542,
+   "sha256": "4e83e5084fe96ab783b6d5307e5a6da7d64957d43771087837708f6e11944fcc",
+   "t0Ms": 1704286901901,
+   "t1Ms": 1704287206901
+  },
+  "day24h": {
+   "bytes": 88045,
+   "cells": 5869,
+   "file": "day24h.bin",
+   "grid": {
+    "dpTicks": 1000,
+    "dtMs": 150000,
+    "nP": 476,
+    "nT": 576,
+    "p0Ticks": 4075000,
+    "t0Ms": 1704240000000
+   },
+   "kind": "density",
+   "prints": 2071461,
+   "sha256": "5e2ff1eff30ed82906dbc5538dbd20a18fb1607fff8aabc91b1f0a549f32d173",
+   "totals": {
+    "buyN": 891252,
+    "buyVolUnits": 3910399162,
+    "sellN": 1180209,
+    "sellVolUnits": 4209056011
+   },
+   "units": "volume in whole units of 1e-5 BTC; price ticks of 0.01 USD"
+  },
+  "hour2h": {
+   "bytes": 191290,
+   "cells": 12752,
+   "file": "hour2h.bin",
+   "grid": {
+    "dpTicks": 300,
+    "dtMs": 15000,
+    "nP": 990,
+    "nT": 480,
+    "p0Ticks": 4074900,
+    "t0Ms": 1704283200000
+   },
+   "kind": "density",
+   "prints": 622159,
+   "sha256": "6e36daaa10bea6eb388fe8a67fa00fd73ece8d0dec54bce3809820839610e046",
+   "totals": {
+    "buyN": 250145,
+    "buyVolUnits": 1226114831,
+    "sellN": 372014,
+    "sellVolUnits": 1348136688
+   },
+   "units": "volume in whole units of 1e-5 BTC; price ticks of 0.01 USD"
+  },
+  "month": {
+   "bytes": 9264,
+   "days": 31,
+   "file": "month.json",
+   "kind": "month",
+   "sha256": "50b9dad7a10fc74ea5d585067f58d171fadf2e7190ab96759bb8e0e3ff55bddf"
+  },
+  "prints10s": {
+   "bytes": 2554,
+   "count": 637,
+   "file": "prints10s.bin",
+   "firstAggId": 2811532315,
+   "format": "u32 count; time width; price width; time steps; relative price ticks; flag bytes (bucket*2 + buyer-initiated)",
+   "kind": "prints",
+   "lastAggId": 2811532951,
+   "refTicks": 4255542,
+   "sha256": "325c3a4bcb83f7c220a565f7997c68d19333e342184884793bd483b6a8d3d073",
+   "t0Ms": 1704286901901,
+   "t1Ms": 1704286911901
+  },
+  "prints1min": {
+   "bytes": 15882,
+   "count": 3969,
+   "file": "prints1min.bin",
+   "firstAggId": 2811530356,
+   "format": "u32 count; time width; price width; time steps; relative price ticks; flag bytes (bucket*2 + buyer-initiated)",
+   "kind": "prints",
+   "lastAggId": 2811534324,
+   "refTicks": 4255542,
+   "sha256": "4d1a8ebff5fe6e69738a8a4c321cb771bc2f25c71f537d87e9c517e9530b2b41",
+   "t0Ms": 1704286876901,
+   "t1Ms": 1704286936901
+  }
+ },
+ "version": 1
+}

@@ -17,6 +17,7 @@
         "dist",
         "src/**/*.test.ts",
         "src/**/__tests__/*",
-        "src/scripts/*"
+        "src/scripts/*",
+        "src/designV7"
     ]
 }
