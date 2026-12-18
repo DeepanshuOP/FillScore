@@ -127,7 +127,8 @@
    "bidTime": "13:01:46.888",
    "effective": {
     "bps": "+0.76",
-    "usd": "+$0.0137"
+    "usd": "+$0.0137",
+    "usd4": "+$0.0137"
    },
    "fillTime": "13:01:46.901",
    "fills": [
@@ -145,33 +146,41 @@
      "at": "13:01:47.901",
      "impactBps": "+3.15",
      "impactUsd": "+$0.0569",
+     "impactUsd4": "+$0.0569",
      "laterMid": "42,541.995",
      "realizedBps": "\u22122.39",
-     "realizedUsd": "\u2212$0.0432"
+     "realizedUsd": "\u2212$0.0432",
+     "realizedUsd4": "\u2212$0.0432"
     },
     "15": {
      "at": "13:02:01.901",
      "impactBps": "+10.40",
      "impactUsd": "+$0.19",
+     "impactUsd4": "+$0.1877",
      "laterMid": "42,511.145",
      "realizedBps": "\u22129.64",
-     "realizedUsd": "\u2212$0.17"
+     "realizedUsd": "\u2212$0.17",
+     "realizedUsd4": "\u2212$0.1740"
     },
     "300": {
      "at": "13:06:46.901",
      "impactBps": "\u221230.96",
      "impactUsd": "\u2212$0.56",
+     "impactUsd4": "\u2212$0.5587",
      "laterMid": "42,687.165",
      "realizedBps": "+31.72",
-     "realizedUsd": "+$0.57"
+     "realizedUsd": "+$0.57",
+     "realizedUsd4": "+$0.5724"
     },
     "60": {
      "at": "13:02:46.901",
      "impactBps": "\u221223.88",
      "impactUsd": "\u2212$0.43",
+     "impactUsd4": "\u2212$0.4310",
      "laterMid": "42,657.050",
      "realizedBps": "+24.64",
-     "realizedUsd": "+$0.44"
+     "realizedUsd": "+$0.44",
+     "realizedUsd4": "+$0.4447"
     }
    },
    "mid": "42,555.415",

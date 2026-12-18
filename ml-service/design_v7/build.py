@@ -25,7 +25,7 @@ from measure.data.aggtrades import AggTradeWindow
 from measure.enrich_fill import HORIZONS_S, FillInput
 
 from .density import Grid, bin_density, encode_density, price_ticks
-from .figures import fmt_bps, fmt_money, fmt_price, fmt_usd, order_figures
+from .figures import fmt_bps, fmt_money, fmt_price, fmt_usd, fmt_usd4, order_figures
 from .prints import encode_prints
 
 SYMBOL, DAY, ACCOUNT = "BTCUSDT", "2024-01-03", "demo-moderate"
@@ -115,12 +115,13 @@ def _texts(figs: dict) -> dict:
         "mid": fmt_price(q["mid"], 3), "ask": fmt_price(q["ask"]["price"]), "bid": fmt_price(q["bid"]["price"]),
         "askTime": _clock(q["ask"]["tsMs"], 3), "bidTime": _clock(q["bid"]["tsMs"], 3),
         "fills": [{"price": fmt_price(f["price"]), "qty": f"{f['qty']:.6f}"} for f in figs["fills"]],
-        "effective": {"bps": fmt_bps(figs["effective"]["bps"]), "usd": fmt_usd(figs["effective"]["usd"])}, "horizons": {},
+        "effective": {"bps": fmt_bps(figs["effective"]["bps"]), "usd": fmt_usd(figs["effective"]["usd"]), "usd4": fmt_usd4(figs["effective"]["usd"])}, "horizons": {},
     }
     for h, v in figs["horizons"].items():
         if v is not None:
             t["horizons"][h] = {"laterMid": fmt_price(v["laterMid"]["mid"], 3), "realizedBps": fmt_bps(v["realizedBps"]), "impactBps": fmt_bps(v["impactBps"]),
-                                "realizedUsd": fmt_usd(v["realizedUsd"]), "impactUsd": fmt_usd(v["impactUsd"]), "at": _clock(figs["tsMs"] + int(h) * 1000, 3)}
+                                "realizedUsd": fmt_usd(v["realizedUsd"]), "impactUsd": fmt_usd(v["impactUsd"]),
+                                "realizedUsd4": fmt_usd4(v["realizedUsd"]), "impactUsd4": fmt_usd4(v["impactUsd"]), "at": _clock(figs["tsMs"] + int(h) * 1000, 3)}
     return t
 
 

@@ -36,6 +36,11 @@ def fmt_usd(v: float) -> str:
     return ("+" if v > 0 else MINUS) + "$" + s
 
 
+def fmt_usd4(v: float) -> str:
+    s = f"{abs(v):.4f}"
+    return "$0.0000" if float(s) == 0.0 else ("+" if v > 0 else MINUS) + "$" + s
+
+
 def fmt_money(v: float) -> str:
     """An unsigned-style amount with a true minus when negative: $2.60, −$0.04."""
     s = f"{abs(v):,.2f}"

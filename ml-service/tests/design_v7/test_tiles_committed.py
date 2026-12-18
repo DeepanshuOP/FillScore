@@ -111,7 +111,9 @@ def test_the_order_figures_equal_the_hand_computed_values(man):
     assert [x["price"] for x in f["fills"]] == [42553.64, 42551.99]
     assert f["effective"]["bps"] == pytest.approx(0.76000, abs=5e-4)
     assert f["effective"]["usd"] == pytest.approx(0.013716625, abs=1e-6)
-    assert f["text"]["effective"] == {"bps": "+0.76", "usd": "+$0.0137"}
+    assert f["text"]["effective"] == {"bps": "+0.76", "usd": "+$0.0137", "usd4": "+$0.0137"}
+    h = f["text"]["horizons"]["60"]        # the dollars add up in the served text too: +$0.4447 + -$0.4310 = +$0.0137
+    assert (h["realizedUsd4"], h["impactUsd4"]) == ("+$0.4447", "\u2212$0.4310")
 
 
 def test_realized_and_impact_have_opposite_signs_at_every_horizon_and_add_to_the_effective_cost(man):

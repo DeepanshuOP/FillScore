@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from design_v7.figures import fmt_bps, fmt_money, fmt_price, fmt_usd, order_figures
+from design_v7.figures import fmt_bps, fmt_money, fmt_price, fmt_usd, fmt_usd4, order_figures
 from measure.data.aggtrades import AggTradeWindow
 from measure.enrich_fill import FillInput
 
@@ -126,5 +126,7 @@ def test_formatters_are_served_text_with_a_true_minus_and_explicit_signs():
     assert fmt_bps(1.25) == "+1.25" and fmt_bps(-4.75) == "\u22124.75" and fmt_bps(0.0) == "0.00"
     # dollars: four decimals below $0.10 (so $0.0137 keeps its meaning), otherwise two
     assert fmt_usd(0.05) == "+$0.0500" and fmt_usd(1.25) == "+$1.25" and fmt_usd(-0.19) == "\u2212$0.19" and fmt_usd(0.013719) == "+$0.0137" and fmt_usd(0.0) == "$0.00"
+    # four decimals always, for the line that shows effective = realized + impact in dollars
+    assert fmt_usd4(0.013716) == "+$0.0137" and fmt_usd4(-0.4321) == "\u2212$0.4321" and fmt_usd4(0.0) == "$0.0000"
     assert fmt_money(2.6017047) == "$2.60" and fmt_money(-0.0396) == "\u2212$0.04" and fmt_money(-0.001) == "$0.00" and fmt_money(1234.5) == "$1,234.50"
     assert fmt_price(100.0) == "100.00" and fmt_price(42555.415, 3) == "42,555.415"
