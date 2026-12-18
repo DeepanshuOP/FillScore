@@ -8,6 +8,6 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     pool: 'threads',
-    exclude: ['e2e/**', 'e2e-lab/**', 'e2e-v6/**','e2e-shots/**', 'node_modules/**', '.next/**'], // Playwright specs run under `npm run test:e2e`, `test:lab` and `test:shots`
+    exclude: ['e2e/**', 'e2e-lab/**', 'e2e-shots/**', 'node_modules/**', '.next/**'], // Playwright specs run under `npm run test:e2e`, `test:lab` and `test:shots`
   },
 })

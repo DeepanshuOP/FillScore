@@ -153,10 +153,6 @@
 .fs-word-stamp[data-in='true'] { animation: fs-word-in 360ms var(--ui-ease-out) both; }
 @keyframes fs-word-in { 0% { opacity: 0; transform: rotate(0deg) scale(1.5); } 60% { opacity: 1; transform: rotate(-4deg) scale(0.96); } 100% { transform: rotate(-4deg) scale(1); } }
 
-/* the display figure's cents while NumberFlow rolls (SplitFigure): a tone step, behind a narrow counter mask */
-.fs-split-roll { --number-flow-mask-height: 0.12em; }
-.fs-split-roll::part(fraction), .fs-split-roll::part(decimal) { color: var(--ui-graphite); }
-
 /* ---------- the ticker tape (strip) ---------- */
 .fs-strip { position: relative; background: var(--ui-raised); box-shadow: 0 1px 0 var(--ui-rule), 0 18px 30px -22px rgb(18 18 16 / 0.35); }
 

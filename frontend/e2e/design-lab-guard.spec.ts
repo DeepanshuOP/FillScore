@@ -16,7 +16,8 @@ for (const path of ['/design-lab', '/design-lab/dashboard', '/design-lab/hero', 
   // order 2026-12-17 (B0c): every page the v3 round still has in the tree, the type specimen first (the one a visitor could guess)
   '/design-lab/v3/specimen', '/design-lab/v3/tape/hero', '/design-lab/v3/tape/receipt', '/design-lab/v3/tape/tokens',
   '/design-lab/v3/grid/hero', '/design-lab/v3/grid/overview', '/design-lab/v3/grid/receipt', '/design-lab/v3/grid/tokens',
-  // design v6 (order 2026-12-18, D3): the three direction prototypes, their Home screens and the index
+  // design v6 (order 2026-12-18, D3): the three direction prototypes, their Home screens and the index. Deleted on 2026-12-18 (v7 step 1);
+  // the paths stay in the list, as a removed path must also not be served.
   '/design-lab/v6', '/design-lab/v6/a', '/design-lab/v6/b', '/design-lab/v6/c', '/design-lab/v6/a/app', '/design-lab/v6/b/app', '/design-lab/v6/c/app']) {
   test(`${path} is not found in production`, async ({ request }) => {
     const res = await request.get(path)

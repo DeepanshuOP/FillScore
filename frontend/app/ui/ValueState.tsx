@@ -14,7 +14,7 @@ import { NOT_COMPUTED } from '../utils/notComputed'
  *                 marker, dotted box, the stored phrase "not computed for this data" and one line of why. Never a zero.
  *
  * The state is carried by shape, line style and words; colour only repeats it (a test enforces this).
- * `children` (measured only) replaces the plain figure, so an animated NumberFlow can sit inside the same frame.
+ * `children` (measured only) replaces the plain figure, so a different rendering of the same served figure can sit inside the same frame.
  */
 type Size = 'xl' | 'lg' | 'md' | 'cell' | 'inline'
 

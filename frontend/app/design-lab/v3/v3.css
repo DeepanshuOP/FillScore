@@ -154,9 +154,7 @@
 .t-seg button { border: 0; background: transparent; height: 34px; padding: 0 16px; border-radius: 999px; font-weight: 500; font-size: 14px; color: var(--v3-graphite); transition: background-color 150ms ease, color 150ms ease; }
 .t-seg button[aria-pressed='true'] { background: var(--v3-ink); color: var(--v3-paper); }
 .t-total { display: block; margin: 18px 0 6px -0.04em; font-weight: 900; letter-spacing: -0.055em; line-height: 0.8; font-size: clamp(120px, 16.5vw, 262px); }
-.t-total .dec, .t-total .counter-roll::part(fraction), .t-total .counter-roll::part(decimal) { color: var(--v3-graphite); }
-/* the mechanical counter: digits roll behind a narrow mask, like the drums of a tally counter */
-.t-total .counter-roll { --number-flow-mask-height: 0.12em; }
+.t-total .dec { color: var(--v3-graphite); }
 .t-cap { font-size: 18px; line-height: 1.45; max-width: 60ch; margin: 0.32em 0 0; padding-top: 34px; }
 .t-cap b { font-weight: 700; }
 .t-sub { font-size: 13px; color: var(--v3-graphite); margin-top: 8px; }

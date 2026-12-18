@@ -2,6 +2,11 @@
 
 This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A new session reads the brief, then this file, then `docs/HANDOFF.md`, and continues from "Next concrete action".
 
+## Order of 2026-12-18 (second): design v7 "Powers of Ten for one trade", a vertical slice behind two review gates
+
+- **Next concrete action: step 2 (order and day), then step 3 (data).** Steps run 1 to 10 with a stop after step 5 ("Waiting for Deepanshu: Gate 0 and storyboard review"). Everything lives under `/design-lab/v7` (404 in production); no production page changes.
+- **Step 1 done: clean-up.** Deleted `frontend/app/design-lab/v6`, `app/components/marketing/v6` (the prototype scenes, only the v6 pages imported them), `e2e-v6`, `playwright.v6.config.ts`, the `test:v6` script, `app/ui/Figure.tsx` and its test, the v3 lab's `Counter.tsx`, and the dependency `@number-flow/react` (`npm uninstall`). The two v3 lab overviews that used `Counter` now print the same served text through `design-lab/v3/Amount.tsx` (plain text, no roll). Two now-dead CSS blocks (`.fs-split-roll`, `.counter-roll`) removed. `docs/design/v6/RESEARCH.md` kept (the other v6 docs stay as records). **Proof production imports none of it:** `grep -rn "number-flow|ui/Figure|design-lab/v6"` over `app lib components` finds nothing (the one hit is the guard spec's path list, kept on purpose: a removed path must still answer 404); after `rm -rf .next`, `npm run build` exit 0 and `grep -rli "number-flow|numberflow" .next/static .next/server` finds nothing. `tsc --noEmit --incremental false` exit 0; lint `27 problems (0 errors, 27 warnings)` (down from 30); vitest `1281 passed, 1 failed` where the one is `adviceCopyAll.test.ts` hitting its 5 s timeout under load (the known flake of Phase 0.1; it passes alone, `7 passed`). `THIRD_PARTY_LICENSES.md` rows for number-flow and Instrument Serif marked removed. One guard denial: an inline Python script that would have edited that file; I used the Edit tool instead.
+
 ## Orders of 2026-12-18: Phase 0 (safe to push), then design v6 D1 to D3
 
 - **Next concrete action: Waiting for Deepanshu: pick a v6 direction** (A "Ledger", B "Instrument", C "Plate", or a named mix; open decisions in `docs/design/v6/DIRECTION.md` section 8 and the end of `DIRECTIONS.md`). Deepanshu typed "continue" on 2026-12-17 after Phase 0.

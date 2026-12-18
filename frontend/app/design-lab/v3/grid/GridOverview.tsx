@@ -1,9 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { USD_FORMAT } from '../../../ui/Figure'
 import { formatScore } from '../../../ui/format'
-import { Counter } from '../Counter'
+import { Amount } from '../Amount'
 import { ACCOUNT, account, FILTERS, formatSignedBps, formatUsd, monthTotals, orders, PERIOD_LABEL, PROVENANCE, term, termTotals, utcDateTime, type OrderFilter } from '../data'
 import { nearest, useMonthTicks, useTickNav } from '../month'
 import { ThemeToggle } from '../ThemeScope'
@@ -73,7 +72,7 @@ export function GridOverview({ initialOpen = null }: { initialOpen?: string | nu
       <main className="g-wrap g-ov-top">
         <h1 className="sr-only">What {PERIOD_LABEL} cost</h1>
         <div className="g-12" style={{ alignItems: 'end' }}>
-          <div className="g-total"><Counter value={m.usd} text={formatUsd(m.usd)} format={USD_FORMAT} /></div>
+          <div className="g-total"><Amount text={formatUsd(m.usd)} /></div>
           <div className="g-grade" role="img" aria-label={`Graded ${account.v2.grade}, ${formatScore(account.v2.composite)} of 100`}>
             <span className="letter" aria-hidden>{account.v2.grade}</span>
             <div aria-hidden>
@@ -82,7 +81,7 @@ export function GridOverview({ initialOpen = null }: { initialOpen?: string | nu
             </div>
           </div>
           <p className="g-ov-cap">
-            <strong><Counter value={m.orders} text={String(m.orders)} format={{ maximumFractionDigits: 0 }} /> orders</strong> paid <span className="hl">{formatUsd(m.usd)}</span> in {PERIOD_LABEL}: {formatSignedBps(m.bps)} of the {formatUsd(m.notional)} they set out to trade, measured against Binance public prints.
+            <strong><Amount text={String(m.orders)} /> orders</strong> paid <span className="hl">{formatUsd(m.usd)}</span> in {PERIOD_LABEL}: {formatSignedBps(m.bps)} of the {formatUsd(m.notional)} they set out to trade, measured against Binance public prints.
           </p>
           <div className="g-seg" role="group" aria-label="Orders">
             {FILTERS.map((f) => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>)}
@@ -96,7 +95,7 @@ export function GridOverview({ initialOpen = null }: { initialOpen?: string | nu
               <span className={`lab${i % 2 ? ' ind' : ''}`}>{label}</span>
               <span className="src">sum over {m.orders} orders</span>
               <span className="bps" />
-              <span className="usd"><Counter value={t[k]} text={formatUsd(t[k])} format={USD_FORMAT} /></span>
+              <span className="usd"><Amount text={formatUsd(t[k])} /></span>
             </div>
           ))}
         </div>

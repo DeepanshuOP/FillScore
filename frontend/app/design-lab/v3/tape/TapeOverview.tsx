@@ -2,16 +2,14 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { USD_FORMAT } from '../../../ui/Figure'
 import { formatScore } from '../../../ui/format'
-import { Counter } from '../Counter'
+import { Amount } from '../Amount'
 import { ACCOUNT, account, FILTERS, formatSignedBps, formatUsd, monthTotals, orders, PERIOD_LABEL, PROVENANCE, term, termTotals, utcDateTime, type OrderFilter } from '../data'
 import { nearest, useMonthTicks, useTickNav } from '../month'
 import { ThemeToggle } from '../ThemeScope'
 import { GradeStamp } from './GradeStamp'
 import { TapeReceipt } from './TapeReceipt'
 
-const INT = { maximumFractionDigits: 0 } as const
 const TAPE_H = 132
 
 /** The month as a ticker tape: one tick per order on January's time axis. Hover, focus or arrow keys preview the order's
@@ -85,9 +83,9 @@ export function TapeOverview({ initialOpen = null }: { initialOpen?: string | nu
               {FILTERS.map((f) => <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>)}
             </div>
             <h1 className="sr-only">What {PERIOD_LABEL} cost</h1>
-            <div className="t-total"><Counter value={m.usd} text={formatUsd(m.usd)} format={USD_FORMAT} /></div>
+            <div className="t-total"><Amount text={formatUsd(m.usd)} /></div>
             <p className="t-cap">
-              <b><Counter value={m.orders} text={String(m.orders)} format={INT} /> orders</b> paid <b>{formatUsd(m.usd)}</b> in {PERIOD_LABEL}, {formatSignedBps(m.bps)} of the {formatUsd(m.notional)} they set out to trade.
+              <b><Amount text={String(m.orders)} /> orders</b> paid <b>{formatUsd(m.usd)}</b> in {PERIOD_LABEL}, {formatSignedBps(m.bps)} of the {formatUsd(m.notional)} they set out to trade.
             </p>
             <p className="t-sub">Measured against Binance public prints. Fees are the account&apos;s real rates.</p>
           </div>
@@ -101,7 +99,7 @@ export function TapeOverview({ initialOpen = null }: { initialOpen?: string | nu
         <MonthTape onOpen={(i) => setOpenId(orders[i].order.orderId)} />
         <div className="t-terms">
           {([['spread', 'Spread paid'], ['impactTiming', 'Impact and timing'], ['unfilled', 'Unfilled part'], ['fees', 'Fees']] as const).map(([k, label]) => (
-            <div key={k} className="t-term"><div className="l">{label}</div><div className="v"><Counter value={t[k]} text={formatUsd(t[k])} format={USD_FORMAT} /></div></div>
+            <div key={k} className="t-term"><div className="l">{label}</div><div className="v"><Amount text={formatUsd(t[k])} /></div></div>
           ))}
         </div>
       </main>

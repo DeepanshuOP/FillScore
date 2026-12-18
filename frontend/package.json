@@ -12,13 +12,11 @@
     "lint": "eslint",
     "test:e2e": "playwright test",
     "test:lab": "playwright test -c playwright.lab.config.ts",
-    "test:v6": "playwright test -c playwright.v6.config.ts",
     "test:shots": "playwright test -c playwright.shots.config.ts"
   },
   "dependencies": {
     "@gsap/react": "2.1.2",
     "@noble/ed25519": "3.2.0",
-    "@number-flow/react": "0.6.2",
     "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
     "@opentelemetry/instrumentation-undici": "^0.36.1",
     "@opentelemetry/resources": "^3.1.2",
