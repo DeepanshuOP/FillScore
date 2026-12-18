@@ -25,7 +25,7 @@ for (const path of ['/design-lab', '/design-lab/dashboard', '/design-lab/hero', 
   '/design-lab/v7/tiles/day24h.bin', '/design-lab/v7/tiles/month.json',
   // design v8 (order 2026-12-19): the index, the system page, the home hero and the app Home. The poster images are served by a route
   // handler of their own (it checks the lab flag itself), so one is listed too.
-  '/design-lab/v8', '/design-lab/v8/system', '/design-lab/v8/home', '/design-lab/v8/app', '/design-lab/v8/poster/poster-light.webp']) {
+  '/design-lab/v8', '/design-lab/v8/system', '/design-lab/v8/home', '/design-lab/v8/app', '/design-lab/v8/poster/poster-light-wide.webp', '/design-lab/v8/poster/poster-dark-tall.webp']) {
   test(`${path} is not found in production`, async ({ request }) => {
     const res = await request.get(path)
     expect(res.status()).toBe(404)

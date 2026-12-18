@@ -1,0 +1,292 @@
+/**
+ * Canvas 2D drawing of the Trade Inspector. Positions are layout (a served time and price mapped to pixels); every printed figure is a
+ * string from the manifest. No WebGL: a 2D canvas draws the 12,000 prints of the longest window in one frame.
+ */
+import type { Density, Prints } from './decode'
+import { clockLabel, makeScale, niceTimeStep, priceTicks, timeTicks, type Rect, type View } from './geometry'
+import { overlayFor, signedRows, type Horizon, type InspectorManifest, type LevelId } from './inspectorModel'
+
+export type Palette = { page: string; card: string; stage: string; ink: string; inkOn: string; muted: string; faint: string; hairline: string; buy: string; sell: string; focus: string }
+export type Fonts = { mono: string; body: string }
+
+export type DensityLayer = { kind: 'density'; alpha: number; cells: Density; grid: { t0Ms: number; dtMs: number; p0Ticks: number; dpTicks: number }; maxN: number }
+export type PrintsLayer = { kind: 'prints'; alpha: number; prints: Prints }
+export type Layer = DensityLayer | PrintsLayer
+export type Cross = { t: number; ticks: number; kind: 'print' | 'cell'; index: number } | null
+
+export const MARGIN = { l: 62, r: 14, t: 12, b: 28 }
+export const PANEL_MAX = 0.42
+
+export function plotRect(width: number, height: number, panelFrac: number): Rect {
+  const h = (height - MARGIN.t - MARGIN.b) * (1 - panelFrac)
+  return { x: MARGIN.l, y: MARGIN.t, w: Math.max(10, width - MARGIN.l - MARGIN.r), h: Math.max(10, h) }
+}
+
+export function hexToRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1, 7), 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+export const rgba = (hex: string, a: number) => { const [r, g, b] = hexToRgb(hex); return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a)).toFixed(3)})` }
+export function mixRgb(a: string, b: string, t: number): [number, number, number] {
+  const [ar, ag, ab] = hexToRgb(a)
+  const [br, bg, bb] = hexToRgb(b)
+  return [Math.round(ar + (br - ar) * t), Math.round(ag + (bg - ag) * t), Math.round(ab + (bb - ab) * t)]
+}
+
+/** Glyph radius in CSS pixels from the size bucket and the window's span: the fewer the prints on screen, the larger each one is drawn. */
+export function glyphRadius(bucket: number, spanMs: number): number {
+  const k = Math.min(1, Math.max(0.3, Math.pow(1500 / spanMs, 0.3)))
+  return Math.min(spanMs > 60_000 ? 1.7 : 13, (1.2 + bucket * 0.8) * k) // a wide window holds thousands of prints: small, filled dots
+}
+
+export type Glyph = { x: number; y: number; r: number; buy: boolean }
+
+/** The prints inside a window, as pixel glyphs. Times and prices map linearly; a print is never moved off its own price. */
+export function printGlyphs(p: Prints, view: View, rect: Rect): Glyph[] {
+  const sc = makeScale(view, rect)
+  const span = view.t1 - view.t0
+  const out: Glyph[] = []
+  for (let i = 0; i < p.ts.length; i++) {
+    const t = p.ts[i]
+    if (t < view.t0 || t > view.t1) continue
+    const y = sc.y(p.ticks[i])
+    if (y < rect.y - 14 || y > rect.y + rect.h + 14) continue
+    out.push({ x: sc.x(t), y, r: glyphRadius(p.bucket[i], span), buy: p.buy[i] === 1 })
+  }
+  return out
+}
+
+const usd = (ticks: number, dp = 2) => (ticks / 100).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp })
+
+function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, fill: string, ground: string) {
+  ctx.lineWidth = 3.5
+  ctx.strokeStyle = ground
+  ctx.lineJoin = 'round'
+  ctx.strokeText(text, x, y)
+  ctx.fillStyle = fill
+  ctx.fillText(text, x, y)
+}
+
+export type DrawArgs = {
+  ctx: CanvasRenderingContext2D
+  width: number
+  height: number
+  palette: Palette
+  fonts: Fonts
+  view: View
+  layers: Layer[]
+  level: LevelId
+  panelFrac: number
+  manifest: InspectorManifest
+  horizon: Horizon
+  cross: Cross
+}
+
+export function drawInspector(a: DrawArgs): void {
+  const { ctx, width, height, palette: P, fonts, view, layers, level, panelFrac, manifest: M, horizon, cross } = a
+  const ov = overlayFor(level)
+  ctx.save()
+  ctx.clearRect(0, 0, width, height)
+  ctx.fillStyle = P.card
+  ctx.fillRect(0, 0, width, height)
+  const rect = plotRect(width, height, panelFrac)
+  const sc = makeScale(view, rect)
+  const mono = (px: number, w = 500) => { ctx.font = `${w} ${px}px ${fonts.mono}` }
+
+  // grid and axes (prices in dollars, times in UTC)
+  const pLoUsd = view.pLo / 100
+  const pHiUsd = view.pHi / 100
+  const pTicks = priceTicks(pLoUsd, pHiUsd, Math.max(3, Math.round(rect.h / 56)))
+  const step = niceTimeStep(view.t1 - view.t0, Math.max(3, Math.round(rect.w / 130)))
+  const tTicks = timeTicks(view.t0, view.t1, step)
+  ctx.lineWidth = 1
+  ctx.strokeStyle = rgba(P.hairline, 1)
+  ctx.beginPath()
+  for (const p of pTicks) { const y = Math.round(sc.y(p * 100)) + 0.5; ctx.moveTo(rect.x, y); ctx.lineTo(rect.x + rect.w, y) }
+  for (const t of tTicks) { const x = Math.round(sc.x(t)) + 0.5; ctx.moveTo(x, rect.y); ctx.lineTo(x, rect.y + rect.h) }
+  ctx.stroke()
+  mono(12)
+  ctx.fillStyle = P.muted
+  ctx.textAlign = 'right'
+  ctx.textBaseline = 'middle'
+  const dpPrice = pTicks.length > 1 && pTicks[1] - pTicks[0] < 1 ? 2 : 0
+  for (const p of pTicks) ctx.fillText(p.toLocaleString('en-US', { minimumFractionDigits: dpPrice, maximumFractionDigits: dpPrice }), rect.x - 8, sc.y(p * 100))
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'top'
+  for (const t of tTicks) { const x = sc.x(t); if (x > rect.x + 18 && x < rect.x + rect.w - 18) ctx.fillText(clockLabel(t, step), x, rect.y + rect.h + 8) }
+
+  // the field: density cells or single prints, clipped to the plot
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(rect.x, rect.y, rect.w, rect.h)
+  ctx.clip()
+  for (const layer of layers) {
+    if (layer.alpha <= 0.003) continue
+    if (layer.kind === 'density') {
+      const { cells, grid, maxN } = layer
+      const cw = Math.max(1.4, grid.dtMs * sc.kx)
+      const lnMax = Math.log1p(maxN)
+      for (let i = 0; i < cells.ti.length; i++) {
+        const t = grid.t0Ms + cells.ti[i] * grid.dtMs
+        if (t + grid.dtMs < view.t0 || t > view.t1) continue
+        const lo = grid.p0Ticks + cells.pi[i] * grid.dpTicks
+        const ch = Math.max(1.4, grid.dpTicks * sc.ky)
+        const y = sc.y(lo + grid.dpTicks)
+        if (y > rect.y + rect.h || y + ch < rect.y) continue
+        const n = cells.buyN[i] + cells.sellN[i]
+        const vol = cells.buyVol[i] + cells.sellVol[i]
+        const share = vol > 0 ? cells.buyVol[i] / vol : 0.5
+        const [r, g, b] = mixRgb(P.sell, P.buy, share)
+        const dens = Math.min(1, Math.log1p(n) / lnMax)
+        ctx.fillStyle = `rgba(${r},${g},${b},${(layer.alpha * (0.22 + 0.78 * dens)).toFixed(3)})`
+        ctx.fillRect(sc.x(t), y, cw, ch)
+      }
+    } else {
+      const glyphs = printGlyphs(layer.prints, view, rect)
+      ctx.globalAlpha = layer.alpha
+      for (const g of glyphs) {
+        ctx.beginPath()
+        ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2)
+        if (g.buy || g.r < 2.2) { ctx.fillStyle = rgba(g.buy ? P.buy : P.sell, 0.78); ctx.fill() }
+        else { ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(P.sell, 0.95); ctx.stroke() } // seller-initiated prints are rings once they are large enough to see
+      }
+      ctx.globalAlpha = 1
+    }
+  }
+
+  // overlays: the mid, the two prints that set it, the fill, the caliper
+  const f = M.figures
+  const fx = sc.x(f.tsMs)
+  const fy = sc.y(f.avgPrice * 100)
+  const my = sc.y(f.quote.mid * 100)
+  ctx.textBaseline = 'alphabetic'
+  if (ov.mid) {
+    ctx.setLineDash([5, 4])
+    ctx.lineWidth = 1.25
+    ctx.strokeStyle = P.ink
+    ctx.beginPath(); ctx.moveTo(rect.x, my); ctx.lineTo(Math.max(rect.x, Math.min(rect.x + rect.w, fx)), my); ctx.stroke()
+    ctx.setLineDash([])
+    mono(12, 600)
+    ctx.textAlign = 'left'
+    if (level !== '5m') halo(ctx, `mid ${f.text.mid}`, rect.x + 8, my - 7, P.ink, P.card)
+  }
+  if (ov.quotePrints) {
+    mono(12, 600)
+    for (const [q, label, side] of [[f.quote.ask, `buyer-initiated print ${f.text.ask}`, 'up'], [f.quote.bid, `seller-initiated print ${f.text.bid}`, 'down']] as const) {
+      const x = sc.x(q.tsMs)
+      const y = sc.y(q.price * 100)
+      ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2)
+      ctx.lineWidth = 2; ctx.strokeStyle = P.ink; ctx.stroke()
+      ctx.textAlign = x > rect.x + rect.w * 0.6 ? 'right' : 'left'
+      halo(ctx, label, x + (ctx.textAlign === 'right' ? -14 : 14), y + (side === 'up' ? -10 : 18), P.ink, P.card)
+    }
+  }
+  if (ov.caliper === 'effective') {
+    const x = fx + 26
+    ctx.lineWidth = 2
+    ctx.strokeStyle = P.ink
+    ctx.beginPath()
+    ctx.moveTo(x - 6, my); ctx.lineTo(x, my); ctx.lineTo(x, fy); ctx.lineTo(x - 6, fy)
+    ctx.stroke()
+    mono(13, 700)
+    ctx.textAlign = 'left'
+    halo(ctx, `${f.text.effective.bps} bps, ${f.text.effective.usd4}`, x + 8, (my + fy) / 2 + 5, P.ink, P.card)
+  }
+  // later mids at the four horizons (+5 min level)
+  if (level === '5m') {
+    mono(12, 600)
+    ctx.textAlign = 'center'
+    for (const h of ['1', '15', '60', '300'] as const) {
+      const fig = f.horizons[h]
+      if (!fig) continue
+      const x = sc.x(f.tsMs + Number(h) * 1000)
+      const y = sc.y(fig.laterMid.mid * 100)
+      const on = h === horizon
+      ctx.beginPath(); ctx.arc(x, y, on ? 6 : 4.5, 0, Math.PI * 2)
+      ctx.fillStyle = on ? P.ink : P.card; ctx.fill()
+      ctx.lineWidth = 2; ctx.strokeStyle = P.ink; ctx.stroke()
+      if (x - fx > 70) halo(ctx, h === '60' ? '+1 min' : '+5 min', Math.min(x, rect.x + rect.w - 24), y - 12, P.ink, P.card) // the two near ones sit on the fill at this scale: dots only
+    }
+  }
+  // the fill marker, in ink
+  if (ov.fill) {
+    ctx.beginPath(); ctx.arc(fx, fy, 6.5, 0, Math.PI * 2)
+    ctx.fillStyle = P.ink; ctx.fill()
+    ctx.lineWidth = 2.5; ctx.strokeStyle = P.card; ctx.stroke()
+    if (fx > rect.x && fx < rect.x + rect.w) {
+      mono(12, 700)
+      const label = `${f.sideLabel} ${f.text.qty} BTC at ${f.text.avgPrice}`
+      ctx.textAlign = fx + 12 + ctx.measureText(label).width > rect.x + rect.w ? 'right' : 'left'
+      halo(ctx, label, fx + (ctx.textAlign === 'right' ? -12 : 12), fy + (ov.caliper === 'effective' ? 22 : -12), P.ink, P.card)
+    }
+  }
+  // crosshair
+  if (cross) {
+    const cx = sc.x(cross.t)
+    ctx.lineWidth = 1
+    ctx.strokeStyle = rgba(P.ink, 0.55)
+    ctx.setLineDash([2, 3])
+    ctx.beginPath(); ctx.moveTo(Math.round(cx) + 0.5, rect.y); ctx.lineTo(Math.round(cx) + 0.5, rect.y + rect.h); ctx.stroke()
+    ctx.setLineDash([])
+    ctx.beginPath(); ctx.arc(cx, sc.y(cross.ticks), cross.kind === 'print' ? 6 : 4, 0, Math.PI * 2)
+    ctx.lineWidth = 2; ctx.strokeStyle = P.focus; ctx.stroke()
+  }
+  ctx.restore()
+
+  // plot border
+  ctx.strokeStyle = P.hairline
+  ctx.lineWidth = 1
+  ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w, rect.h)
+
+  // the signed bracket panel under the chart at +5 min: effective = realized + impact as lengths on one axis, in bps
+  if (panelFrac > 0.02) {
+    const fig = f.horizons[horizon]
+    const py = rect.y + rect.h + MARGIN.b - 6
+    const ph = height - py - 8
+    ctx.save()
+    ctx.globalAlpha = Math.min(1, panelFrac / PANEL_MAX)
+    ctx.fillStyle = P.stage
+    ctx.fillRect(rect.x, py, rect.w, ph)
+    if (fig) {
+      const eff = f.effective.bps
+      const rows = signedRows(eff, fig.impactBps)
+      const lim = Math.max(Math.abs(fig.impactBps), Math.abs(eff), Math.abs(fig.realizedBps)) * 1.12 || 1
+      const ax: Rect = { x: rect.x + 120, y: py, w: rect.w - 120 - 150, h: ph }
+      const X = (bps: number) => ax.x + ((bps + lim) / (2 * lim)) * ax.w
+      const rowH = ph / 3.6
+      const text = f.text.horizons[horizon]
+      const draw = (i: number, label: string, from: number, to: number, value: string, strong: boolean) => {
+        const y = py + 10 + i * rowH + rowH / 2
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
+        mono(12, 600); ctx.fillStyle = P.ink; ctx.fillText(label, rect.x + 10, y)
+        const x0 = X(from)
+        const x1 = X(to)
+        ctx.lineWidth = strong ? 3 : 2.5
+        ctx.strokeStyle = strong ? P.ink : P.muted
+        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y)
+        ctx.moveTo(x0, y - 5); ctx.lineTo(x0, y + 5); ctx.moveTo(x1, y - 5); ctx.lineTo(x1, y + 5)
+        ctx.stroke()
+        ctx.textAlign = 'left'
+        ctx.fillStyle = P.ink
+        mono(12, 700)
+        ctx.fillText(value, ax.x + ax.w + 12, y)
+      }
+      // zero line
+      ctx.strokeStyle = P.faint; ctx.lineWidth = 1; ctx.setLineDash([3, 3])
+      ctx.beginPath(); ctx.moveTo(X(0) + 0.5, py + 14); ctx.lineTo(X(0) + 0.5, py + ph - 4); ctx.stroke(); ctx.setLineDash([])
+      mono(11, 600); ctx.fillStyle = P.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top'
+      ctx.fillText('0 bps', X(0), py + 1)
+      draw(0, 'impact', rows.impact.from, rows.impact.to, text ? `${text.impactBps} bps` : '', false)
+      draw(1, 'realized', rows.realized.from, rows.realized.to, text ? `${text.realizedBps} bps` : '', false)
+      draw(2, 'effective', rows.effective.from, rows.effective.to, `${f.text.effective.bps} bps`, true)
+      if (rows.splitOutside) {
+        mono(12, 500); ctx.fillStyle = P.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
+        ctx.fillText('The split point lies outside the bracket: the two parts have opposite signs.', rect.x + 10, py + ph - 4)
+      }
+    }
+    ctx.restore()
+  }
+  ctx.restore()
+}
+
+export { usd as priceText }
