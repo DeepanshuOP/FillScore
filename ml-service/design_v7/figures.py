@@ -51,6 +51,18 @@ def fmt_price(v: float, dp: int = 2) -> str:
     return f"{v:,.{dp}f}"
 
 
+def fee_figure(fees_usd: Sequence[float], notionals: Sequence[float]) -> dict:
+    """The order's fee: the sum of the stored per-fill `feeUsd`, and that sum over the executed notional (price x quantity summed) in bps."""
+    if not fees_usd or len(fees_usd) != len(notionals):
+        raise ValueError("a fee needs one fee and one notional per fill")
+    notional = sum(notionals)
+    if not notional > 0:
+        raise ValueError("the executed notional must be positive")
+    usd = sum(fees_usd)
+    bps = usd / notional * 1e4
+    return {"usd": usd, "bps": bps, "text": {"usd": fmt_money(usd), "usd4": f"${usd:.4f}", "bps": f"{bps:.2f}"}}
+
+
 def _quote(window: AggTradeWindow, t_ms: int) -> dict:
     q = quote_at(window, t_ms)
     return {

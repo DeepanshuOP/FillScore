@@ -25,7 +25,7 @@ from measure.data.aggtrades import AggTradeWindow
 from measure.enrich_fill import HORIZONS_S, FillInput
 
 from .density import Grid, bin_density, encode_density, price_ticks
-from .figures import fmt_bps, fmt_money, fmt_price, fmt_usd, fmt_usd4, order_figures
+from .figures import fee_figure, fmt_bps, fmt_money, fmt_price, fmt_usd, fmt_usd4, order_figures
 from .prints import encode_prints
 
 SYMBOL, DAY, ACCOUNT = "BTCUSDT", "2024-01-03", "demo-moderate"
@@ -206,6 +206,9 @@ def build(source_dir: Path, out: Path) -> dict:
     stored = next(m for m in json.loads((ROOT / "ml-service/demo_v2/out" / ACCOUNT / "order_measurements.json").read_text()) if m["orderId"] == ORDER_ID)
     sf = stored["shortfall"]
     figs["text"] = _texts(figs)
+    rows = [t for t in json.loads((ROOT / "ml-service/demo_v2/out" / ACCOUNT / "trades.json").read_text()) if t["orderId"] == ORDER_ID]
+    figs["fee"] = fee_figure([float(t["feeUsd"]) for t in rows], [float(t["executionPrice"]) * float(t["quantity"]) for t in rows])   # v8: the stored fee, for the inspector's readout
+    figs["text"]["fee"] = figs["fee"]["text"]
     total_bytes = sum(t["bytes"] for t in tiles.values())
     if total_bytes > LIMIT_TOTAL or tiles["day24h"]["bytes"] > LIMIT_DAY:
         raise SystemExit(f"over budget: total {total_bytes}, day24h {tiles['day24h']['bytes']}")

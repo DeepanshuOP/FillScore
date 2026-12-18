@@ -22,7 +22,10 @@ for (const path of ['/design-lab', '/design-lab/dashboard', '/design-lab/hero', 
   // design v7 (order 2026-12-18, step 5): the index, the storyboard, and the two route handlers that serve files (they do not pass through
   // the lab layout, so each answers 404 by itself; the names are real files, so a 404 here is the guard and not a missing file).
   '/design-lab/v7', '/design-lab/v7/storyboard', '/design-lab/v7/storyboard/frames/sb-1-day.png', '/design-lab/v7/tiles/manifest.json',
-  '/design-lab/v7/tiles/day24h.bin', '/design-lab/v7/tiles/month.json']) {
+  '/design-lab/v7/tiles/day24h.bin', '/design-lab/v7/tiles/month.json',
+  // design v8 (order 2026-12-19): the index, the system page, the home hero and the app Home. The poster images are served by a route
+  // handler of their own (it checks the lab flag itself), so one is listed too.
+  '/design-lab/v8', '/design-lab/v8/system', '/design-lab/v8/home', '/design-lab/v8/app', '/design-lab/v8/poster/poster-light.webp']) {
   test(`${path} is not found in production`, async ({ request }) => {
     const res = await request.get(path)
     expect(res.status()).toBe(404)

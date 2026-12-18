@@ -130,3 +130,23 @@ def test_formatters_are_served_text_with_a_true_minus_and_explicit_signs():
     assert fmt_usd4(0.013716) == "+$0.0137" and fmt_usd4(-0.4321) == "\u2212$0.4321" and fmt_usd4(0.0) == "$0.0000"
     assert fmt_money(2.6017047) == "$2.60" and fmt_money(-0.0396) == "\u2212$0.04" and fmt_money(-0.001) == "$0.00" and fmt_money(1234.5) == "$1,234.50"
     assert fmt_price(100.0) == "100.00" and fmt_price(42555.415, 3) == "42,555.415"
+
+
+# v8 (step 3): the fee line of the order, for the inspector's readout. Fee in dollars is the sum of the stored per-fill `feeUsd`;
+# the rate is that sum over the executed notional (sum of price x quantity), in bps. Hand fixture: fees 0.02 and 0.18 on notionals
+# 20.0 and 180.0: dollars 0.02 + 0.18 = 0.20; bps = 0.20 / (20 + 180) x 1e4 = 10.0.
+def test_fee_figure_is_the_stored_fee_over_the_executed_notional():
+    from design_v7.figures import fee_figure
+    f = fee_figure([0.02, 0.18], [20.0, 180.0])
+    assert f["usd"] == pytest.approx(0.20) and f["bps"] == pytest.approx(10.0)
+    assert f["text"] == {"usd": "$0.20", "usd4": "$0.2000", "bps": "10.00"}
+
+
+def test_fee_figure_refuses_what_it_cannot_measure():
+    from design_v7.figures import fee_figure
+    with pytest.raises(ValueError):
+        fee_figure([], [])
+    with pytest.raises(ValueError):
+        fee_figure([0.02], [20.0, 180.0])
+    with pytest.raises(ValueError):
+        fee_figure([0.02], [0.0])
