@@ -75,6 +75,69 @@ for (const [width, pad] of [[1440, '32px'], [390, '12px']] as const) {
   })
 }
 
+for (const width of [390, 360]) {
+  test(`app nav at ${width}px (item 8): every tab on one line, the strip scrolls sideways with a fade at the right edge, no label cut`, async ({ page }) => {
+    await healthyApi(page, [])
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/design-lab/v8/app?account=demo-aggressive')
+    await expect(page.locator('[data-testid="app-home"]')).toBeVisible()
+    const m = await page.evaluate(() => {
+      const strip = document.querySelector('.v8-strip') as HTMLElement
+      const wrap = document.querySelector('.v8-strip-wrap') as HTMLElement
+      const tabs = [...strip.querySelectorAll('a')].map((a) => {
+        const r = document.createRange(); r.selectNodeContents(a)
+        const link = a.getBoundingClientRect()
+        const text = r.getBoundingClientRect()
+        return { label: a.textContent, lines: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size, linkW: link.width, textW: text.width, height: link.height, whiteSpace: getComputedStyle(a).whiteSpace }
+      })
+      return { tabs, scrolls: strip.scrollWidth > strip.clientWidth, fade: getComputedStyle(wrap, '::after').content, end: wrap.dataset.end, overflowX: getComputedStyle(strip).overflowX }
+    })
+    for (const t of m.tabs) {
+      expect(t.lines, `${t.label} is on one line`).toBe(1)
+      expect(t.whiteSpace).toBe('nowrap')
+      expect(t.textW, `${t.label} fits inside its own tab, not cut mid-word`).toBeLessThanOrEqual(t.linkW)
+      expect(t.height).toBeLessThanOrEqual(48)
+    }
+    expect(m.tabs.map((t) => t.label)).toContain('Flagged orders')
+    expect(m.overflowX).toBe('auto')
+    expect(m.scrolls).toBe(true)
+    expect(m.end).toBe('false')
+    expect(m.fade).not.toBe('none')
+    // scrolled to the end: the fade goes and the last tab is whole inside the strip
+    const after = await page.evaluate(async () => {
+      const strip = document.querySelector('.v8-strip') as HTMLElement
+      strip.scrollLeft = strip.scrollWidth
+      await new Promise((r) => setTimeout(r, 100))
+      const last = strip.querySelector('li:last-child a') as HTMLElement
+      const s = strip.getBoundingClientRect(); const l = last.getBoundingClientRect()
+      return { end: (document.querySelector('.v8-strip-wrap') as HTMLElement).dataset.end, whole: l.left >= s.left && l.right <= s.right + 0.5, label: last.textContent }
+    })
+    expect(after).toEqual({ end: 'true', whole: true, label: 'Reports' })
+  })
+}
+
+test('cost per day with one day (item 6): one bar, 24 px at most, never a slab; served ticks and the date under it', async ({ page }) => {
+  await healthyApi(page, [])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/design-lab/v8/app?account=demo-aggressive')
+  await expect(page.locator('[data-testid="cost-by-day"] [data-day]')).toBeVisible()
+  const m = await page.evaluate(() => {
+    const bar = document.querySelector('.v8-day-bar') as HTMLElement
+    const r = bar.getBoundingClientRect()
+    const radius = getComputedStyle(bar).borderTopLeftRadius
+    return { width: r.width, radius, ticks: [...document.querySelectorAll('.v8-days-ytick')].map((t) => t.textContent), x: [...document.querySelectorAll('.v8-days-xtick')].map((t) => t.textContent), grid: document.querySelectorAll('.v8-days-grid').length, tickFamily: getComputedStyle(document.querySelector('.v8-days-ytick')!).fontFamily }
+  })
+  expect(m.width).toBeLessThanOrEqual(24)
+  expect(m.width).toBeGreaterThan(8)
+  expect(m.radius).toBe('4px')
+  expect(m.ticks).toEqual(['$0', '$5', '$10', '$15'])
+  expect(m.x).toEqual(['Jan 15'])
+  expect(m.grid).toBe(4)
+  expect(m.tickFamily.toLowerCase()).toContain('mono')
+  await page.getByRole('button', { name: 'Show table' }).click()
+  await expect(page.getByRole('region', { name: 'Cost per day, as a table' })).toBeVisible()
+})
+
 for (const width of [390, 1440]) {
   for (const [name, path, ready] of [
     ['home', '/design-lab/v8/home', '[data-testid="trade-inspector"]'],

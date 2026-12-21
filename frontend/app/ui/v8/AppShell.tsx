@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { NavStrip } from './NavStrip'
 
 export type ShellNavItem = { id: string; label: string; href: string; icon?: ReactNode }
 
@@ -37,7 +38,7 @@ export function AppShell({ nav, activeId, title, banner, actions, account, brand
           <h1>{title}</h1>
           <div className="v8-topbar-actions">{actions}</div>
         </div>
-        <ul className="v8-strip" aria-label="Pages">{nav.map((n) => <li key={n.id}>{item(n)}</li>)}</ul>
+        <NavStrip nav={nav} activeId={activeId} />
         <main id="v8-main" className="v8-content" tabIndex={-1}>
           {banner}
           <div className="v8-content-inner">{children}</div>
