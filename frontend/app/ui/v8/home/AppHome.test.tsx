@@ -55,6 +55,28 @@ describe('AppHome: the Home of the app, restyled, from the demo API', () => {
     expect(tiles).toContain('not computed')
   })
 
+  it('every module is an AppCard with a visible title and one subtitle (Coverage and Flagged orders included); none is the marketing Card', async () => {
+    await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server()} />)
+    await until(() => q('[data-testid="kpi-tiles"]'))
+    const cards = [...host.querySelectorAll('section.v8-appcard')]
+    expect(cards.map((c) => c.querySelector('.v8-appcard-title')?.textContent)).toEqual([
+      'Where the cost came from', 'Cost per day', 'Coverage', 'Flagged orders', 'Ask about past orders',
+    ])
+    for (const c of cards) {
+      expect(c.querySelector('header .v8-appcard-sub')?.textContent?.length ?? 0).toBeGreaterThan(0)
+      expect(c.querySelector(':scope > .v8-appcard-body')).toBeTruthy()
+    }
+    expect(host.querySelector('.v8-card, .v8-stage')).toBeNull()
+  })
+
+  it('the UI | API switch sits in the header of the cost card, not in its body', async () => {
+    await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server()} />)
+    await until(() => q('[data-testid="kpi-tiles"]'))
+    const cost = host.querySelectorAll('section.v8-appcard')[0]
+    expect(cost.querySelector('header .v8-appcard-controls [role="tablist"][aria-label="View"]')).toBeTruthy()
+    expect(cost.querySelector('.v8-appcard-body [role="tablist"]')).toBeNull()
+  })
+
   it('names the provenance as stored, on top of the page', async () => {
     await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server()} />)
     await until(() => q('[data-testid="provenance"]'))

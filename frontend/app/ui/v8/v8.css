@@ -179,6 +179,15 @@ body:has([data-v8])::before { display: none; }
 [data-v8] .v8-card-body { padding: 16px 12px 12px; }
 [data-v8] .v8-card-title { margin: 0; font-family: var(--v8-font-display); font-weight: 700; font-size: var(--v8-t-h3-size); line-height: 1.3; letter-spacing: -0.01em; }
 [data-v8] .v8-card-sentence { margin: 4px 0 0; font-size: var(--v8-t-small-size); line-height: 1.5; color: var(--v8-muted); }
+/* the card of the app: a header row (title, one subtitle, controls on the right), then the body */
+[data-v8] .v8-appcard { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--v8-hairline); border-radius: var(--v8-r-card); background: var(--v8-card); }
+[data-v8] .v8-appcard-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 76px; padding: 12px 20px; box-sizing: border-box; border-bottom: 1px solid var(--v8-hairline); }
+[data-v8] .v8-appcard-titles { flex: 1 1 200px; min-width: 0; }
+/* Cal Sans at 17 px needs open spacing to read as words */
+[data-v8] .v8-appcard-title { margin: 0; font-family: var(--v8-font-display); font-weight: 700; font-size: var(--v8-t-h3-size); line-height: 1.3; letter-spacing: 0.005em; word-spacing: 0.12em; }
+[data-v8] .v8-appcard-sub { margin: 2px 0 0; font-size: var(--v8-t-small-size); line-height: 1.4; color: var(--v8-muted); }
+[data-v8] .v8-appcard-controls { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+[data-v8] .v8-appcard-body { min-width: 0; padding: 16px 20px 20px; }
 [data-v8] .v8-frame { padding: clamp(8px, 2vw, 24px); border-radius: var(--v8-r-frame); background: var(--v8-stage); }
 [data-v8] .v8-plate { box-sizing: border-box; padding: 12px; border: 1px solid var(--v8-hairline); border-radius: var(--v8-r-plate); background: var(--v8-stage); }
 @media (min-width: 768px) { [data-v8] .v8-plate { padding: 20px; } }

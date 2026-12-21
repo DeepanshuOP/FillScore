@@ -19,7 +19,6 @@
 
 [data-v8] .v8-two { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1100px) { [data-v8] .v8-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-[data-v8] .v8-home .v8-stage { display: block; min-height: 0; padding: 16px; text-align: left; place-items: stretch; }
 [data-v8] .v8-note { margin: 0; font-size: var(--v8-t-small-size); line-height: 1.45; color: var(--v8-muted); }
 [data-v8] .v8-note-list { margin: 8px 0 0; padding-left: 18px; font-size: var(--v8-t-small-size); color: var(--v8-muted); }
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useId, useState } from 'react'
 import { describeStrip } from '../../../dashboard/costStrip'
 import { costByDayView } from '../../../dashboard/costByDayView'
 import { describeQueue } from '../../../dashboard/explainView'
@@ -10,8 +10,8 @@ import { recordedAnswers, type RecordedAnswer, type RecordedDoc } from '../../..
 import { apiBase as defaultApiBase } from '../../../lib/apiBase'
 import { formatPeriodLabel } from '../../../utils/periodLabel'
 import { Button } from '../Button'
-import { Card } from '../Card'
-import { ViewToggle } from '../ViewToggle'
+import { AppCard } from '../AppCard'
+import { ViewPanel, ViewTabs, type ViewId } from '../ViewToggle'
 import { CostColumns } from './CostColumns'
 import { loadJson, stillLoadingText, type JsonResult } from './loadJson'
 
@@ -212,13 +212,9 @@ export function AppHome({ account, apiBase = defaultApiBase(), fetchImpl, timeou
       ) : <div className="v8-kpis"><Skeleton h={112} /><Skeleton h={112} /><Skeleton h={112} /><Skeleton h={112} /></div>}
 
       <div className="v8-two">
-        <Card title="Where the cost came from" sentence="The parts add up to the total. The API view shows the same object as the server returned it." headingLevel={2} stageLabel="Where the cost came from">
-          {!ordersRes ? <Skeleton h={180} />
-            : failure(ordersRes, timeoutMs) ? <p className="v8-note">The cost breakdown {failure(ordersRes, timeoutMs)}.</p>
-              : <ViewToggle ui={<Strip body={bodyOf(ordersRes)} feesNotMeasured={headline?.feesNotMeasured ?? false} />} data={bodyOf(ordersRes)} endpoint={`GET ${apiBase}/audit/orders-summary?userId=${account}`} />}
-        </Card>
+        <CostCard res={ordersRes} problem={failure(ordersRes, timeoutMs)} feesNotMeasured={headline?.feesNotMeasured ?? false} endpoint={`GET ${apiBase}/audit/orders-summary?userId=${account}`} />
 
-        <Card title="Cost per day" sentence="The total cost of the orders placed each day (UTC). A day with no orders has no column." headingLevel={2} stageLabel="Cost per day">
+        <AppCard title="Cost per day" subtitle="Total cost of the orders of each day, UTC.">
           <div data-testid="cost-by-day">
             {!days ? <Skeleton h={200} />
               : days.kind === 'state' ? <p className="v8-note" data-testid="cost-by-day-state">{days.text}</p>
@@ -238,29 +234,44 @@ export function AppHome({ account, apiBase = defaultApiBase(), fetchImpl, timeou
                   </>
                 )}
           </div>
-        </Card>
+        </AppCard>
       </div>
 
       <div className="v8-two">
-        <Card title="Coverage and gaps" sentence="What the stored fills cover, and what was not measured." headingLevel={2} stageLabel="Coverage and gaps">
+        <AppCard title="Coverage" subtitle="What the stored fills cover, and what was not measured.">
           <div data-testid="coverage">
             {!cov ? <Skeleton h={160} />
               : failure(cov, timeoutMs) ? <p className="v8-note">The coverage statement {failure(cov, timeoutMs)}.</p>
                 : statusOf(cov) === 200 && bodyOf(cov) ? <CoverageUi c={bodyOf(cov) as Coverage} /> : <p className="v8-note">The coverage statement could not be loaded.</p>}
           </div>
-        </Card>
-        <Card title="Orders that met a rule" sentence="Orders flagged by one of FillScore's fixed rules, with the rule that flagged them." headingLevel={2} stageLabel="Orders that met a rule">
+        </AppCard>
+        <AppCard title="Flagged orders" subtitle="Orders that met one of the fixed rules.">
           <div data-testid="exceptions">
             {!exc ? <Skeleton h={160} />
               : failure(exc, timeoutMs) ? <p className="v8-note">The exception queue {failure(exc, timeoutMs)}.</p>
                 : <ExceptionsUi status={statusOf(exc) ?? 0} body={bodyOf(exc)} />}
           </div>
-        </Card>
+        </AppCard>
       </div>
 
-      <Card title="Ask about past orders" sentence="Answers recorded from the real agent, shown verbatim. A demo account runs no model on request." headingLevel={2} stageLabel="Ask about past orders">
+      <AppCard title="Ask about past orders" subtitle="Answers recorded from the real agent, not live.">
         <AskUi account={account} />
-      </Card>
+      </AppCard>
     </div>
+  )
+}
+
+/** Where the cost came from. The UI | API switch is in the card header; the body is the screen or the JSON of the same served object. */
+function CostCard({ res, problem, feesNotMeasured, endpoint }: { res: JsonResult | undefined; problem: string | null; feesNotMeasured: boolean; endpoint: string }) {
+  const [view, setView] = useState<ViewId>('ui')
+  const panelId = useId()
+  const ready = res && !problem
+  return (
+    <AppCard title="Where the cost came from" subtitle="The parts add up to the total."
+      controls={ready ? <ViewTabs view={view} onChange={setView} panelId={panelId} /> : undefined}>
+      {!res ? <Skeleton h={180} />
+        : problem ? <p className="v8-note">The cost breakdown {problem}.</p>
+          : <ViewPanel view={view} ui={<Strip body={bodyOf(res)} feesNotMeasured={feesNotMeasured} />} data={bodyOf(res)} endpoint={endpoint} panelId={panelId} />}
+    </AppCard>
   )
 }
