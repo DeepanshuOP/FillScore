@@ -58,8 +58,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await fetchMe(data.accessToken);
         return data.accessToken;
       }
-    } catch (err) {
-      console.error('Failed to refresh token:', err);
+    } catch {
+      // The API could not be reached at all (not started, refused, offline). For a silent refresh that means "no session": the page is
+      // signed out and says nothing. Logging it made the Next.js dev overlay show "1 Issue" on every page, the design-lab pages included.
     }
     return null;
   };

@@ -47,6 +47,18 @@ describe('AuthProvider silent refresh', () => {
     r.unmount()
   })
 
+  // v8.1 item 1. The silent refresh runs on every page, the design-lab pages included. When the API cannot be reached at all (not started,
+  // refused, offline) fetch rejects; the page is simply signed out. The old code called console.error there, and the Next.js dev
+  // overlay showed "1 Issue" on /design-lab/v8/home and /app at 390 and 1440 whenever the API was down.
+  it('the API cannot be reached (fetch rejects): signed out, loading ends, nothing logged', async () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const r = await mount(async () => { throw new TypeError('Failed to fetch') })
+    expect(r.text).toBe('signed-out')
+    expect(r.calls).toHaveLength(1)
+    expect(err).not.toHaveBeenCalled()
+    r.unmount()
+  })
+
   it('200 with a token: signed in, and /auth/me is read once', async () => {
     const r = await mount(async (url) => url.includes('/auth/refresh')
       ? new Response(JSON.stringify({ accessToken: 'abc' }), { status: 200 })

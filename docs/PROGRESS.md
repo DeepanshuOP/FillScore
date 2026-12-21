@@ -2,6 +2,11 @@
 
 This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A new session reads the brief, then this file, then `docs/HANDOFF.md`, and continues from "Next concrete action".
 
+## Order of 2026-12-21: design v8.1, Gate A fixes (items 1 to 11) before Phase 2
+
+- **Next concrete action: item 2 (hero headline, chip, top padding).** Local commits only, nothing pushed, nothing written to Atlas. Lab pages only; no Phase 2 work.
+- **Item 1 done: the Next.js dev overlay's "1 Issue".** Cause: `AuthProvider`'s silent refresh on mount (root layout, so every page) called `console.error('Failed to refresh token:', TypeError: Failed to fetch)` whenever the API could not be reached (not started, refused, offline). Reproduced: with `/api/auth/refresh` refused, the overlay badge read "1 Issue" on `/design-lab/v8/home` and `/design-lab/v8/app` at 390 and 1440; with the API answering (204) there is no issue and no console message at either width (also checked: dark scheme, stored dark theme, reduced motion, an India time zone, 127.0.0.1, and after clicking every zoom tab, the UI | API toggle and a day column). I could not see the reviewer's own screen, so this is the one cause that reproduces the symptom on both pages at both widths, not a proof it is the only one. Fix at the source: the silent refresh logs nothing when the network fails (signed out, loading ends). Test first (red: `expect(err).not.toHaveBeenCalled()`): `AuthContext.test.tsx` "the API cannot be reached". New `e2e-lab/v8.spec.ts`: both pages at 390 and 1440 on a production build with a healthy API (204 refresh, hand fixtures from `app/ui/v8/home/fixtures.ts`): any `console.error`, uncaught exception or unanswered `/api` request fails it; 4 passed. What a stopped API still shows: the browser's own "Failed to load resource" line (not ours, not an overlay issue), and the page's own "The audit did not load" text.
+
 ## Order of 2026-12-19: design v8, the whole product in a cal.com-style design language, hero and app Home at full fidelity
 
 - **Next concrete action: Waiting for Deepanshu: v8 hero and app review.** Local commits only, nothing pushed. Order: docs/design/v8 (REFERENCE, SYSTEM, REVIEW, PAGES). v7 steps 6 to 10 are cancelled; the v7 data pipeline, tiles and tests stay.
