@@ -5,6 +5,38 @@ For Deepanshu. Pages: `/design-lab/v8/home` (hero with the live Trade Inspector)
 the poster route answered 404). Screenshots and composites are in `.work/design-v8/` (gitignored; the cal.com reference images never
 leave `.work`).
 
+## v8.1 changes (Gate A fixes, order of 2026-12-21)
+
+All images are captures of a **production build** (`DESIGN_LAB=1 npm run build`, `next start` on :3100; never `next dev`), light theme, in
+`.work/design-v8/shots-v8.1/` (gitignored), composites next to the cal.com reference in `.work/design-v8/compare-v8.1/`. The app page reads a
+stand-in API that replays answers recorded from the local e2e database (the Atlas 30-day demo was not available to me), so the numbers are
+the small test ones: one day, 5 orders. Dark theme is unchanged; its posters keep the old fill label until they are regenerated.
+
+| # | Change | Commit | Image |
+|---|---|---|---|
+| 1 | The Next.js "1 Issue" badge: cause and fix below. A test fails on any console error, uncaught exception or unanswered request on both lab pages at 390 and 1440. | `4e42171` | none (no badge in any capture); `frontend/e2e-lab/v8.spec.ts` |
+| 2 | Headline on two lines at 1440, one two-part chip (tape of the fill's minute, `+0.76 bps`) glued to "cost" at 1440, 1024, 768 and 390; variants b and c removed from the page (kept in this file); hero top padding 112 px, the top of the product window above the fold at 1440 x 900. | `9f6f093` | `shots-v8.1/home-1440-fold.png`, `home-390.png`, `compare-v8.1/hero-1440.png`, `hero-390.png` |
+| 3 | Product window in a plate (radius 28, `#F3F4F6`, 1 px hairline, 32 px padding, 12 px at 390). The fill label is a callout card in free space with a leader to the fill, never over a mark, at all six zoom levels. "MCP for agents" is a small bordered chip linking to `/docs/mcp`. | `818b82b` | `shots-v8.1/product-window-1440.png`, `insp-24h.png`, `insp-1h.png`, `insp-1m.png`, `insp-10s.png`, `insp-1s.png`, `insp-5m.png`, `compare-v8.1/product-window-1440.png` |
+| 4 | `AppCard` for the app (header row: title, one subtitle, controls on the right; body below); every Home module uses it, with visible titles for Coverage and Flagged orders. The marketing `Card` stays for public pages. | `618f37e` | `shots-v8.1/app-1440.png`, `compare-v8.1/bento-card-1440.png`, `app-shell-1440.png` |
+| 5 | "Where the cost came from": one signed bar around a labelled 0 (negative left, positive right, ink and greys, the signed served figure on each segment), a three-row table, and a Total row under a rule that equals the Total cost tile. Stripes and the prose paragraph removed. | `5f6757b` | `shots-v8.1/app-1440.png`, `app-390.png` |
+| 6 | "Cost per day": faint gridlines, muted mono y ticks and their dollar text **from the server** (`axis` in `GET /api/audit/cost-by-day`, new `dayAxis.ts`), date ticks, bars 24 px at most with a 4 px top radius, "Show table" in the card header. One day is one narrow bar. | `b564df6` | `shots-v8.1/app-1440.png` (one day); `app-31days-1440.png` (31 invented days on the stand-in, only to show the layout of a full month; not data) |
+| 7 | Missing figures: a muted mono "—", the state in 13 px muted text under it, then the existing reason line; same words; no bold dark state text. | `d04c6a7` | `shots-v8.1/app-moderate-1440.png` |
+| 8 | App nav at 390 and 360: every tab on one line, the strip scrolls sideways with a right-edge fade, the active tab scrolled into view. | `bcafad5` | `shots-v8.1/app-390.png`, `app-360.png`, `compare-v8.1/app-390.png`, `app-360.png` |
+| 9 | Both grades labelled: "Measured grade, scoring 2.3.0" and "Rule-based grade, v1, frozen" (a fifth tile; values as served, nothing recomputed). | `38fa723` | `shots-v8.1/app-1440.png` |
+
+**Cause of the "1 Issue" badge (item 1).** `AuthProvider` tries a silent token refresh on mount, and its `catch` called
+`console.error('Failed to refresh token:', err)`. When the API cannot be reached (a visitor of a lab page with no backend, or a dev server
+whose proxy target is down), that `fetch` rejects, `console.error` runs, and the Next.js dev overlay counts a console error as an issue. I
+reproduced the badge ("01 Issue") on both pages at 390 and 1440 by aborting the refresh request, and it is gone with the fix. A signed-out
+visitor is the normal case for a public page, so the catch now logs nothing (network failure means signed out). With a healthy API (the real
+backend answers 204 to a signed-out refresh) no variant I tried produced an issue: dark scheme, stored dark theme, reduced motion, another
+time zone, 127.0.0.1, after interactions. I did not see the reviewer's screen, so this is the cause the evidence supports, not one I
+confirmed on their machine. A separate browser line, "Failed to load resource: 404" for `/api/audit/v2` on demo accounts that have no v2
+grade, is a network log line from the real API's answer, not an app `console.error` and not a Next.js issue.
+
+**Performance after v8.1** (same method as below, production build, 390 phone profile, 5 runs, median): **LCP 1296 ms** (1300, 1284, 1280,
+1296, 1316; element `h1.v8-display`), **CLS 0** (all five runs 0). Before: 1368 ms and 0.
+
 ## What to open
 
 - `.work/design-v8/shots/home-1440.png`, `home-390.png` (light, full page); `insp-24h|1h|1m|10s|1s|5m.png` (the six zoom levels).
@@ -13,7 +45,9 @@ leave `.work`).
 - Composites next to the reference, in `.work/design-v8/compare/`: `hero-1440.png`, `product-window-1440.png`, `bento-card-1440.png`,
   `app-shell-1440.png`, `hero-390.png`, `app-390.png`, and `headline-variants.png` (the three headlines).
 
-## Headline variants (`?h=a|b|c`; every chip string comes from the manifest, and a test checks the source holds no digit)
+## Headline variants (kept for the record: v8.1 ships variant A's words on two lines; b and c and the `?h=` switch are gone from the page)
+
+Every chip string comes from the manifest, and a test checks the source holds no digit.
 
 | | Headline | Chip values |
 |---|---|---|

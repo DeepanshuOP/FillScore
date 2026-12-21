@@ -4,7 +4,7 @@ import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppHome } from './AppHome'
-import { COVERAGE, DAYS, EXC, ORDERS, SCORE, STRIP, V2 } from './fixtures'
+import { COVERAGE, DAYS, EXC, ORDERS, SCORE, V2 } from './fixtures'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
