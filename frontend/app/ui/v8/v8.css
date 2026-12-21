@@ -219,6 +219,8 @@ body:has([data-v8])::before { display: none; }
 
 /* ---------- InlineChip ---------- */
 [data-v8] .v8-chip { display: inline-flex; align-items: center; justify-content: center; vertical-align: -0.04em; height: 0.86em; padding: 0 0.22em; margin-inline: 0.04em; border-radius: min(var(--v8-r-frame), 0.22em); background: var(--v8-stage); box-shadow: inset 0 0 0 1px var(--v8-hairline); letter-spacing: 0; line-height: 1; color: var(--v8-ink); white-space: nowrap; overflow: hidden; }
+[data-v8] .v8-chip-sep { align-self: stretch; flex: none; width: 1px; margin: 0.14em 0.1em; background: color-mix(in srgb, var(--v8-ink) 20%, transparent); }
+[data-v8] .v8-chip:has(.v8-chip-sep) { gap: 0.12em; padding: 0 0.28em; }
 [data-v8] .v8-chip-in { display: inline-flex; align-items: baseline; gap: 0.3em; font-family: var(--v8-font-mono); font-size: 0.4em; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; }
 [data-v8] .v8-chip-in small { font-size: 0.7em; font-weight: 500; color: var(--v8-muted); }
 [data-v8] .v8-chip > svg, [data-v8] .v8-chip svg { display: block; height: 72%; width: auto; }

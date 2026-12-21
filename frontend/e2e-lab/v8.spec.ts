@@ -20,6 +20,47 @@ async function healthyApi(page: Page, unanswered: string[]) {
   })
 }
 
+/**
+ * Item 2: the hero headline. The chip (mini tape | effective cost) sits in one no-break element with "cost", so at every width the
+ * element has a single line box and the word and the chip share a line; at 1440 the headline is two lines and the top of the product
+ * window shows above the fold of a 1440 x 900 window, under 112 px of hero top padding.
+ */
+for (const width of [1440, 1024, 768, 390]) {
+  test(`hero at ${width}px: "cost" and its chip stay on one line`, async ({ page }) => {
+    await healthyApi(page, [])
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/design-lab/v8/home')
+    const m = await page.evaluate(() => {
+      const h1 = document.querySelector('h1')!
+      const glue = h1.querySelector('.v8-hl-glue')!
+      const chip = glue.querySelector('.v8-chip')!
+      const r = document.createRange(); r.setStart(glue.firstChild!, 0); r.setEnd(glue.firstChild!, 4)
+      const word = r.getBoundingClientRect(); const c = chip.getBoundingClientRect()
+      return {
+        glueLineBoxes: glue.getClientRects().length,
+        sameLine: Math.abs((word.top + word.bottom) / 2 - (c.top + c.bottom) / 2) < word.height / 2,
+        lines: Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight)),
+        chipName: chip.getAttribute('aria-label'),
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+      }
+    })
+    expect(m.glueLineBoxes).toBe(1)
+    expect(m.sameLine).toBe(true)
+    expect(m.chipName).toBe('effective cost of the demo fill, +0.76 bps')
+    expect(m.overflow).toBeLessThanOrEqual(0)
+    if (width >= 1000) expect(m.lines).toBe(2)
+  })
+}
+
+test('hero at 1440 x 900: 112 px of top padding and the top of the product window above the fold', async ({ page }) => {
+  await healthyApi(page, [])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/design-lab/v8/home')
+  expect(await page.locator('.v8-hero').evaluate((e) => getComputedStyle(e).paddingTop)).toBe('112px')
+  const top = await page.locator('.v8-hero-window').evaluate((e) => e.getBoundingClientRect().top)
+  expect(top).toBeLessThan(900 - 150) // at least 150 px of the window (its chrome and the readouts) are in view
+})
+
 for (const width of [390, 1440]) {
   for (const [name, path, ready] of [
     ['home', '/design-lab/v8/home', '[data-testid="trade-inspector"]'],

@@ -40,8 +40,12 @@
 @media (min-width: 900px) { [data-v8] .v8-insp-foot { grid-template-columns: 1fr auto; } [data-v8] .v8-insp-readline { grid-column: 1 / -1; } }
 
 /* ---------- home hero ---------- */
-[data-v8] .v8-hero { padding-top: clamp(72px, 11vw, 168px); padding-bottom: clamp(40px, 6vw, 96px); text-align: center; }
-[data-v8] .v8-hero-inner { display: grid; justify-items: center; gap: 24px; max-width: 980px; margin-inline: auto; }
+/* top padding 112 px at 1440 (40 + 5vw), so the top of the product window shows above the fold at 1440 x 900 */
+[data-v8] .v8-hero { padding-top: clamp(72px, calc(40px + 5vw), 112px); padding-bottom: clamp(40px, 6vw, 96px); text-align: center; }
+[data-v8] .v8-hero-inner { display: grid; justify-items: center; gap: 24px; max-width: 1120px; margin-inline: auto; }
+/* the headline: two lines from 1000 px up; "cost" and its chip never separate */
+[data-v8] .v8-hl-glue { white-space: nowrap; }
+@media (min-width: 1000px) { [data-v8] .v8-hl-line { display: block; } }
 [data-v8] .v8-hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; width: 100%; }
 [data-v8] .v8-hero-actions .v8-btn { flex: 1 1 232px; max-width: 312px; }
 [data-v8] .v8-quiet { margin: 0; font-size: var(--v8-t-small-size); color: var(--v8-muted); }

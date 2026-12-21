@@ -9,7 +9,7 @@ import { TradeInspector } from '../../../ui/v8/inspector/TradeInspector'
 import type { InspectorManifest } from '../../../ui/v8/inspector/inspectorModel'
 import '../../../ui/v8/inspector/inspector.css'
 import { HeroPoster } from './HeroPoster'
-import { SUBLINE, headlines } from './headlines'
+import { Headline, SUBLINE } from './headlines'
 import { loadSpark } from './sparkData'
 
 export const dynamic = 'force-dynamic'
@@ -28,12 +28,10 @@ const PROOF: ProofItem[] = [
   { label: 'Open source on GitHub', detail: 'The code that produced these numbers', href: 'https://github.com/DeepanshuOP/FillScore' },
 ]
 
-export default async function HomeHero({ searchParams }: { searchParams: Promise<{ h?: string; poster?: string }> }) {
-  const { h, poster } = await searchParams
+export default async function HomeHero({ searchParams }: { searchParams: Promise<{ poster?: string }> }) {
+  const { poster } = await searchParams
   const manifest = JSON.parse(readFileSync(join(process.cwd(), 'app/design-lab/v7/tiles/manifest.json'), 'utf8')) as InspectorManifest
   const spark = loadSpark(manifest)
-  const variants = headlines(manifest, spark)
-  const key = h === 'b' || h === 'c' ? h : 'a'
   const still = poster === '1'
 
   return (
@@ -43,7 +41,7 @@ export default async function HomeHero({ searchParams }: { searchParams: Promise
         <section className="v8-container v8-hero" aria-labelledby="hero-h">
           <div className="v8-hero-inner">
             <PillBadge>Real Binance prints · Signed evidence</PillBadge>
-            <h1 id="hero-h" className="v8-display">{variants[key]}</h1>
+            <h1 id="hero-h" className="v8-display"><Headline m={manifest} spark={spark} /></h1>
             <p className="v8-lead">{SUBLINE}</p>
             <div className="v8-hero-actions">
               <Button href="/design-lab/v8/app" size="lg">Open the demo</Button>
