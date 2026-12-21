@@ -139,6 +139,62 @@ describe('AppHome: the Home of the app, restyled, from the demo API', () => {
     expect(q('[data-testid="cost-by-day"] [data-day="2024-01-15"]')?.getAttribute('aria-label')).toBe('Jan 15: $15.00, 5 orders')
   })
 
+  describe('Cost per day (v8.1 item 6): gridlines, served ticks, dates, narrow bars, the table button in the header', () => {
+    const css = readFileSync(join(__dirname, 'home.css'), 'utf8')
+    const dayRows = (n: number) => Array.from({ length: n }, (_, i) => ({ day: `2024-01-${String(i + 1).padStart(2, '0')}`, index: i, orders: 1, totalUsd: 15, feesUsd: 1, unfilledUsd: 0, executionUsd: 14 }))
+    it('a faint gridline and a muted mono tick per served tick: the text is the served text, the place is the served value on the axis', async () => {
+      // texts that no browser rule would produce: proves the labels are printed as served, not formatted here
+      const axis = { min: 0, max: 15, step: 5, ticks: [{ usd: 0, text: 'zero' }, { usd: 5, text: 'five' }, { usd: 10, text: 'ten' }, { usd: 15, text: 'fifteen' }] }
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server({ 'cost-by-day': { status: 200, body: { ...DAYS, axis } } })} />)
+      await until(() => q('[data-testid="cost-by-day"] [data-day]'))
+      const ticks = [...host.querySelectorAll('[data-testid="cost-by-day"] .v8-days-ytick')]
+      expect(ticks.map((t) => t.textContent)).toEqual(['zero', 'five', 'ten', 'fifteen']) // in the order served
+      // 0..15 on the box: 0 at the bottom (100%), 5 at 10/15 = 66.667% from the top, 10 at 5/15 = 33.333%, 15 at the top (0%)
+      const tops = ticks.map((t) => parseFloat((t as HTMLElement).style.top))
+      expect(tops[0]).toBeCloseTo(100, 3); expect(tops[1]).toBeCloseTo(66.667, 2); expect(tops[2]).toBeCloseTo(33.333, 2); expect(tops[3]).toBeCloseTo(0, 3)
+      expect(host.querySelectorAll('[data-testid="cost-by-day"] .v8-days-grid').length).toBe(4)
+      expect(css).toMatch(/\.v8-days-ytick[^{]*\{[^}]*font-family: var\(--v8-font-mono\)[^}]*color: var\(--v8-muted\)/)
+      expect(css).toMatch(/\.v8-days-grid[^{]*\{[^}]*border-top: 1px solid var\(--v8-hairline\)/)
+    })
+    it('without a served axis there are no ticks and no gridlines (none is made up)', async () => {
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server({ 'cost-by-day': { status: 200, body: { ...DAYS, axis: undefined } } })} />)
+      await until(() => q('[data-testid="cost-by-day"] [data-day]'))
+      expect(host.querySelectorAll('.v8-days-ytick, .v8-days-grid').length).toBe(0)
+    })
+    it('date ticks on the x axis: the one served day is labelled', async () => {
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server()} />)
+      await until(() => q('[data-testid="cost-by-day"] [data-day]'))
+      expect([...host.querySelectorAll('[data-testid="cost-by-day"] .v8-days-xtick')].map((t) => t.textContent)).toEqual(['Jan 15'])
+    })
+    it('date ticks on the x axis: 14 days give 5 labels, from the first', async () => {
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server({ 'cost-by-day': { status: 200, body: { ...DAYS, days: dayRows(14) } } })} />)
+      await until(() => q('[data-testid="cost-by-day"] [data-day]'))
+      expect([...host.querySelectorAll('[data-testid="cost-by-day"] .v8-days-xtick')].map((t) => t.textContent)).toEqual(['Jan 1', 'Jan 4', 'Jan 7', 'Jan 10', 'Jan 13'])
+    })
+    it('a bar is 24 px at most, with a 4 px radius on its top (its bottom for a day below 0); one day is one narrow bar, not a slab', () => {
+      expect(css).toMatch(/\.v8-day-bar\s*\{[^}]*max-width: 24px/)
+      expect(css).toMatch(/\.v8-day-bar\s*\{[^}]*border-radius: 4px 4px 0 0/)
+      expect(css).toMatch(/\.v8-day-bar\[data-negative="true"\]\s*\{[^}]*border-radius: 0 0 4px 4px/)
+      // the plot is a grid of equal columns, so a day never stretches over the box and 31 days still fit
+      expect(css).toMatch(/\.v8-days-plot\s*\{[^}]*display: grid/)
+    })
+    it('"Show table" is a button in the card header, expanded state announced; the table is not a <details>', async () => {
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server()} />)
+      await until(() => q('[data-testid="cost-by-day"] [data-day]'))
+      const head = [...host.querySelectorAll('.v8-appcard')].find((c) => c.querySelector('.v8-appcard-title')?.textContent === 'Cost per day')!
+      const btn = head.querySelector('.v8-appcard-controls button') as HTMLButtonElement
+      expect(btn.textContent).toBe('Show table')
+      expect(btn.getAttribute('aria-expanded')).toBe('false')
+      expect(head.querySelector('details')).toBeNull()
+      expect(head.querySelector('table')).toBeNull()
+      await act(async () => { btn.click() })
+      expect(btn.getAttribute('aria-expanded')).toBe('true')
+      expect(btn.textContent).toBe('Hide table')
+      expect(btn.getAttribute('aria-controls')).toBe(head.querySelector('[role="region"]')!.id)
+      expect([...head.querySelectorAll('tbody td')].map((c) => c.textContent)).toEqual(['2024-01-15', '5', '$15.00', '$30.00', '$3.50', '−$18.50'])
+    })
+  })
+
   it('the cost card toggles to the real JSON of the same object, character for character', async () => {
     await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server()} />)
     await until(() => q('[data-testid="kpi-tiles"]'))

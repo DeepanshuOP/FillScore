@@ -39,6 +39,7 @@ import { OrderMeasurement } from '../models/OrderMeasurement';
 import { summariseOrders } from '../services/orderSummary';
 import { legacyCostByDay, legacyOrdersSummary, SUMMARY_MEASUREMENT_FIELDS, LEDGER_FILL_FIELDS } from '../services/orderSummaryLegacy';
 import { aggregateCostByDay, aggregateOrdersSummary } from '../services/orderAggregates/read';
+import { dayAxis } from '../services/dayAxis';
 import { fillVsPublicCoverage, fillVsPublicOf, isDemoArtifact } from '../services/fillVsPublic';
 import { parseWindow, selectWindow, windowEcho, previousOf, previousStatus, isClosed, monthsWithOrders } from '../services/window';
 import { buildOrderLedger, orderCounts } from '../services/orderLedger';
@@ -362,7 +363,9 @@ auditRouter.get('/cost-by-day', resolveAccount, async (req: Request, res: Respon
         const q = parseOrReject(windowQuerySchema, req.query, res);
         if (!q) return;
         const body = (await aggregateCostByDay(accountId, q)) ?? (await legacyCostByDay(accountId, q));
-        return res.status(200).json(body);
+        // the chart's y axis, so the browser prints ticks and computes none (design v8.1 item 6); additive, absent when no day was measured
+        const axis = Array.isArray(body.days) ? dayAxis((body.days as Array<{ totalUsd: number | null }>).map(d => d.totalUsd)) : null;
+        return res.status(200).json(axis ? { ...body, axis } : body);
     } catch (error: any) {
         console.error('Error fetching cost by day:', error?.name);
         return res.status(500).json({ error: 'Internal Server Error' });

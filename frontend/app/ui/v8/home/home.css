@@ -47,12 +47,21 @@
 [data-v8] .v8-div-table tfoot th, [data-v8] .v8-div-table tfoot td { border-top: 1px solid var(--v8-ink); font-weight: 600; color: var(--v8-ink); }
 
 /* cost per day */
-[data-v8] .v8-days-plot { position: relative; display: flex; align-items: stretch; gap: 3px; height: 176px; margin: 0; padding: 0; list-style: none; }
+/* the chart: a y axis of served ticks (muted mono), faint gridlines, one equal column per day, date ticks under it */
+[data-v8] .v8-days-chart { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; }
+[data-v8] .v8-days-yaxis { position: relative; height: 176px; margin: 8px 0; min-width: 2.5em; }
+[data-v8] .v8-days-ytick { position: absolute; right: 0; transform: translateY(-50%); font-family: var(--v8-font-mono); font-size: var(--v8-t-caption-size); line-height: 1; color: var(--v8-muted); white-space: nowrap; }
+[data-v8] .v8-days-area { position: relative; height: 176px; margin: 8px 0; }
+[data-v8] .v8-days-grid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--v8-hairline); pointer-events: none; }
+[data-v8] .v8-days-plot { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--days-n), minmax(0, 1fr)); align-items: stretch; margin: 0; padding: 0; list-style: none; }
 [data-v8] .v8-days-zero { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--v8-edge); pointer-events: none; }
-[data-v8] .v8-days-item { position: relative; flex: 1 1 0; min-width: 0; max-width: 40px; }
+[data-v8] .v8-days-item { position: relative; min-width: 0; }
 [data-v8] .v8-day { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 4px; }
-[data-v8] .v8-day-bar { position: absolute; left: 12%; right: 12%; border-radius: 3px; background: var(--v8-ink); opacity: 0.82; }
-[data-v8] .v8-day-bar[data-negative="true"] { background: var(--v8-buy); }
+/* a bar is 24 px at most: one day is one narrow bar centred in its column, never a slab; the rounded end is the one away from 0 */
+[data-v8] .v8-day-bar { position: absolute; left: 50%; width: 70%; max-width: 24px; transform: translateX(-50%); border-radius: 4px 4px 0 0; background: var(--v8-ink); opacity: 0.82; }
+[data-v8] .v8-day-bar[data-negative="true"] { border-radius: 0 0 4px 4px; background: color-mix(in srgb, var(--v8-ink) 45%, var(--v8-card)); }
+[data-v8] .v8-days-xaxis { grid-column: 2; margin-top: 4px; display: grid; grid-template-columns: repeat(var(--days-n), minmax(0, 1fr)); min-height: 1.2em; }
+[data-v8] .v8-days-xtick { justify-self: center; font-family: var(--v8-font-mono); font-size: var(--v8-t-caption-size); line-height: 1.2; color: var(--v8-muted); white-space: nowrap; }
 [data-v8] .v8-day:hover .v8-day-bar, [data-v8] .v8-day[data-picked="true"] .v8-day-bar { opacity: 1; }
 [data-v8] .v8-day:focus-visible { outline: 2px solid var(--v8-focus); outline-offset: 1px; }
 [data-v8] .v8-days-read { min-height: 3.4em; margin: 10px 0 0; font-size: var(--v8-t-caption-size); line-height: 1.4; color: var(--v8-ink); overflow-wrap: anywhere; }

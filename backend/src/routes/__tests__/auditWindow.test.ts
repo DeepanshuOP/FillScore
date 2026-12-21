@@ -272,6 +272,16 @@ describe.each([[false], [true]])('server windowing (aggregates built: %s)', (bui
             const sum = res.body.days.reduce((s: number, x: any) => s + (x.totalUsd ?? 0), 0);
             expect(sum).toBeCloseTo(0.16, 10);
         });
+        // the y axis of the chart, from the server (dayAxis.ts): day totals 0.10, 0.10, -0.04 in this window: span 0.14, raw 0.14/3 = 0.0467,
+        // mag 0.01, step 0.05 (5 x 0.01 >= raw); from floor(-0.04/0.05) = -1 to ceil(0.10/0.05) = 2: -0.05, 0, 0.05, 0.10
+        it('a window with days carries the axis of its chart: nice ticks with their dollar text, none without days', async () => {
+            const res = await get(`cost-by-day?${W}`);
+            expect(res.body.axis).toEqual({
+                min: -0.05, max: 0.1, step: 0.05,
+                ticks: [{ usd: -0.05, text: '−$0.05' }, { usd: 0, text: '$0.00' }, { usd: 0.05, text: '$0.05' }, { usd: 0.1, text: '$0.10' }],
+            });
+            expect((await get('cost-by-day?from=2024-03-01&to=2024-03-08')).body.axis).toBeUndefined();
+        });
         it('compare=previous: the 10 days before, day by day (01-05 is index 5: 20 orders, 0.60; 01-09 is index 9: 0.03)', async () => {
             const res = await get(`cost-by-day?${W}&compare=previous`);
             const p = res.body.previous;

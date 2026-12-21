@@ -16,6 +16,16 @@ interface ServedDay { day: string; index: number | null; orders: number; totalUs
 interface DayBody {
   available?: boolean; reason?: string; window?: unknown | null; days?: ServedDay[]
   previous?: PreviousBlock & { days?: ServedDay[] }
+  axis?: { min?: unknown; max?: unknown; ticks?: Array<{ usd?: unknown; text?: unknown }> }
+}
+
+/** The y axis the server computed for the chart (services/dayAxis.ts): ticks with their dollar text, printed as served. */
+export interface ServedAxis { min: number; max: number; ticks: Array<{ usd: number; text: string }> }
+function axisOf(a: DayBody['axis']): ServedAxis | null {
+  if (!a || !fin(a.min) || !fin(a.max) || !Array.isArray(a.ticks) || a.ticks.length === 0) return null
+  const ticks = a.ticks.map((t) => (fin(t?.usd) && typeof t.text === 'string' ? { usd: t.usd, text: t.text } : null))
+  if (ticks.some((t) => t === null)) return null
+  return { min: a.min, max: a.max, ticks: ticks as ServedAxis['ticks'] }
 }
 
 export interface DayRowView {
@@ -27,7 +37,7 @@ export interface DayRowView {
 }
 export type CostByDayView =
   | { kind: 'state'; text: string }
-  | { kind: 'rows'; rows: DayRowView[]; compare: boolean; previousNote: string | null; /** The previous period's length in days, as served. */ previousDays: number | null }
+  | { kind: 'rows'; rows: DayRowView[]; /** The served y axis, null when the server sent none. */ axis: ServedAxis | null; compare: boolean; previousNote: string | null; /** The previous period's length in days, as served. */ previousDays: number | null }
 
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const dayLabel = (day: string, withYear: boolean) =>
@@ -54,5 +64,5 @@ export function costByDayView(body: unknown): CostByDayView {
       prevDay: p ? p.day : null, prev: p && fin(p.totalUsd) ? p.totalUsd : null, prevText: p ? cell(p.totalUsd, p.orders) : null,
     }
   })
-  return { kind: 'rows', rows, compare: !!prev, previousNote: b.previous ? previousSentence(b.previous) : null, previousDays: fin(b.previous?.window?.days) ? b.previous!.window.days : null }
+  return { kind: 'rows', rows, axis: axisOf(b.axis), compare: !!prev, previousNote: b.previous ? previousSentence(b.previous) : null, previousDays: fin(b.previous?.window?.days) ? b.previous!.window.days : null }
 }

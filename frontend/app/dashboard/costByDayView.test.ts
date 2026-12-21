@@ -32,6 +32,19 @@ describe('costByDayView', () => {
     expect(v.rows.map((r) => r.label)).toEqual(['Jan 10', 'Jan 11'])
     expect(v.rows[0]).toMatchObject({ day: '2024-01-10', orders: 1, total: 0.10, fees: 0.04, unfilled: 0, execution: 0.06, totalText: '$0.10', feesText: '$0.04', unfilledText: '$0.00', executionText: '$0.06' })
   })
+  it('the served y axis passes through as served (ticks with their dollar text); none served, none made up', () => {
+    const axis = { min: 0, max: 0.1, step: 0.05, ticks: [{ usd: 0, text: '$0.00' }, { usd: 0.05, text: '$0.05' }, { usd: 0.1, text: '$0.10' }] }
+    const v = costByDayView({ ...body, axis })
+    if (v.kind !== 'rows') throw new Error('rows expected')
+    expect(v.axis).toEqual({ min: 0, max: 0.1, ticks: axis.ticks }) // the step is the server's business; the chart needs the ends and the ticks
+    const w = costByDayView(body)
+    if (w.kind !== 'rows') throw new Error('rows expected')
+    expect(w.axis).toBeNull()
+    // a malformed axis (a tick without its text) is dropped whole, never patched
+    const bad = costByDayView({ ...body, axis: { min: 0, max: 1, step: 1, ticks: [{ usd: 0 }] } })
+    if (bad.kind !== 'rows') throw new Error('rows expected')
+    expect(bad.axis).toBeNull()
+  })
   it('a day with no order has no column value and the words "no orders", never $0.00', () => {
     const v = costByDayView(body)
     if (v.kind !== 'rows') throw new Error('rows expected')

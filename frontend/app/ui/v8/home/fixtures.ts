@@ -9,7 +9,9 @@ export const ORDERS = {
   shortfall: { n: 3, unmeasured: 1, totals: { total: { usd: 15, bps: 4.285714285714286, n: 3 }, fees: { usd: 30, bps: 8.571428571428571, n: 3 } } },
   unfilledCost: { usd: 3.5, count: 1, measured: 1 }, strip: STRIP,
 }
-export const DAYS = { available: true, window: null, days: [{ day: '2024-01-15', index: null, orders: 5, totalUsd: 15, feesUsd: 30, unfilledUsd: 3.5, executionUsd: -18.5 }] }
+// the axis is what GET /audit/cost-by-day serves (services/dayAxis.ts): one total of 15 gives step 5 and the ticks 0, 5, 10, 15
+export const AXIS = { min: 0, max: 15, step: 5, ticks: [{ usd: 0, text: '$0' }, { usd: 5, text: '$5' }, { usd: 10, text: '$10' }, { usd: 15, text: '$15' }] }
+export const DAYS = { available: true, window: null, axis: AXIS, days: [{ day: '2024-01-15', index: null, orders: 5, totalUsd: 15, feesUsd: 30, unfilledUsd: 3.5, executionUsd: -18.5 }] }
 export const SCORE = { dataSource: 'synthetic-demo', exchange: 'binance', fillGrade: 'D', avgFillScore: 59.5, period: { start: '2024-01-15T14:00:00.000Z', end: '2024-01-15T14:00:00.000Z' }, totalTrades: 3 }
 export const COVERAGE = { dataSource: 'synthetic-demo', fillsImported: 3, window: { first: '2024-01-15T14:00:00.500Z', last: '2024-01-15T14:00:00.500Z' }, symbols: ['BTCUSDT'], venues: [{ exchange: 'binance', fills: 3, status: 'demo fills, measured in an offline build' }], measurement: { state: 'not-computed', notMeasured: [], awaiting: null, measuredSharePct: null, note: 'Not computed for this data: the demo fills were measured in an offline build, and no per-fill measurement is stored.' }, historyLimits: [] }
 /** The stored v2 run of a demo account (shape of `/audit/v2`; composite 92.5 is a hand value, grade A, band 90 to 95). */

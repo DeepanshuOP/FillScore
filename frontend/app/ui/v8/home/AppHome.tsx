@@ -39,6 +39,38 @@ function Tile({ label, value, sub, testid }: { label: string; value: string; sub
   )
 }
 
+/** Cost per day: the chart in the body, and "Show table" in the card header (the same values as a table under the chart). */
+function DaysCard({ days }: { days: ReturnType<typeof costByDayView> | null }) {
+  const [open, setOpen] = useState(false)
+  const regionId = useId()
+  const rows = days && days.kind === 'rows' ? days : null
+  const controls = rows ? (
+    <Button variant="secondary" size="sm" aria-expanded={open} aria-controls={regionId} onClick={() => setOpen((v) => !v)}>{open ? 'Hide table' : 'Show table'}</Button>
+  ) : undefined
+  return (
+    <AppCard title="Cost per day" subtitle="Total cost of the orders of each day, UTC." controls={controls}>
+      <div data-testid="cost-by-day">
+        {!days ? <Skeleton h={200} />
+          : days.kind === 'state' ? <p className="v8-note" data-testid="cost-by-day-state">{days.text}</p>
+            : (
+              <>
+                <CostColumns rows={days.rows} axis={days.axis} />
+                {open ? (
+                  <div id={regionId} className="v8-table-wrap" role="region" aria-label="Cost per day, as a table" tabIndex={0}>
+                    <table className="v8-table">
+                      <caption className="v8-sr-only">The same values as the chart</caption>
+                      <thead><tr><th>Day (UTC)</th><th>Orders</th><th>Total</th><th>Fees</th><th>Unfilled (modelled)</th><th>Execution</th></tr></thead>
+                      <tbody>{days.rows.map((r) => <tr key={r.day}><td>{r.day}</td><td>{r.orders}</td><td>{r.totalText}</td><td>{r.feesText}</td><td>{r.unfilledText}</td><td>{r.executionText}</td></tr>)}</tbody>
+                    </table>
+                  </div>
+                ) : null}
+              </>
+            )}
+      </div>
+    </AppCard>
+  )
+}
+
 const pct = (f: number) => `${(f * 100).toFixed(3)}%`
 
 /**
@@ -226,27 +258,7 @@ export function AppHome({ account, apiBase = defaultApiBase(), fetchImpl, timeou
       <div className="v8-two">
         <CostCard res={ordersRes} problem={failure(ordersRes, timeoutMs)} feesNotMeasured={headline?.feesNotMeasured ?? false} endpoint={`GET ${apiBase}/audit/orders-summary?userId=${account}`} />
 
-        <AppCard title="Cost per day" subtitle="Total cost of the orders of each day, UTC.">
-          <div data-testid="cost-by-day">
-            {!days ? <Skeleton h={200} />
-              : days.kind === 'state' ? <p className="v8-note" data-testid="cost-by-day-state">{days.text}</p>
-                : (
-                  <>
-                    <CostColumns rows={days.rows} />
-                    <details className="v8-details">
-                      <summary>Show the table</summary>
-                      <div className="v8-table-wrap" role="region" aria-label="Cost per day, as a table" tabIndex={0}>
-                        <table className="v8-table">
-                          <caption className="v8-sr-only">The same values as the chart</caption>
-                          <thead><tr><th>Day (UTC)</th><th>Orders</th><th>Total</th><th>Fees</th><th>Unfilled (modelled)</th><th>Execution</th></tr></thead>
-                          <tbody>{days.rows.map((r) => <tr key={r.day}><td>{r.day}</td><td>{r.orders}</td><td>{r.totalText}</td><td>{r.feesText}</td><td>{r.unfilledText}</td><td>{r.executionText}</td></tr>)}</tbody>
-                        </table>
-                      </div>
-                    </details>
-                  </>
-                )}
-          </div>
-        </AppCard>
+        <DaysCard days={days} />
       </div>
 
       <div className="v8-two">
