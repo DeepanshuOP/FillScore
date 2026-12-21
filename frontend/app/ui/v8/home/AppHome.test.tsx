@@ -195,6 +195,28 @@ describe('AppHome: the Home of the app, restyled, from the demo API', () => {
     })
   })
 
+  describe('Grade tiles (v8.1 item 9): both grades labelled where they stand together, values as served', () => {
+    it('the measured grade and the rule-based grade each say which they are; the values are the served ones', async () => {
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server({ v2: { status: 200, body: V2 } })} />)
+      await until(() => q('[data-testid="tile-grade-v1"]'))
+      const labels = [...host.querySelectorAll('[data-testid="kpi-tiles"] .v8-kpi-label')].map((l) => l.textContent)
+      expect(labels).toEqual(['Total cost', 'Fees', 'Unfilled orders (modelled)', 'Measured grade, scoring 2.3.0', 'Rule-based grade, v1, frozen'])
+      expect(text('[data-testid="tile-grade"] .v8-kpi-value')).toBe('A, 92.5') // V2: composite 92.5, grade A
+      expect(text('[data-testid="tile-grade-v1"] .v8-kpi-value')).toBe('D, 59.5') // SCORE: fillGrade D, avgFillScore 59.5
+      expect(host.querySelector('[data-testid="kpi-tiles"]')?.getAttribute('data-count')).toBe('5')
+      expect(text('[data-testid="tile-grade"]')).not.toContain('Execution grade')
+    })
+    it('without a served rule-based grade there is one grade tile, labelled, and no second one', async () => {
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server({ v2: { status: 200, body: V2 }, score: { status: 200, body: { ...SCORE, fillGrade: undefined } } })} />)
+      await until(() => q('[data-testid="tile-grade"]'))
+      expect(q('[data-testid="tile-grade-v1"]')).toBeNull()
+      expect(text('[data-testid="tile-grade"] .v8-kpi-label')).toBe('Measured grade, scoring 2.3.0')
+    })
+    it('five tiles take five columns on a wide screen', () => {
+      expect(readFileSync(join(__dirname, 'home.css'), 'utf8')).toMatch(/\.v8-kpis\[data-count="5"\]\s*\{\s*grid-template-columns: repeat\(5/)
+    })
+  })
+
   describe('Empty and missing states (v8.1 item 7): a muted mono "—", the state in 13 px muted text under it, the reason line, the same words', () => {
     const css = readFileSync(join(__dirname, 'home.css'), 'utf8')
     const empty = { status: 200, body: { available: false, reason: 'no_orders' } }
@@ -208,7 +230,7 @@ describe('AppHome: the Home of the app, restyled, from the demo API', () => {
       expect(parts('fees')).toEqual([['v8-kpi-label', 'Fees'], ['v8-kpi-value', '—'], ['v8-kpi-state', 'insufficient data'], ['v8-kpi-sub', 'no fee was stored for these orders']])
       expect(q('[data-testid="tile-total"] .v8-kpi-value')?.getAttribute('data-none')).toBe('true')
       // the grade tile has no figure: "not computed" under the dash, then the served reason
-      expect(parts('grade').map((p) => p[1])).toEqual(['Execution grade', '—', 'not computed', expect.stringContaining('No measured grade yet')])
+      expect(parts('grade').map((p) => p[1])).toEqual(['Measured grade', '—', 'not computed', expect.stringContaining('No measured grade yet')])
     })
     it('a tile with a figure has no state line', async () => {
       await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server({ v2: { status: 200, body: V2 } })} />)

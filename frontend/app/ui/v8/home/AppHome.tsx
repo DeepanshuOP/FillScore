@@ -6,6 +6,7 @@ import { costByDayView } from '../../../dashboard/costByDayView'
 import { describeQueue } from '../../../dashboard/explainView'
 import { describeHeadline, gradeView } from '../../../dashboard/headline'
 import { kpiTiles } from '../../../dashboard/tiles'
+import { withGradeLabels } from './gradeTiles'
 import { recordedAnswers, type RecordedAnswer, type RecordedDoc } from '../../../dashboard/askRecorded'
 import { apiBase as defaultApiBase } from '../../../lib/apiBase'
 import { formatPeriodLabel } from '../../../utils/periodLabel'
@@ -250,7 +251,7 @@ export function AppHome({ account, apiBase = defaultApiBase(), fetchImpl, timeou
   const headline = describeHeadline(bodyOf(ordersRes), isDemo)
   const grade = gradeView(statusOf(v2), bodyOf(v2))
   const band = (bodyOf(v2) as { result?: { band?: [number, number] | null } } | null)?.result?.band ?? null
-  const tiles = ordersRes && v2 ? kpiTiles(headline, bodyOf(ordersRes), grade, band) : null
+  const tiles = ordersRes && v2 ? withGradeLabels(kpiTiles(headline, bodyOf(ordersRes), grade, band), grade, audit) : null
   const days = results['cost-by-day'] ? costByDayView(bodyOf(results['cost-by-day'])) : null
   const cov = results.coverage
   const exc = results.exceptions
@@ -263,7 +264,7 @@ export function AppHome({ account, apiBase = defaultApiBase(), fetchImpl, timeou
       </div>
 
       {tiles ? (
-        <div className="v8-kpis" data-testid="kpi-tiles">
+        <div className="v8-kpis" data-testid="kpi-tiles" data-count={tiles.length}>
           {tiles.map((t) => <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} testid={`tile-${t.id}`} />)}
         </div>
       ) : <div className="v8-kpis"><Skeleton h={112} /><Skeleton h={112} /><Skeleton h={112} /><Skeleton h={112} /></div>}
