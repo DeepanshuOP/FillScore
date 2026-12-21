@@ -4,9 +4,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Keyboard
 import { SegmentedTabs, type TabItem } from '../SegmentedTabs'
 import { useReducedMotion } from '../useReducedMotion'
 import { decodeDensity, decodePrints, type Density, type Prints } from './decode'
-import { PANEL_MAX, drawInspector, plotRect, type Cross, type Layer, type Palette } from './draw'
+import { PANEL_MAX, drawInspector, plotRect, type CalloutState, type Cross, type Layer, type Palette } from './draw'
 import { easeInOut, lerpView, makeScale, nearestIndex, type View } from './geometry'
-import { INSIGHT_LEVELS, cellReadout, levelFacts, printReadout, readoutsFor, type Horizon, type InspectorManifest, type LevelId } from './inspectorModel'
+import { INSIGHT_LEVELS, cellReadout, levelFacts, printReadout, readoutsFor, viewOf, type Horizon, type InspectorManifest, type LevelId } from './inspectorModel'
 import { TileError, loadTile } from './loadTile'
 
 const LEVEL_ITEMS: TabItem[] = [
@@ -21,14 +21,6 @@ type Loaded =
   | { kind: 'prints'; prints: Prints }
 
 type Anim = { view: View; from: string; to: string; u: number; panel: number; raf: number }
-
-const PAD = 0.07
-function viewOf(m: InspectorManifest, id: LevelId): { view: View; tile: string } {
-  const lv = m.levels.find((l) => l.id === id)!
-  const v = lv.view!
-  const pad = (v.pHiTicks - v.pLoTicks) * PAD
-  return { view: { t0: v.t0Ms, t1: v.t1Ms, pLo: v.pLoTicks - pad, pHi: v.pHiTicks + pad }, tile: lv.tile }
-}
 
 function readPalette(el: HTMLElement): Palette {
   const cs = getComputedStyle(el)
@@ -54,6 +46,7 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false }: {
   const tiles = useRef<Record<string, Loaded>>({})
   const anim = useRef<Anim | null>(null)
   const cross = useRef<Cross>(null)
+  const callout = useRef<CalloutState>({ card: null })
   const palette = useRef<Palette | null>(null)
   const fonts = useRef({ mono: 'ui-monospace, monospace', body: 'system-ui, sans-serif' })
   const levelRef = useRef<LevelId>('24h')
@@ -90,7 +83,7 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false }: {
     const dpr = Math.min(3, window.devicePixelRatio || 1)
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr) }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    drawInspector({ ctx, width: w, height: h, palette: palette.current, fonts: fonts.current, view: a.view, layers: layersNow(), level: levelRef.current, panelFrac: a.panel, manifest, horizon: horizonRef.current, cross: cross.current })
+    drawInspector({ state: callout.current, ctx, width: w, height: h, palette: palette.current, fonts: fonts.current, view: a.view, layers: layersNow(), level: levelRef.current, panelFrac: a.panel, manifest, horizon: horizonRef.current, cross: cross.current })
   }, [layersNow, manifest])
 
   const loadOne = useCallback(async (name: string): Promise<boolean> => {

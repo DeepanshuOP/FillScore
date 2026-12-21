@@ -180,7 +180,9 @@ body:has([data-v8])::before { display: none; }
 [data-v8] .v8-card-title { margin: 0; font-family: var(--v8-font-display); font-weight: 700; font-size: var(--v8-t-h3-size); line-height: 1.3; letter-spacing: -0.01em; }
 [data-v8] .v8-card-sentence { margin: 4px 0 0; font-size: var(--v8-t-small-size); line-height: 1.5; color: var(--v8-muted); }
 [data-v8] .v8-frame { padding: clamp(8px, 2vw, 24px); border-radius: var(--v8-r-frame); background: var(--v8-stage); }
-[data-v8] .v8-plate { padding: clamp(8px, 2.5vw, 28px); border-radius: var(--v8-r-plate); background: var(--v8-stage); }
+[data-v8] .v8-plate { box-sizing: border-box; padding: 12px; border: 1px solid var(--v8-hairline); border-radius: var(--v8-r-plate); background: var(--v8-stage); }
+@media (min-width: 768px) { [data-v8] .v8-plate { padding: 20px; } }
+@media (min-width: 1200px) { [data-v8] .v8-plate { padding: 32px; } }
 [data-v8] .v8-mini { width: 100%; padding: 12px; border: 1px solid var(--v8-hairline); border-radius: var(--v8-r-button-lg); background: var(--v8-card); box-shadow: var(--v8-sh-hair); }
 
 /* ---------- AppWindow ---------- */

@@ -61,6 +61,20 @@ test('hero at 1440 x 900: 112 px of top padding and the top of the product windo
   expect(top).toBeLessThan(900 - 150) // at least 150 px of the window (its chrome and the readouts) are in view
 })
 
+/** Item 3: the window sits in a plate (radius 28, #F3F4F6, 1 px hairline, 32 px padding at 1440 and 12 px at 390); "MCP for agents" is a small bordered link to /docs/mcp. */
+for (const [width, pad] of [[1440, '32px'], [390, '12px']] as const) {
+  test(`product window plate at ${width}px, and the MCP chip`, async ({ page }) => {
+    await healthyApi(page, [])
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/design-lab/v8/home')
+    const s = await page.locator('.v8-plate').evaluate((e) => { const c = getComputedStyle(e); return { r: c.borderTopLeftRadius, bg: c.backgroundColor, bw: c.borderTopWidth, bs: c.borderTopStyle, pl: c.paddingLeft, pt: c.paddingTop, holdsWindow: !!e.querySelector(':scope > .v8-window') } })
+    expect(s).toEqual({ r: '28px', bg: 'rgb(243, 244, 246)', bw: '1px', bs: 'solid', pl: pad, pt: pad, holdsWindow: true })
+    const chip = page.getByRole('link', { name: 'MCP for agents' })
+    await expect(chip).toHaveAttribute('href', '/docs/mcp')
+    expect(await chip.evaluate((e) => { const c = getComputedStyle(e); return { bw: c.borderTopWidth, bs: c.borderTopStyle } })).toEqual({ bw: '1px', bs: 'solid' })
+  })
+}
+
 for (const width of [390, 1440]) {
   for (const [name, path, ready] of [
     ['home', '/design-lab/v8/home', '[data-testid="trade-inspector"]'],

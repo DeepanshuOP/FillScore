@@ -50,6 +50,12 @@
 [data-v8] .v8-hero-actions .v8-btn { flex: 1 1 232px; max-width: 312px; }
 [data-v8] .v8-quiet { margin: 0; font-size: var(--v8-t-small-size); color: var(--v8-muted); }
 [data-v8] .v8-hero-frame { margin-top: 0; }
+[data-v8] .v8-hero-plate { max-width: 1184px; margin-inline: auto; } /* 1120 window + 2 x 32 padding at 1440 */
+/* the small bordered chip in the line under the buttons (a link to /docs/mcp) */
+[data-v8] .v8-quiet { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; }
+[data-v8] .v8-minichip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--v8-edge); border-radius: 999px; background: var(--v8-card); color: var(--v8-ink); font-size: var(--v8-t-caption-size); font-weight: 600; text-decoration: none; transition: background var(--v8-dur-fast) var(--v8-ease-out); }
+[data-v8] .v8-minichip:hover { background: var(--v8-stage); }
+[data-v8] .v8-minichip:focus-visible { outline: 2px solid var(--v8-focus); outline-offset: 2px; }
 [data-v8] .v8-hero-window { max-width: 1120px; margin-inline: auto; }
 [data-v8] .v8-sparkline { display: block; }
 [data-v8] .v8-sparkline path { fill: none; stroke: var(--v8-ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }

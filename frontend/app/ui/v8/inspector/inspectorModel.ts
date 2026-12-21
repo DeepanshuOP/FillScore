@@ -3,7 +3,7 @@
  * `ml-service/design_v7`). Every string comes from the manifest. The only arithmetic in this file places values on a screen.
  */
 
-import { clockLabel, nearestIndex } from './geometry'
+import { clockLabel, nearestIndex, type View } from './geometry'
 
 export const INSIGHT_LEVELS = ['24h', '1h', '1m', '10s', '1s', '5m'] as const
 export type LevelId = (typeof INSIGHT_LEVELS)[number]
@@ -68,6 +68,15 @@ export function cellReadout(grid: { t0Ms: number; dtMs: number; p0Ticks: number;
   const a = grid.t0Ms + ti * grid.dtMs
   const lo = grid.p0Ticks + pi * grid.dpTicks
   return `${clockLabel(a, grid.dtMs)} to ${clockLabel(a + grid.dtMs, grid.dtMs)} UTC, $${dollars(lo)} to $${dollars(lo + grid.dpTicks)}: ${buyN} buyer-initiated and ${sellN} seller-initiated prints`
+}
+
+const PAD = 0.07
+/** The camera of a level: its window in time and price, with 7% of the price range added above and below, and the tile it reads. */
+export function viewOf(m: InspectorManifest, id: LevelId): { view: View; tile: string } {
+  const lv = m.levels.find((l) => l.id === id)!
+  const v = lv.view!
+  const pad = (v.pHiTicks - v.pLoTicks) * PAD
+  return { view: { t0: v.t0Ms, t1: v.t1Ms, pLo: v.pLoTicks - pad, pHi: v.pHiTicks + pad }, tile: lv.tile }
 }
 
 /** Plain-text facts for one level, for assistive technology and for a reader without the canvas. Served strings only. */

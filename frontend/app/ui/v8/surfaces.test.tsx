@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -7,6 +9,7 @@ import { AppWindow } from './AppWindow'
 import { Card } from './Card'
 import { InlineChip } from './InlineChip'
 import { NavTray } from './NavTray'
+import { Plate } from './Plate'
 import { ProofStrip } from './ProofStrip'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -28,6 +31,27 @@ describe('Card', () => {
     const h = renderToStaticMarkup(<Card title="Coverage" sentence="503 of 607 fills." headingLevel={2} />)
     expect(h).toContain('<h2 class="v8-card-title">')
     expect(h).not.toContain('v8-stage')
+  })
+})
+
+describe('Plate (v8.1 item 3)', () => {
+  const css = readFileSync(join(__dirname, 'v8.css'), 'utf8')
+  const rule = (sel: string) => new RegExp(`\\[data-v8\\] ${sel.replace(/\./g, '\\.')} \\{([^}]*)\\}`).exec(css)?.[1] ?? ''
+  it('wraps its children in one element with the plate class', () => {
+    const h = renderToStaticMarkup(<Plate><p>window</p></Plate>)
+    expect(h).toBe('<div class="v8-plate"><p>window</p></div>')
+  })
+  it('radius 28 (the plate token), fill the stage grey, a 1 px hairline', () => {
+    const r = rule('.v8-plate')
+    expect(r).toContain('border-radius: var(--v8-r-plate)')
+    expect(r).toContain('background: var(--v8-stage)')
+    expect(r).toContain('border: 1px solid var(--v8-hairline)')
+    expect(css).toMatch(/--v8-r-plate: 28px;/)
+    expect(css).toMatch(/--v8-stage: #F3F4F6;/)
+  })
+  it('padding is 12 px on a phone and 32 px from 1200 px up (so 32 px at 1440)', () => {
+    expect(rule('.v8-plate')).toContain('padding: 12px')
+    expect(css).toMatch(/@media \(min-width: 1200px\) \{ \[data-v8\] \.v8-plate \{ padding: 32px; \}/)
   })
 })
 

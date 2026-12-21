@@ -3,6 +3,7 @@
  * string from the manifest. No WebGL: a 2D canvas draws the 12,000 prints of the longest window in one frame.
  */
 import type { Density, Prints } from './decode'
+import { Occupancy, placeCallout, type Box, type Placement } from './callout'
 import { clockLabel, makeScale, niceTimeStep, priceTicks, timeTicks, type Rect, type View } from './geometry'
 import { overlayFor, signedRows, type Horizon, type InspectorManifest, type LevelId } from './inspectorModel'
 
@@ -67,7 +68,12 @@ function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   ctx.fillText(text, x, y)
 }
 
+/** What was placed, for the page (the card's place is kept between frames) and for tests. */
+export type DrawResult = { callout: Placement | null; occ: Occupancy }
+export type CalloutState = { card: Box | null }
+
 export type DrawArgs = {
+  state?: CalloutState
   ctx: CanvasRenderingContext2D
   width: number
   height: number
@@ -82,7 +88,7 @@ export type DrawArgs = {
   cross: Cross
 }
 
-export function drawInspector(a: DrawArgs): void {
+export function drawInspector(a: DrawArgs): DrawResult {
   const { ctx, width, height, palette: P, fonts, view, layers, level, panelFrac, manifest: M, horizon, cross } = a
   const ov = overlayFor(level)
   ctx.save()
@@ -92,6 +98,14 @@ export function drawInspector(a: DrawArgs): void {
   const rect = plotRect(width, height, panelFrac)
   const sc = makeScale(view, rect)
   const mono = (px: number, w = 500) => { ctx.font = `${w} ${px}px ${fonts.mono}` }
+  // everything drawn inside the plot is entered here, so the fill's label card can go to free space
+  const occ = new Occupancy(rect)
+  const markText = (text: string, x: number, y: number, px = 12) => {
+    const w = ctx.measureText(text).width
+    const x0 = ctx.textAlign === 'right' ? x - w : ctx.textAlign === 'center' ? x - w / 2 : x
+    occ.mark({ x: x0, y: y - px, w, h: px + 4 })
+  }
+  const markCircle = (x: number, y: number, r: number) => occ.mark({ x: x - r, y: y - r, w: 2 * r, h: 2 * r })
 
   // grid and axes (prices in dollars, times in UTC)
   const pLoUsd = view.pLo / 100
@@ -140,11 +154,13 @@ export function drawInspector(a: DrawArgs): void {
         const dens = Math.min(1, Math.log1p(n) / lnMax)
         ctx.fillStyle = `rgba(${r},${g},${b},${(layer.alpha * (0.22 + 0.78 * dens)).toFixed(3)})`
         ctx.fillRect(sc.x(t), y, cw, ch)
+        if (layer.alpha > 0.08) occ.mark({ x: sc.x(t), y, w: cw, h: ch })
       }
     } else {
       const glyphs = printGlyphs(layer.prints, view, rect)
       ctx.globalAlpha = layer.alpha
       for (const g of glyphs) {
+        if (layer.alpha > 0.08) markCircle(g.x, g.y, g.r)
         ctx.beginPath()
         ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2)
         if (g.buy || g.r < 2.2) { ctx.fillStyle = rgba(g.buy ? P.buy : P.sell, 0.78); ctx.fill() }
@@ -155,6 +171,7 @@ export function drawInspector(a: DrawArgs): void {
   }
 
   // overlays: the mid, the two prints that set it, the fill, the caliper
+  let calloutPlaced: Placement | null = null
   const f = M.figures
   const fx = sc.x(f.tsMs)
   const fy = sc.y(f.avgPrice * 100)
@@ -166,9 +183,10 @@ export function drawInspector(a: DrawArgs): void {
     ctx.strokeStyle = P.ink
     ctx.beginPath(); ctx.moveTo(rect.x, my); ctx.lineTo(Math.max(rect.x, Math.min(rect.x + rect.w, fx)), my); ctx.stroke()
     ctx.setLineDash([])
+    occ.mark({ x: rect.x, y: my - 1, w: Math.max(0, Math.min(rect.x + rect.w, fx) - rect.x), h: 2 })
     mono(12, 600)
     ctx.textAlign = 'left'
-    if (level !== '5m') halo(ctx, `mid ${f.text.mid}`, rect.x + 8, my - 7, P.ink, P.card)
+    if (level !== '5m') { halo(ctx, `mid ${f.text.mid}`, rect.x + 8, my - 7, P.ink, P.card); markText(`mid ${f.text.mid}`, rect.x + 8, my - 7) }
   }
   if (ov.quotePrints) {
     mono(12, 600)
@@ -177,8 +195,12 @@ export function drawInspector(a: DrawArgs): void {
       const y = sc.y(q.price * 100)
       ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2)
       ctx.lineWidth = 2; ctx.strokeStyle = P.ink; ctx.stroke()
+      markCircle(x, y, 10)
       ctx.textAlign = x > rect.x + rect.w * 0.6 ? 'right' : 'left'
-      halo(ctx, label, x + (ctx.textAlign === 'right' ? -14 : 14), y + (side === 'up' ? -10 : 18), P.ink, P.card)
+      const lx = x + (ctx.textAlign === 'right' ? -14 : 14)
+      const ly = y + (side === 'up' ? -10 : 18)
+      halo(ctx, label, lx, ly, P.ink, P.card)
+      markText(label, lx, ly)
     }
   }
   if (ov.caliper === 'effective') {
@@ -188,9 +210,12 @@ export function drawInspector(a: DrawArgs): void {
     ctx.beginPath()
     ctx.moveTo(x - 6, my); ctx.lineTo(x, my); ctx.lineTo(x, fy); ctx.lineTo(x - 6, fy)
     ctx.stroke()
+    occ.mark({ x: x - 6, y: Math.min(my, fy) - 1, w: 8, h: Math.abs(fy - my) + 2 })
     mono(13, 700)
     ctx.textAlign = 'left'
-    halo(ctx, `${f.text.effective.bps} bps, ${f.text.effective.usd4}`, x + 8, (my + fy) / 2 + 5, P.ink, P.card)
+    const cap = `${f.text.effective.bps} bps, ${f.text.effective.usd4}`
+    halo(ctx, cap, x + 8, (my + fy) / 2 + 5, P.ink, P.card)
+    markText(cap, x + 8, (my + fy) / 2 + 5, 13)
   }
   // later mids at the four horizons (+5 min level)
   if (level === '5m') {
@@ -205,7 +230,13 @@ export function drawInspector(a: DrawArgs): void {
       ctx.beginPath(); ctx.arc(x, y, on ? 6 : 4.5, 0, Math.PI * 2)
       ctx.fillStyle = on ? P.ink : P.card; ctx.fill()
       ctx.lineWidth = 2; ctx.strokeStyle = P.ink; ctx.stroke()
-      if (x - fx > 70) halo(ctx, h === '60' ? '+1 min' : '+5 min', Math.min(x, rect.x + rect.w - 24), y - 12, P.ink, P.card) // the two near ones sit on the fill at this scale: dots only
+      markCircle(x, y, on ? 8 : 6.5)
+      if (x - fx > 70) { // the two near ones sit on the fill at this scale: dots only
+        const lab = h === '60' ? '+1 min' : '+5 min'
+        const lx = Math.min(x, rect.x + rect.w - 24)
+        halo(ctx, lab, lx, y - 12, P.ink, P.card)
+        markText(lab, lx, y - 12)
+      }
     }
   }
   // the fill marker, in ink
@@ -213,11 +244,33 @@ export function drawInspector(a: DrawArgs): void {
     ctx.beginPath(); ctx.arc(fx, fy, 6.5, 0, Math.PI * 2)
     ctx.fillStyle = P.ink; ctx.fill()
     ctx.lineWidth = 2.5; ctx.strokeStyle = P.card; ctx.stroke()
-    if (fx > rect.x && fx < rect.x + rect.w) {
+    markCircle(fx, fy, 10)
+    // the label is a card in free space with a short leader to the marker (never on the prints, the mid, the caliper or another label)
+    if (fx > rect.x && fx < rect.x + rect.w && fy > rect.y && fy < rect.y + rect.h) {
+      const l1 = `${f.sideLabel} ${f.text.qty} BTC`
+      const l2 = `at ${f.text.avgPrice}`
       mono(12, 700)
-      const label = `${f.sideLabel} ${f.text.qty} BTC at ${f.text.avgPrice}`
-      ctx.textAlign = fx + 12 + ctx.measureText(label).width > rect.x + rect.w ? 'right' : 'left'
-      halo(ctx, label, fx + (ctx.textAlign === 'right' ? -12 : 12), fy + (ov.caliper === 'effective' ? 22 : -12), P.ink, P.card)
+      const w1 = ctx.measureText(l1).width
+      mono(12, 500)
+      const w2 = ctx.measureText(l2).width
+      const size = { w: Math.ceil(Math.max(w1, w2)) + 20, h: 44 }
+      const placed = placeCallout({ region: rect, fill: { x: fx, y: fy }, size, occ, prev: a.state?.card ?? null })
+      if (placed) {
+        calloutPlaced = placed
+        if (a.state) a.state.card = placed.card
+        const c = placed.card
+        const ld = placed.leader
+        if (Math.hypot(ld.x1 - ld.x0, ld.y1 - ld.y0) >= 2) {
+          ctx.lineWidth = 1.25; ctx.strokeStyle = P.ink
+          ctx.beginPath(); ctx.moveTo(ld.x0, ld.y0); ctx.lineTo(ld.x1, ld.y1); ctx.stroke()
+        }
+        ctx.beginPath(); ctx.roundRect(c.x, c.y, c.w, c.h, 8)
+        ctx.fillStyle = P.card; ctx.fill()
+        ctx.lineWidth = 1; ctx.strokeStyle = rgba(P.ink, 0.5); ctx.stroke()
+        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
+        mono(12, 700); ctx.fillStyle = P.ink; ctx.fillText(l1, c.x + 10, c.y + 18)
+        mono(12, 500); ctx.fillStyle = P.muted; ctx.fillText(l2, c.x + 10, c.y + 35)
+      } else if (a.state) a.state.card = null
     }
   }
   // crosshair
@@ -287,6 +340,7 @@ export function drawInspector(a: DrawArgs): void {
     ctx.restore()
   }
   ctx.restore()
+  return { callout: calloutPlaced, occ }
 }
 
 export { usd as priceText }

@@ -4,6 +4,7 @@ import { AppWindow } from '../../../ui/v8/AppWindow'
 import { Button } from '../../../ui/v8/Button'
 import { NavTray } from '../../../ui/v8/NavTray'
 import { PillBadge } from '../../../ui/v8/PillBadge'
+import { Plate } from '../../../ui/v8/Plate'
 import { ProofStrip, type ProofItem } from '../../../ui/v8/ProofStrip'
 import { TradeInspector } from '../../../ui/v8/inspector/TradeInspector'
 import type { InspectorManifest } from '../../../ui/v8/inspector/inspectorModel'
@@ -47,19 +48,21 @@ export default async function HomeHero({ searchParams }: { searchParams: Promise
               <Button href="/design-lab/v8/app" size="lg">Open the demo</Button>
               <Button href="/verify" variant="secondary" size="lg">Verify a report</Button>
             </div>
-            <p className="v8-quiet">Read-only keys · Nothing to install · MCP for agents</p>
+            <p className="v8-quiet">Read-only keys · Nothing to install · <a className="v8-minichip" href="/docs/mcp">MCP for agents</a></p>
           </div>
         </section>
 
         <section className="v8-container v8-hero-frame" aria-label="A real fill, zoomed from a day to a second">
-          <AppWindow label="Trade Inspector" url="fillscore.app/inspect/demo-moderate" className="v8-hero-window" bodyClassName="v8-insp-body">
-            <TradeInspector
-              manifest={manifest}
-              tilesBase="/design-lab/v7/tiles"
-              still={still}
-              poster={<HeroPoster alt={`Still of the Trade Inspector: one ${manifest.figures.sideLabel} fill of ${manifest.figures.text.qty} BTC on a day of public Binance prints.`} />}
-            />
-          </AppWindow>
+          <Plate className="v8-hero-plate">
+            <AppWindow label="Trade Inspector" url="fillscore.app/inspect/demo-moderate" className="v8-hero-window" bodyClassName="v8-insp-body">
+              <TradeInspector
+                manifest={manifest}
+                tilesBase="/design-lab/v7/tiles"
+                still={still}
+                poster={<HeroPoster alt={`Still of the Trade Inspector: one ${manifest.figures.sideLabel} fill of ${manifest.figures.text.qty} BTC on a day of public Binance prints.`} />}
+              />
+            </AppWindow>
+          </Plate>
           <p className="v8-prov">{manifest.provenance}. Prices are the {manifest.source.prints.toLocaleString('en-US')} public prints of that day (<a href={manifest.source.url} rel="noopener noreferrer">source file</a>, checked against its published checksum). The trader is synthetic.</p>
         </section>
 

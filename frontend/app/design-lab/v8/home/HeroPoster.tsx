@@ -4,8 +4,9 @@
  * One picture per theme; the one that does not match the theme is `display: none` and lazy, so it is never fetched.
  */
 const BASE = '/design-lab/v8/poster'
-// the stills' pixel sizes: wide 1120 x 477 CSS px and tall 362 x 399 CSS px, both at 2x (the stage ratios in inspector.css)
-const SIZES = { wide: [2240, 954], tall: [724, 798] } as const
+// the stills' pixel sizes: wide 1118 x 477 CSS px and tall 336 x 370 CSS px (the stage inside the plate), both at 2x (the stage ratios in inspector.css).
+// The light stills were regenerated for v8.1 (the fill label is a callout card now); the dark ones are from v8 and are regenerated later.
+const SIZES = { wide: [2236, 954], tall: [672, 740] } as const
 
 export function HeroPoster({ alt }: { alt: string }) {
   return (
