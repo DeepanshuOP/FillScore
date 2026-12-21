@@ -4,7 +4,7 @@ import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppHome } from './AppHome'
-import { COVERAGE, DAYS, EXC, ORDERS, SCORE, STRIP } from './fixtures'
+import { COVERAGE, DAYS, EXC, ORDERS, SCORE, STRIP, V2 } from './fixtures'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -192,6 +192,67 @@ describe('AppHome: the Home of the app, restyled, from the demo API', () => {
       expect(btn.textContent).toBe('Hide table')
       expect(btn.getAttribute('aria-controls')).toBe(head.querySelector('[role="region"]')!.id)
       expect([...head.querySelectorAll('tbody td')].map((c) => c.textContent)).toEqual(['2024-01-15', '5', '$15.00', '$30.00', '$3.50', '−$18.50'])
+    })
+  })
+
+  describe('Empty and missing states (v8.1 item 7): a muted mono "—", the state in 13 px muted text under it, the reason line, the same words', () => {
+    const css = readFileSync(join(__dirname, 'home.css'), 'utf8')
+    const empty = { status: 200, body: { available: false, reason: 'no_orders' } }
+    const rule = (sel: string) => css.split('\n').filter((l) => l.includes(sel)).join(' ')
+    it('a tile with no figure shows "—" as its figure, its state word under it, then its reason, in the same words as before', async () => {
+      await mount(<AppHome account="demo-moderate" apiBase="/api" fetchImpl={server({ 'orders-summary': empty, 'cost-by-day': empty })} />)
+      await until(() => q('[data-testid="kpi-tiles"]'))
+      const parts = (id: string) => [...host.querySelectorAll(`[data-testid="tile-${id}"] p`)].map((p) => [p.className.replace('v8-figure', '').trim(), p.textContent])
+      // the words are tiles.ts's, unchanged: the total has no reason line, the fees tile has one
+      expect(parts('total')).toEqual([['v8-kpi-label', 'Total cost'], ['v8-kpi-value', '—'], ['v8-kpi-state', 'not computed']])
+      expect(parts('fees')).toEqual([['v8-kpi-label', 'Fees'], ['v8-kpi-value', '—'], ['v8-kpi-state', 'insufficient data'], ['v8-kpi-sub', 'no fee was stored for these orders']])
+      expect(q('[data-testid="tile-total"] .v8-kpi-value')?.getAttribute('data-none')).toBe('true')
+      // the grade tile has no figure: "not computed" under the dash, then the served reason
+      expect(parts('grade').map((p) => p[1])).toEqual(['Execution grade', '—', 'not computed', expect.stringContaining('No measured grade yet')])
+    })
+    it('a tile with a figure has no state line', async () => {
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server({ v2: { status: 200, body: V2 } })} />)
+      await until(() => q('[data-testid="kpi-tiles"]'))
+      expect(host.querySelectorAll('.v8-kpi-state').length).toBe(0)
+      expect(text('[data-testid="tile-total"] .v8-kpi-value')).toBe('$15.00')
+    })
+    it('the dash is muted mono, the state is 13 px muted, and no state text is bold or ink', () => {
+      expect(rule('.v8-kpi-value[data-none="true"]')).toMatch(/font-family: var\(--v8-font-mono\).*color: var\(--v8-muted\)/)
+      for (const sel of ['.v8-kpi-state', '.v8-nodata-state']) {
+        const r = rule(sel)
+        expect(r, sel).toMatch(/font-size: 13px/)
+        expect(r, sel).toMatch(/color: var\(--v8-muted\)/)
+        expect(r, sel).not.toMatch(/font-weight: (500|600|700|bold)/)
+      }
+      expect(rule('.v8-nodata-fig')).toMatch(/font-family: var\(--v8-font-mono\).*color: var\(--v8-muted\)/)
+    })
+    it('coverage that is not measured: "—", then "Not computed for this data" in muted text (not bold), then the served note', async () => {
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server()} />)
+      await until(() => q('[data-testid="coverage"] .v8-cov'))
+      const cov = q('[data-testid="coverage"]')!
+      expect(cov.querySelector('b')).toBeNull()
+      expect(text('[data-testid="coverage"] .v8-nodata-fig')).toBe('—')
+      expect(text('[data-testid="coverage"] .v8-nodata-state')).toBe('Not computed for this data')
+    })
+    it('flagged orders with nothing checked: the dash, the served sentence in muted text; with orders checked the finding stays a finding', async () => {
+      const none = { ...EXC, total: 0, checked: 0, skipped: 0, items: [] }
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server({ exceptions: { status: 200, body: none } })} />)
+      await until(() => q('[data-testid="exceptions"] .v8-exc'))
+      expect(text('[data-testid="exceptions-state"]')).toBe('0 of 0 measured orders met a rule.')
+      expect(text('[data-testid="exceptions"] .v8-nodata-fig')).toBe('—')
+      expect(host.querySelector('[data-testid="exceptions"] .v8-exc-summary')).toBeNull()
+    })
+    it('flagged orders with orders checked keep their finding as a sentence', async () => {
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server()} />)
+      await until(() => q('[data-testid="exceptions"] .v8-exc'))
+      expect(text('[data-testid="exceptions"] .v8-exc-summary')).toContain('0 of 3 measured orders met a rule')
+    })
+    it('cards with no data say it the same way: the dash, then the words as served ("insufficient data: no orders")', async () => {
+      await mount(<AppHome account="demo-moderate" apiBase="/api" fetchImpl={server({ 'orders-summary': empty, 'cost-by-day': empty })} />)
+      await until(() => q('[data-testid="cost-by-day-state"]'))
+      expect(text('[data-testid="cost-by-day-state"]')).toBe('insufficient data: no orders')
+      expect(text('[data-testid="cost-by-day"] .v8-nodata-fig')).toBe('—')
+      expect(text('[data-testid="cost-breakdown"], [data-testid="cost-breakdown-state"]')).toContain('insufficient data: the cost of these orders was not measured.')
     })
   })
 

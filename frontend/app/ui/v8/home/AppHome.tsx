@@ -28,12 +28,23 @@ const failure = (r: JsonResult | undefined, timeoutMs: number): string | null =>
 
 function Skeleton({ h }: { h: number }) { return <div className="v8-skel" style={{ height: h }} aria-hidden="true" /> }
 
+/** A figure that is missing: a muted mono "—", the state in small muted text under it (its words as served). Never a bold dark sentence. */
+function NoData({ state, testid }: { state: string; testid?: string }) {
+  return (
+    <div className="v8-nodata-block">
+      <p className="v8-nodata-fig v8-figure" aria-hidden="true">—</p>
+      <p className="v8-nodata-state" data-testid={testid}>{state}</p>
+    </div>
+  )
+}
+
 function Tile({ label, value, sub, testid }: { label: string; value: string; sub?: string; testid: string }) {
   const none = value === 'not computed' || value === 'insufficient data'
   return (
     <div className="v8-kpi" data-testid={testid}>
       <p className="v8-kpi-label">{label}</p>
-      <p className="v8-kpi-value v8-figure" data-none={none ? 'true' : 'false'}>{value}</p>
+      <p className="v8-kpi-value v8-figure" data-none={none ? 'true' : 'false'}>{none ? '—' : value}</p>
+      {none ? <p className="v8-kpi-state">{value}</p> : null}
       {sub ? <p className="v8-kpi-sub">{sub}</p> : null}
     </div>
   )
@@ -51,7 +62,7 @@ function DaysCard({ days }: { days: ReturnType<typeof costByDayView> | null }) {
     <AppCard title="Cost per day" subtitle="Total cost of the orders of each day, UTC." controls={controls}>
       <div data-testid="cost-by-day">
         {!days ? <Skeleton h={200} />
-          : days.kind === 'state' ? <p className="v8-note" data-testid="cost-by-day-state">{days.text}</p>
+          : days.kind === 'state' ? <NoData state={days.text} testid="cost-by-day-state" />
             : (
               <>
                 <CostColumns rows={days.rows} axis={days.axis} />
@@ -80,7 +91,7 @@ const pct = (f: number) => `${(f * 100).toFixed(3)}%`
  */
 function CostBreakdown({ body, feesNotMeasured }: { body: unknown; feesNotMeasured: boolean }) {
   const b = describeBreakdown(body, feesNotMeasured)
-  if (!b) return <p className="v8-note">insufficient data: the cost of these orders was not measured.</p>
+  if (!b) return <NoData state="insufficient data: the cost of these orders was not measured." testid="cost-breakdown-state" />
   return (
     <div className="v8-div" data-testid="cost-breakdown">
       <div className="v8-div-bar" role="img" aria-label={b.name} data-testid="cost-bar">
@@ -113,9 +124,9 @@ const utcMinute = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC
 function CoverageUi({ c }: { c: Coverage }) {
   return (
     <div className="v8-cov">
-      <p className="v8-cov-state" data-state={c.measurement.state}>
-        <b>{c.measurement.state === 'measured' && c.measurement.measuredSharePct !== null ? `${c.measurement.measuredSharePct}% of fills measured` : c.measurement.state === 'not-computed' ? 'Not computed for this data' : 'Insufficient data'}</b>
-      </p>
+      {c.measurement.state === 'measured' && c.measurement.measuredSharePct !== null
+        ? <p className="v8-cov-state" data-state={c.measurement.state}><b>{c.measurement.measuredSharePct}% of fills measured</b></p>
+        : <NoData state={c.measurement.state === 'not-computed' ? 'Not computed for this data' : 'Insufficient data'} />}
       <p className="v8-note">{c.measurement.note}</p>
       <dl className="v8-dl">
         <dt>Fills imported</dt><dd className="v8-figure">{c.fillsImported.toLocaleString('en-US')}</dd>
@@ -134,7 +145,9 @@ function ExceptionsUi({ status, body }: { status: number; body: unknown }) {
   const v = describeQueue(status, body)
   return (
     <div className="v8-exc">
-      {v.summary ? <p className="v8-exc-summary">{v.summary}</p> : null}
+      {v.summary && v.kind === 'insufficient' && (body as { checked?: number } | null)?.checked === 0
+        ? <NoData state={v.summary} testid="exceptions-state" />
+        : v.summary ? <p className="v8-exc-summary">{v.summary}</p> : null}
       {v.note ? <p className="v8-note">{v.note}</p> : null}
       {v.kind === 'empty' ? <p className="v8-note">No measured order met a rule.</p> : null}
       {v.items.length ? (

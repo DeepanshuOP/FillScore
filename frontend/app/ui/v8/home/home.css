@@ -14,7 +14,13 @@
 [data-v8] .v8-kpi p { margin: 0; }
 [data-v8] .v8-kpi-label { font-size: var(--v8-t-small-size); font-weight: 500; color: var(--v8-muted); }
 [data-v8] .v8-kpi-value { margin-top: 6px !important; font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem); font-weight: 600; line-height: 1.15; color: var(--v8-ink); overflow-wrap: anywhere; }
-[data-v8] .v8-kpi-value[data-none="true"] { font-family: var(--v8-font-body); font-size: 1.125rem; font-weight: 500; color: var(--v8-muted); }
+[data-v8] .v8-kpi-value[data-none="true"] { font-family: var(--v8-font-mono); font-weight: 400; color: var(--v8-muted); }
+/* a missing figure and its state: the state is small muted text, never a bold dark sentence */
+[data-v8] .v8-kpi-state { margin-top: 2px !important; font-size: 13px; line-height: 1.4; color: var(--v8-muted); }
+[data-v8] .v8-nodata-block { display: grid; gap: 2px; }
+[data-v8] .v8-nodata-block p { margin: 0; }
+[data-v8] .v8-nodata-fig { font-family: var(--v8-font-mono); font-size: 1.5rem; line-height: 1.15; color: var(--v8-muted); }
+[data-v8] .v8-nodata-state { font-size: 13px; line-height: 1.4; color: var(--v8-muted); }
 [data-v8] .v8-kpi-sub { margin-top: 6px !important; font-size: var(--v8-t-caption-size); line-height: 1.4; color: var(--v8-muted); }
 
 [data-v8] .v8-two { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
