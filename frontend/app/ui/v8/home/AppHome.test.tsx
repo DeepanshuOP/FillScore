@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -75,6 +77,50 @@ describe('AppHome: the Home of the app, restyled, from the demo API', () => {
     const cost = host.querySelectorAll('section.v8-appcard')[0]
     expect(cost.querySelector('header .v8-appcard-controls [role="tablist"][aria-label="View"]')).toBeTruthy()
     expect(cost.querySelector('.v8-appcard-body [role="tablist"]')).toBeNull()
+  })
+
+  describe('Where the cost came from (v8.1 item 5): one signed bar and a table that ends in the total', () => {
+    const css = readFileSync(join(__dirname, 'home.css'), 'utf8')
+    it('no striped bars and no prose paragraph: the old bar, its legend and its sentence are gone', async () => {
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server()} />)
+      await until(() => q('[data-testid="cost-breakdown"]'))
+      expect(host.querySelector('.v8-bar, .v8-bar-part, .v8-legend, .v8-strip-sentence, .v8-swatch[data-dashed]')).toBeNull()
+      expect(host.textContent).not.toContain('Fees, at the published rate, were')
+      expect(css).not.toContain('repeating-linear-gradient')
+    })
+    it('one bar around a labelled 0: three segments with their signed served figures, execution left of 0 and the two costs right of it', async () => {
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server()} />)
+      await until(() => q('[data-testid="cost-bar"]'))
+      const segs = [...host.querySelectorAll('[data-testid="cost-bar"] .v8-div-seg')]
+      expect(segs.map((s) => [s.getAttribute('data-part'), s.textContent])).toEqual([['execution', '−$18.50'], ['missed', '+$3.50'], ['fees', '+$30.00']])
+      const zero = q('[data-testid="cost-bar"] .v8-div-zero') as HTMLElement
+      expect(zero.textContent).toBe('0')
+      // layout from the served values: zero at 18.5/52 of the track; execution ends at it, unfilled starts at it
+      const pct = (el: Element, p: 'left' | 'width') => parseFloat((el as HTMLElement).style[p])
+      expect(pct(zero, 'left')).toBeCloseTo((18.5 / 52) * 100, 3)
+      expect(pct(segs[0], 'left') + pct(segs[0], 'width')).toBeCloseTo(pct(zero, 'left'), 3)
+      expect(pct(segs[1], 'left')).toBeCloseTo(pct(zero, 'left'), 3)
+      expect(q('[data-testid="cost-bar"]')?.getAttribute('aria-label')).toBe("Filled orders' execution, better than the market −$18.50; Unfilled orders +$3.50; Fees +$30.00; total $15.00")
+    })
+    it('ink and greys only: no buyer blue and no seller orange (the colours of the two print sides elsewhere in the product)', () => {
+      const rules = css.split('\n').filter((l) => l.includes('.v8-div'))
+      expect(rules.length).toBeGreaterThan(5)
+      for (const r of rules) expect(r).not.toMatch(/--v8-(buy|sell|focus|ok|warn)\b|#[0-9a-f]{3,6}\b|rgb\(/i)
+    })
+    it('under it, the three-row table and a Total row that equals the Total cost tile', async () => {
+      await mount(<AppHome account="demo-aggressive" apiBase="/api" fetchImpl={server()} />)
+      await until(() => q('[data-testid="cost-breakdown"] table'))
+      const rows = [...host.querySelectorAll('[data-testid="cost-breakdown"] tbody tr')].map((r) => [...r.querySelectorAll('th, td')].map((c) => c.textContent))
+      expect(rows).toEqual([
+        ["Filled orders' execution, better than the market", '−$18.50'],
+        ['Unfilled ordersthe market moved away from them', '+$3.50'],
+        ['Feesat the published rate, not independently measured', '+$30.00'],
+      ])
+      const foot = host.querySelector('[data-testid="cost-breakdown"] tfoot tr')!
+      expect([...foot.querySelectorAll('th, td')].map((c) => c.textContent)).toEqual(['Total', '$15.00'])
+      expect(foot.querySelector('td')?.textContent).toBe(text('[data-testid="tile-total"] .v8-kpi-value'))
+      expect(css).toMatch(/\.v8-div-table tfoot[^{]*\{[^}]*border-top: 1px solid/)
+    })
   })
 
   it('names the provenance as stored, on top of the page', async () => {

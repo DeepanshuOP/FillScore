@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useId, useState } from 'react'
-import { describeStrip } from '../../../dashboard/costStrip'
+import { describeBreakdown } from './breakdown'
 import { costByDayView } from '../../../dashboard/costByDayView'
 import { describeQueue } from '../../../dashboard/explainView'
 import { describeHeadline, gradeView } from '../../../dashboard/headline'
@@ -39,26 +39,38 @@ function Tile({ label, value, sub, testid }: { label: string; value: string; sub
   )
 }
 
-/** Where the cost came from: the three served parts as one bar, and the sentence the server's numbers support. */
-function Strip({ body, feesNotMeasured }: { body: unknown; feesNotMeasured: boolean }) {
-  const strip = describeStrip(body, feesNotMeasured)
-  if (!strip) return <p className="v8-note">insufficient data: the cost of these orders was not measured.</p>
+const pct = (f: number) => `${(f * 100).toFixed(3)}%`
+
+/**
+ * Where the cost came from: one signed bar around a labelled 0 (execution left of it when it was better than the market, the costs right
+ * of it, a served signed figure on each segment), then the three parts as rows and the served total under a rule. Ink and greys only:
+ * blue and orange mean buyer- and seller-initiated prints in the product. Placement is layout of the served values (`breakdown.ts`).
+ */
+function CostBreakdown({ body, feesNotMeasured }: { body: unknown; feesNotMeasured: boolean }) {
+  const b = describeBreakdown(body, feesNotMeasured)
+  if (!b) return <p className="v8-note">insufficient data: the cost of these orders was not measured.</p>
   return (
-    <div className="v8-strip-ui">
-      <div className="v8-bar" role="img" aria-label={strip.sentence}>
-        {strip.parts.filter((p) => p.drawn).map((p) => <span key={p.key} className="v8-bar-part" data-part={p.key} data-dashed={p.dashed ? 'true' : 'false'} style={{ width: p.width }} />)}
-      </div>
-      {strip.parts.some((p) => p.below) ? (
-        <div className="v8-bar v8-bar-below" aria-hidden="true">
-          {strip.parts.filter((p) => p.below).map((p) => <span key={p.key} className="v8-bar-part" data-part="improvement" style={{ width: p.below! }} />)}
+    <div className="v8-div" data-testid="cost-breakdown">
+      <div className="v8-div-bar" role="img" aria-label={b.name} data-testid="cost-bar">
+        <div className="v8-div-track">
+          {b.bar.segs.map((s, i) => s ? (
+            <span key={b.rows[i].key} className="v8-div-seg" data-part={b.rows[i].key} style={{ left: pct(s.left), width: pct(s.width) }}><b className="v8-div-fig v8-figure">{s.text}</b></span>
+          ) : null)}
+          <i className="v8-div-zero" data-edge={b.bar.zero < 0.04 ? 'left' : b.bar.zero > 0.96 ? 'right' : 'mid'} style={{ left: pct(b.bar.zero) }}><span>0</span></i>
         </div>
-      ) : null}
-      <p className="v8-strip-sentence">{strip.sentence}</p>
-      <ul className="v8-legend">
-        {strip.parts.map((p) => (
-          <li key={p.key}><i className="v8-swatch" data-part={p.key} data-dashed={p.dashed ? 'true' : 'false'} aria-hidden="true" /><span>{p.label}</span><b className="v8-figure">{p.amount}</b>{p.caption ? <small>{p.caption}</small> : null}</li>
-        ))}
-      </ul>
+      </div>
+      <table className="v8-div-table">
+        <caption className="v8-sr-only">The three parts of the cost and their total</caption>
+        <tbody>
+          {b.rows.map((r) => (
+            <tr key={r.key}>
+              <th scope="row"><i className="v8-div-key" data-part={r.key} aria-hidden="true" />{r.label}{r.caption ? <small>{r.caption}</small> : null}</th>
+              <td className="v8-figure">{r.text ?? <span className="v8-nodata">—</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot><tr><th scope="row">Total</th><td className="v8-figure">{b.total}</td></tr></tfoot>
+      </table>
     </div>
   )
 }
@@ -271,7 +283,7 @@ function CostCard({ res, problem, feesNotMeasured, endpoint }: { res: JsonResult
       controls={ready ? <ViewTabs view={view} onChange={setView} panelId={panelId} /> : undefined}>
       {!res ? <Skeleton h={180} />
         : problem ? <p className="v8-note">The cost breakdown {problem}.</p>
-          : <ViewPanel view={view} ui={<Strip body={bodyOf(res)} feesNotMeasured={feesNotMeasured} />} data={bodyOf(res)} endpoint={endpoint} panelId={panelId} />}
+          : <ViewPanel view={view} ui={<CostBreakdown body={bodyOf(res)} feesNotMeasured={feesNotMeasured} />} data={bodyOf(res)} endpoint={endpoint} panelId={panelId} />}
     </AppCard>
   )
 }

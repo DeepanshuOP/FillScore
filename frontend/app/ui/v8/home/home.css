@@ -23,19 +23,28 @@
 [data-v8] .v8-note-list { margin: 8px 0 0; padding-left: 18px; font-size: var(--v8-t-small-size); color: var(--v8-muted); }
 
 /* where the cost came from */
-[data-v8] .v8-strip-ui { display: grid; gap: 10px; }
-[data-v8] .v8-bar { display: flex; height: 18px; border-radius: 6px; overflow: hidden; background: var(--v8-card); border: 1px solid var(--v8-hairline); }
-[data-v8] .v8-bar-below { height: 8px; width: 100%; justify-content: flex-start; }
-[data-v8] .v8-bar-part[data-part="fees"], [data-v8] .v8-swatch[data-part="fees"] { background: var(--v8-ink); }
-[data-v8] .v8-bar-part[data-part="missed"], [data-v8] .v8-swatch[data-part="missed"] { background: var(--v8-edge); }
-[data-v8] .v8-bar-part[data-part="execution"], [data-v8] .v8-swatch[data-part="execution"] { background: var(--v8-buy); }
-[data-v8] .v8-bar-part[data-part="improvement"] { background: repeating-linear-gradient(45deg, var(--v8-buy) 0 3px, var(--v8-card) 3px 6px); }
-[data-v8] .v8-bar-part[data-dashed="true"], [data-v8] .v8-swatch[data-dashed="true"] { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.45) 0 3px, transparent 3px 6px); }
-[data-v8] .v8-strip-sentence { margin: 0; font-size: var(--v8-t-small-size); line-height: 1.45; color: var(--v8-ink); }
-[data-v8] .v8-legend { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: var(--v8-t-small-size); }
-[data-v8] .v8-legend li { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: baseline; }
-[data-v8] .v8-legend small { grid-column: 2 / -1; color: var(--v8-muted); font-size: var(--v8-t-caption-size); }
-[data-v8] .v8-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+/* a signed bar around 0, then the three parts and the total; ink and greys only (blue and orange are the two print sides elsewhere) */
+[data-v8] .v8-div { display: grid; gap: 16px; }
+[data-v8] .v8-div-bar { padding: 6px 0 22px; }
+[data-v8] .v8-div-track { position: relative; height: 40px; }
+[data-v8] .v8-div-seg { position: absolute; top: 0; height: 100%; display: flex; align-items: center; justify-content: center; box-shadow: inset -1px 0 0 var(--v8-card); }
+[data-v8] .v8-div-seg[data-part="execution"], [data-v8] .v8-div-key[data-part="execution"] { background: color-mix(in srgb, var(--v8-ink) 16%, var(--v8-card)); }
+[data-v8] .v8-div-seg[data-part="missed"], [data-v8] .v8-div-key[data-part="missed"] { background: var(--v8-edge); }
+[data-v8] .v8-div-seg[data-part="fees"], [data-v8] .v8-div-key[data-part="fees"] { background: var(--v8-ink); }
+/* the figure sits on its segment as a small white label, so a narrow segment still reads */
+[data-v8] .v8-div-fig { position: relative; z-index: 2; padding: 2px 7px; border: 1px solid var(--v8-hairline); border-radius: 999px; background: var(--v8-card); color: var(--v8-ink); font-weight: 600; white-space: nowrap; box-shadow: var(--v8-sh-hair); }
+[data-v8] .v8-div-zero { position: absolute; top: -6px; bottom: -6px; width: 0; border-left: 2px solid var(--v8-ink); z-index: 1; }
+[data-v8] .v8-nodata { color: var(--v8-muted); }
+[data-v8] .v8-div-zero span { position: absolute; top: 100%; left: 0; transform: translateX(-50%); padding-top: 2px; font-family: var(--v8-font-mono); font-size: var(--v8-t-caption-size); font-weight: 600; font-style: normal; color: var(--v8-muted); }
+[data-v8] .v8-div-zero[data-edge="left"] span { transform: none; left: -1px; }
+[data-v8] .v8-div-zero[data-edge="right"] span { transform: translateX(-100%); }
+[data-v8] .v8-div-table { width: 100%; border-collapse: collapse; font-size: var(--v8-t-small-size); }
+[data-v8] .v8-div-table th { padding: 10px 12px 10px 0; text-align: left; font-weight: 400; vertical-align: top; }
+[data-v8] .v8-div-table td { padding: 10px 0; text-align: right; vertical-align: top; white-space: nowrap; }
+[data-v8] .v8-div-table tbody tr + tr > * { border-top: 1px solid var(--v8-hairline); }
+[data-v8] .v8-div-table small { display: block; margin-top: 2px; padding-left: 18px; color: var(--v8-muted); font-size: var(--v8-t-caption-size); }
+[data-v8] .v8-div-key { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px; vertical-align: baseline; }
+[data-v8] .v8-div-table tfoot th, [data-v8] .v8-div-table tfoot td { border-top: 1px solid var(--v8-ink); font-weight: 600; color: var(--v8-ink); }
 
 /* cost per day */
 [data-v8] .v8-days-plot { position: relative; display: flex; align-items: stretch; gap: 3px; height: 176px; margin: 0; padding: 0; list-style: none; }

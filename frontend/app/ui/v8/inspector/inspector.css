@@ -1,6 +1,5 @@
 /* Trade Inspector styles. Scoped like v8.css: every rule starts with [data-v8] or a .v8- class. */
 
-[data-v8] .v8-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; list-style: none; }
 
 [data-v8] .v8-insp { display: flex; flex-direction: column; min-width: 0; }
 [data-v8] .v8-insp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 10px 12px; border-bottom: 1px solid var(--v8-hairline); }
