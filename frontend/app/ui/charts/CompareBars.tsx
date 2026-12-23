@@ -42,7 +42,8 @@ export function CompareBars({ rows, level }: { rows: RankRow[]; level: number })
       <div className={GRID} aria-hidden="true">
         <span />
         <div className="relative h-4">
-          {ticks.map((t) => <span key={t} className="absolute -translate-x-1/2 text-[12px] tabular-nums text-ui-graphite" style={{ left: pos(t, lo, hi) }}>{t}</span>)}
+          {/* on a phone every second number is left out, counted from zero, so two never touch; the lines all stay */}
+          {ticks.map((t, i) => <span key={t} className={`absolute -translate-x-1/2 text-[12px] tabular-nums text-ui-graphite ${(i - ticks.indexOf(0)) % 2 ? 'hidden sm:block' : ''}`} style={{ left: pos(t, lo, hi) }}>{String(t).replace('-', '−')}</span>)}
         </div>
       </div>
       <p className="text-center text-[12px] text-ui-graphite">Median execution cost (bps). The whisker is the {pct}% interval.</p>
