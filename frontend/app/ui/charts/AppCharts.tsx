@@ -48,7 +48,7 @@ export function PricePrintsChart({ trades, fills, quote, placedMs, source, fillN
       <p className="text-[12px] text-ui-graphite">Price ({quote})</p>
       <div className="h-[220px] w-full">
         <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 220 }}>
-          <ScatterChart margin={{ top: 22, right: 12, bottom: 4, left: 4 }}>
+          <ScatterChart margin={{ top: 22, right: 40, bottom: 4, left: 4 }}>
             <CartesianGrid stroke="var(--ui-grid)" />
             <XAxis type="number" dataKey="t" tick={tick} stroke="var(--ui-axis)" tickFormatter={(t: number) => clockTick(t, step)} ticks={ticks} interval={0}
               domain={[lo, hi]} allowDataOverflow />

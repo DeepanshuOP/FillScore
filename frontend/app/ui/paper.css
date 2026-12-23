@@ -60,6 +60,15 @@
 @media (min-width: 768px) { .fs-sheet { top: 8px; right: 8px; bottom: 8px; width: min(1080px, calc(100vw - 16px)); border-radius: 18px; } }
 .fs-sheet[data-state='open'] { animation: fs-sheet-in 260ms var(--ui-ease-drawer) both; }
 .fs-sheet[data-state='closed'] { animation: fs-sheet-out 160ms var(--ui-ease-out) both; }
+/* opened from a row: the sheet starts as that row's strip of the screen and grows to its full height. The clip ends outside the box, so
+   the shadow is whole when it is removed. --fs-in is the sheet's own distance from the window's edges. */
+.fs-sheet { --fs-in: 0px; }
+@media (min-width: 768px) { .fs-sheet { --fs-in: 8px; } }
+.fs-sheet[data-from='row'][data-state='open'] { animation: fs-sheet-row 320ms var(--ui-ease-drawer) backwards; }
+@keyframes fs-sheet-row {
+  from { clip-path: inset(max(0px, calc(var(--row-top) - var(--fs-in))) 0 max(0px, calc(100dvh - var(--fs-in) - var(--row-bottom))) 0 round 10px); opacity: 0.6; }
+  to { clip-path: inset(-60px -60px -60px -60px round 18px); opacity: 1; }
+}
 @keyframes fs-sheet-in { from { transform: translateX(48px); opacity: 0; } }
 @keyframes fs-sheet-out { to { transform: translateX(32px); opacity: 0; } }
 .fs-sheet-inner { display: flex; flex-direction: column; min-height: 0; height: 100%; }

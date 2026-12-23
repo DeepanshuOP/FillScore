@@ -2,17 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createColumnHelper, flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type SortingState, type VisibilityState } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ChevronsUpDown, Columns3, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown, Columns3, Search } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useSearchParams } from 'next/navigation';
-import { Card } from '../ui/blocks';
+import { Card, LoadError, PartSwatch, Skeleton } from '../ui/blocks';
+import { useServed } from './useServed';
 import { SavedViews } from '../components/SavedViews';
 import { viewParamsOf } from '../lib/savedViews';
 import { periodFromParams } from '../lib/period';
 import { moveRowFocus } from '../lib/rowKeys';
 import { Segmented } from '../ui/Segmented';
-import { Banner } from '../ui/Banner';
 import { EmptyState } from '../ui/EmptyState';
 import { BPS_GLOSS } from './costsView';
 import { Button, buttonClass } from '../ui/Button';
@@ -32,6 +32,7 @@ interface Props {
 }
 
 const PAGE = 50;
+const NO_COUNTS: OrderCounts = { orders: 0, withFills: 0, fills: 0, unrecorded: 0 };
 const col = createColumnHelper<OrderRow>();
 const NUM = 'text-right tabular-nums';
 
@@ -58,7 +59,10 @@ function makeColumns(demo: boolean) {
       cell: (c) => {
         const r = c.row.original;
         if (!r.cost) return muted('not computed');
-        return <span>{money(r.cost.usd)}{isUnfilled(r) ? <span className="block text-[12px] leading-none text-ui-graphite">modelled, not paid</span> : null}</span>;
+        const unfilled = isUnfilled(r);
+        return (
+          <span className="font-semibold">{money(r.cost.usd)}{unfilled ? <span className="flex items-center justify-end gap-1.5 text-[12px] leading-none font-normal text-ui-graphite"><PartSwatch part="missed" />modelled, not paid</span> : null}</span>
+        );
       } }),
     col.accessor((r) => r.cost?.bps ?? undefined, { id: 'costBps', header: 'Cost (bps)', sortUndefined: 'last', meta: { label: 'Cost (bps)', numeric: true },
       cell: (c) => (c.row.original.cost ? fmtBps(c.row.original.cost.bps) : muted('not computed')) }),
@@ -83,16 +87,17 @@ function OrderCard({ r, onPick }: { r: OrderRow; onPick: (r: OrderRow, el: HTMLE
   return (
     <li>
       <button type="button" data-testid="orders-card" disabled={!r.orderId} onClick={(e) => onPick(r, e.currentTarget)}
-        className="flex min-h-16 w-full items-start justify-between gap-3 border-b border-ui-rule py-2.5 text-left">
-        <span className="min-w-0">
+        className="flex min-h-16 w-full items-center justify-between gap-3 border-b border-ui-rule py-2.5 text-left active:bg-ui-overlay">
+        <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-medium text-ui-ink">{r.symbol}, {r.side === 'BUY' ? 'buy' : 'sell'} {r.type === 'Not recorded' ? '' : r.type.toLowerCase()}</span>
           <span className="block text-[13px] text-ui-graphite">{formatUtc(r.when)} UTC</span>
           <span className="block text-[13px] text-ui-graphite">{r.fills === 0 ? statusLabel(r.status) : `${fmtQty(r.quantity)} for ${notionalCell(r)}`}</span>
         </span>
         <span className="shrink-0 text-right">
           <span className="block text-[15px] font-semibold tabular-nums text-ui-ink">{r.cost ? money(r.cost.usd) : 'not computed'}</span>
-          <span className="block text-[13px] text-ui-graphite">{r.cost ? (isUnfilled(r) ? 'modelled, not paid' : fmtBps(r.cost.bps)) : ''}</span>
+          <span className="flex items-center justify-end gap-1.5 text-[13px] text-ui-graphite">{r.cost ? (isUnfilled(r) ? <><PartSwatch part="missed" />modelled, not paid</> : fmtBps(r.cost.bps)) : ''}</span>
         </span>
+        {r.orderId ? <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ui-graphite" /> : null}
       </button>
     </li>
   );
@@ -100,7 +105,10 @@ function OrderCard({ r, onPick }: { r: OrderRow; onPick: (r: OrderRow, el: HTMLE
 
 /** Orders: the fills of the account grouped into orders, sortable and filterable. A row opens the order replay. */
 export default function OrdersView({ query, mode, request, openOrderId }: Props) {
-  const [load, setLoad] = useState<{ query: string; rows: OrderRow[]; counts: OrderCounts } | 'error' | null>(null);
+  // every stored order, filled or not, and the counts, as the server sent them (GET /audit/orders-ledger)
+  const [served, retry] = useServed(request, withParams('/audit/orders-ledger', query));
+  const body = served.state === 'ready' ? served.body : null;
+  const loaded = useMemo(() => (body ? { rows: ledgerRows(body) ?? [], counts: orderCountsOf(body) ?? NO_COUNTS } : null), [body]);
   // The filters start from the address (`q`, `side`), so a stored view applies by its address, and a change of the period (which remounts this
   // view) keeps them. A change typed in the box is local until a view is stored.
   const sp = useSearchParams();
@@ -116,35 +124,24 @@ export default function OrdersView({ query, mode, request, openOrderId }: Props)
   const [selected, setSelected] = useState<{ orderId: string; symbol: string; row?: OrderRow; origin?: DOMRect | null } | null>(null);
   const [open, setOpen] = useState(false);
   const returnFocus = useRef<HTMLElement | null>(null);
-  const opened = useRef(false);
+  const [addressed, setAddressed] = useState(false);
   const columns = useMemo(() => makeColumns(mode === 'demo'), [mode]);
 
-  // State is set only in the answer of the request. The order named in the address opens once, when the rows arrive.
-  useEffect(() => {
-    let live = true;
-    request(withParams('/audit/orders-ledger', query))
-      .then((res) => {
-        if (!live) return;
-        if (res.status !== 200 || !res.body) { setLoad('error'); return; }
-        // every stored order, filled or not, and the counts, as the server sent them (GET /audit/orders-ledger)
-        const rows = ledgerRows(res.body) ?? [];
-        setLoad({ query, rows, counts: orderCountsOf(res.body) ?? { orders: 0, withFills: 0, fills: 0, unrecorded: 0 } });
-        if (openOrderId && !opened.current) {
-          opened.current = true;
-          const hit = rows.find((r) => r.orderId === openOrderId);
-          setSelected(hit ? { orderId: hit.orderId, symbol: hit.symbol, row: hit } : { orderId: openOrderId, symbol: '' });
-          setOpen(true);
-        }
-      })
-      .catch(() => { if (live) setLoad('error'); });
-    return () => { live = false; };
-  }, [request, query, openOrderId]);
+  // The order named in the address opens once, when the rows arrive.
+  if (loaded && openOrderId && !addressed) {
+    const hit = loaded.rows.find((r) => r.orderId === openOrderId);
+    setAddressed(true);
+    setSelected(hit ? { orderId: hit.orderId, symbol: hit.symbol, row: hit } : { orderId: openOrderId, symbol: '' });
+    setOpen(true);
+  }
 
   const rows = useMemo(() => {
-    if (!load || load === 'error') return [];
+    if (!loaded) return [];
     const needle = text.trim().toLowerCase();
-    return load.rows.filter((r) => (side === 'all' || r.side === side) && (!needle || r.symbol.toLowerCase().includes(needle) || r.orderId.toLowerCase().includes(needle)));
-  }, [load, text, side]);
+    return loaded.rows.filter((r) => (side === 'all' || r.side === side) && (!needle || r.symbol.toLowerCase().includes(needle) || r.orderId.toLowerCase().includes(needle)));
+  }, [loaded, text, side]);
+  const filtered = side !== 'all' || text.trim() !== '';
+  const clear = () => { setText(''); setSide('all'); setShown(PAGE); };
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -164,16 +161,17 @@ export default function OrdersView({ query, mode, request, openOrderId }: Props)
   /** The sheet has no trigger, so hand focus back to the row that opened it (keyboard users keep their place). */
   const restoreFocus = (e: Event) => { const el = returnFocus.current; if (el?.isConnected) { e.preventDefault(); el.focus(); } };
 
-  const loaded = load && load !== 'error' ? load : null;
   return (
     <div data-testid="orders-view" className="flex flex-col gap-4">
-      <Card title="All orders" id="orders" sentence={loaded ? countsLine(loaded.counts) : 'Loading the orders.'}
-        info={`Select a row to open its receipt. Sort by a column heading; the Columns menu adds the order id, fills, quantity and maker share. ${GLOSS.makerShare}`}
-        source="Your orders, measured against Binance public trades.">
-        {load === 'error' ? <Banner kind="refused" title="The orders could not be loaded" />
+      <Card title="All orders" id="orders" sentence={loaded ? `${countsLine(loaded.counts)}${loaded.rows.length ? ' Select an order to open its receipt.' : ''}` : served.state === 'error' ? undefined : 'Loading the orders.'}
+        info={`Sort by a column heading; the Columns menu adds the order id, fills, quantity and maker share. ${GLOSS.makerShare}`}>
+        {served.state === 'error' ? <LoadError what="The orders" onRetry={retry} />
           : !loaded ? (
-            <div className="flex flex-col gap-2" aria-hidden="true">
-              {[0, 1, 2, 3, 4, 5].map((n) => <div key={n} className="h-11 rounded-lg bg-ui-overlay" />)}
+            <div className="flex flex-col gap-3" aria-hidden="true">
+              <Skeleton className="h-9 w-full max-w-md" />
+              <div className="flex flex-col divide-y divide-ui-rule rounded-lg border border-ui-rule">
+                {Array.from({ length: 10 }, (_, n) => <div key={n} className="flex h-11 items-center justify-between gap-6 px-3"><Skeleton className="h-4 w-2/5" /><Skeleton className="h-4 w-1/5" /></div>)}
+              </div>
             </div>
           ) : loaded.rows.length === 0 ? <EmptyState title="No orders yet">No orders or fills were stored for this account. Connect an exchange and sync to see them here.</EmptyState>
             : (
@@ -200,11 +198,13 @@ export default function OrdersView({ query, mode, request, openOrderId }: Props)
                   </span>
                 </div>
 
-                <p className="text-[14px] text-ui-graphite" data-testid="bps-gloss">{BPS_GLOSS}</p>
-                {sortedRows.length === 0 ? <EmptyState title="No order matches the filter" /> : (
+                <p role="status" className={cn('flex flex-wrap items-center gap-x-3 text-[14px] text-ui-ink', !(filtered && sortedRows.length) && 'sr-only')}>
+                  {filtered ? <>{sortedRows.length} of {loaded.rows.length} orders match. {sortedRows.length ? <button type="button" onClick={clear} className="font-medium underline decoration-ui-edge underline-offset-4 hover:decoration-ui-ink pointer-coarse:min-h-11">Clear the filter</button> : null}</> : null}
+                </p>
+                {sortedRows.length === 0 ? <EmptyState title="No order matches the filter" action={<Button variant="secondary" size="sm" onClick={clear}>Clear the filter</Button>}>{loaded.rows.length} orders are in this period.</EmptyState> : (
                   <>
                     <ul className="sm:hidden" aria-label="Orders">{visible.map((row) => <OrderCard key={row.id} r={row.original} onPick={pick} />)}</ul>
-                    <div role="region" aria-label="Orders ledger" tabIndex={0} className="relative max-h-[640px] overflow-auto rounded-lg border border-ui-rule max-sm:hidden">
+                    <div role="region" aria-label="Orders ledger" tabIndex={0} className="relative max-h-[max(440px,calc(100dvh-340px))] overflow-auto rounded-lg border border-ui-rule max-sm:hidden">
                       <table className="w-full border-collapse text-[14px] text-ui-ink">
                         <thead>
                           {table.getHeaderGroups().map((hg) => (
@@ -223,6 +223,7 @@ export default function OrdersView({ query, mode, request, openOrderId }: Props)
                                   </th>
                                 );
                               })}
+                              <th scope="col" className="sticky top-0 z-10 bg-ui-overlay shadow-[inset_0_-1px_0_var(--ui-rule)]"><span className="sr-only">Receipt</span></th>
                             </tr>
                           ))}
                         </thead>
@@ -230,13 +231,14 @@ export default function OrdersView({ query, mode, request, openOrderId }: Props)
                           {visible.map((row) => (
                             <tr key={row.id} data-testid="orders-row" tabIndex={row.original.orderId ? 0 : undefined}
                               onClick={(e) => pick(row.original, e.currentTarget)}
-                              onKeyDown={(e) => { if (moveRowFocus(e)) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(row.original); } }}
-                              className={cn('h-11 border-t border-ui-rule focus-visible:outline-2 focus-visible:-outline-offset-2', row.original.orderId && 'cursor-pointer hover:bg-ui-overlay')}>
+                              onKeyDown={(e) => { if (moveRowFocus(e)) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(row.original, e.currentTarget); } }}
+                              className={cn('group h-11 border-t border-ui-rule focus-visible:outline-2 focus-visible:-outline-offset-2', row.original.orderId && 'cursor-pointer hover:bg-ui-overlay', selected?.row?.key === row.id && 'bg-ui-overlay')}>
                               {row.getVisibleCells().map((cell) => (
                                 <td key={cell.id} className={cn('px-3 py-1.5 whitespace-nowrap tabular-nums', cell.column.columnDef.meta?.numeric ? NUM : 'text-left')}>
                                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                 </td>
                               ))}
+                              <td className="w-8 pr-2">{row.original.orderId ? <ChevronRight aria-hidden="true" className="ml-auto size-4 text-ui-graphite transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" /> : null}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -248,9 +250,10 @@ export default function OrdersView({ query, mode, request, openOrderId }: Props)
                 {sortedRows.length > shown && (
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-[13px] text-ui-graphite">Showing {shown} of {sortedRows.length} orders.</p>
-                    <Button variant="quiet" size="sm" onClick={() => setShown((n) => n + PAGE)}>Show {PAGE} more</Button>
+                    <Button variant="secondary" size="sm" onClick={() => setShown((n) => n + PAGE)}>Show {PAGE} more</Button>
                   </div>
                 )}
+                <p className="text-[12px] leading-relaxed text-ui-graphite">Measured against Binance public trades. <span data-testid="bps-gloss">{BPS_GLOSS}</span></p>
               </div>
             )}
       </Card>

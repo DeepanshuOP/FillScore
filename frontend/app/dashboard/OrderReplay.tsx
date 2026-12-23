@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Dialog } from 'radix-ui';
 import { X } from 'lucide-react';
 import { track } from '../lib/track';
@@ -8,13 +8,19 @@ import { useToast } from '../ui/Toast';
 import { exactTitle, formatSignedBps, formatUsd } from '../ui/format';
 import { Fig } from '../ui/Fig';
 import { BARS_NOTE, CHART_NOTE, costTermsState, FILLS_HEADING, GLOSS, glossNotes, NO_FILLS, PRINTS_LEGEND, costLineLabel, expectedLine, receiptCostLines, unfilledLineNote } from './receiptCopy';
-import { InfoTip } from '../ui/blocks';
+import { InfoTip, LoadError, PartSwatch, Skeleton } from '../ui/blocks';
+import type { StripKey } from './costStrip';
+import { textTime } from '../lib/format';
+import { voice } from '../lib/voice';
 import { bars, barsWidth, canonicalJson, sha256Hex } from '../ui/hash';
 import { describeReplay, type ReplayApi } from './explainView';
 import dynamic from 'next/dynamic';
 const PricePrintsChart = dynamic(() => import('../ui/charts/AppCharts').then((m) => m.PricePrintsChart), { ssr: false, loading: () => <div className="h-[280px]" aria-hidden="true" /> });
 import { chartSourceLine, parsePrintsWindow } from './printsTape';
-import { formatUtc, withParams, type OrderRow } from './ordersTable';
+import { formatUtc, statusLabel, withParams, type OrderRow } from './ordersTable';
+
+/** The receipt's top-level cost lines and the cost colour each one carries. */
+const PART_OF: Record<string, StripKey> = { execution: 'execution', unfilled: 'missed', fees: 'fees' };
 
 type Json = { status: number; body: unknown };
 type ReplayOrder = { orderId?: string; symbol?: string; side?: string | null; type?: string | null; orderType?: string | null; status?: string | null;
@@ -77,7 +83,9 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
   const key = `${symbol}:${orderId}`;
   const [replay, setReplay] = useState<{ key: string; res: Json } | null>(null);
   const [hash, setHash] = useState<{ key: string; hex: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const toast = useToast();
+  const who = voice(!!demo);
 
   useEffect(() => {
     if (!symbol) return;   // an order that is not in the account's list has no replay to fetch
@@ -87,7 +95,8 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
       .catch((): Json => ({ status: 500, body: null }))
       .then((res) => { if (live) setReplay({ key, res }); });
     return () => { live = false; };
-  }, [request, query, orderId, symbol, key]);
+  }, [request, query, orderId, symbol, key, attempt]);
+  const retry = () => { setReplay(null); setAttempt((n) => n + 1); };
 
   const res: Json | null = !symbol ? { status: 404, body: null } : replay && replay.key === key ? replay.res : null;
   const view = res ? describeReplay(res.status, res.body) : null;
@@ -119,16 +128,26 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
   // the stored public trades around the order, when the order has them (a demo's; a real account's payload has none)
   const pw = body && body.fills.length ? parsePrintsWindow(body.prints) : null;
   const sentence = (s: string) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : '');
-  const title = [symbol, [sentence(side), type.toLowerCase()].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+  const title = [symbol, [sentence(side), type.toLowerCase()].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || 'Order receipt';
+  // the answer to "what did it cost" is in the header from the first frame: the row's served cost, then the receipt's own total
+  const headCost = typeof total?.usd === 'number' && Number.isFinite(total.usd) ? total.usd : !body ? (row?.cost?.usd ?? null) : null;
+  const status = o?.status ?? row?.status ?? null;
+  const placed = o?.createdAt ?? row?.when;
+  // a demo order that traded has its public trades: their place is kept while the receipt loads, so the sheet does not rearrange
+  const chartComing = !view && !!demo && (row?.fills ?? 0) > 0;
 
   return (
     <div data-testid="explain-replay" className="fs-sheet-inner">
       <header className="fs-sheet-head">
-        <Title asChild><h2 className="text-[18px] font-semibold text-ui-ink">{title}</h2></Title>
+        <div className="min-w-0 flex-1">
+          <Title asChild><h2 className="truncate text-[18px] leading-tight font-semibold text-ui-ink">{title}</h2></Title>
+          {placed || status ? <p className="truncate text-[13px] text-ui-graphite">{[status ? statusLabel(status) : null, placed ? textTime(placed) : null].filter(Boolean).join(', ')}</p> : null}
+        </div>
+        {headCost !== null ? <p className="shrink-0 text-right leading-tight" data-testid="receipt-head-cost"><span className="block text-[20px] font-semibold tabular-nums text-ui-ink">{formatUsd(headCost)}</span><span className="block text-[12px] text-ui-graphite">total cost</span></p> : null}
         <button type="button" className="fs-sheet-x" onClick={onClose} aria-label="Close receipt"><X size={20} aria-hidden="true" /></button>
       </header>
       <div className="fs-sheet-scroll">
-      <div className="fs-sheet-cols" data-chart={pw ? 'yes' : 'no'}>
+      <div className="fs-sheet-cols" data-chart={pw || chartComing ? 'yes' : 'no'}>
       <div className="fs-sheet-paper">
       <div className="fs-receipt">
       <p className="fs-r-title">FillScore</p>
@@ -142,9 +161,15 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
         {o ? <><dt className="g">STATUS</dt><dd>{o.status ?? 'not recorded'}, {fmtNum(o.executedQuantity)} of {fmtNum(o.quantity)}</dd></> : null}
       </dl>
       {!view ? (
-        <p className="g c mt-6" aria-live="polite">LOADING</p>
+        <div role="status" aria-label="Loading the receipt" className="mt-6 flex flex-col gap-3">
+          <Skeleton className="h-4 w-24" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-full" />
+          <Skeleton className="mt-4 h-4 w-24" />{[0, 1, 2, 3, 4].map((n) => <Skeleton key={n} className="h-4 w-full" />)}
+          <Skeleton className="mt-4 h-8 w-full" />
+        </div>
       ) : view.error ? (
-        <p role="status" className="mt-4 text-center">{view.error}</p>
+        <div className="mt-5 font-ui">
+          {res && res.status !== 404 ? <LoadError what="The receipt" onRetry={retry} /> : <p role="status">{view.error}</p>}
+        </div>
       ) : body && (
         <>
           <p className="sec">{FILLS_HEADING}</p>
@@ -162,9 +187,10 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
           <p className="sec">COSTS</p>
           {lines.length ? (
             <div className="fs-lines">
-              {lines.map((d, i) => (
+              {lines.map((d) => (
                 <div key={`${d.label}:${d.source.field}`} className="contents">
-                  <span className="g">{String(i + 1).padStart(2, '0')}</span>
+                  {/* the part's colour, the same as on Home and Costs; hollow when the part had no positive cost */}
+                  <span>{d.key && PART_OF[d.key] ? <PartSwatch part={PART_OF[d.key]} hollow={!(typeof d.usd === 'number' && d.usd > 0)} /> : null}</span>
                   <span className={d.partOf ? 'lab sub' : 'lab'} title={`Source field: ${String(d.source.field)}`}><span className="t">{costLineLabel(d)}</span>
                     {/* design v5 step 7 (decision (c)): the two measured parts carry their gloss as an info button; it opens above the sheet (z 90) */}
                     {d.key === 'spread' || d.key === 'impactTiming' ? <span className="-my-2 ml-1 self-center"><InfoTip label={costLineLabel(d)} text={d.key === 'spread' ? GLOSS.spread : GLOSS.impactTiming} className="z-[90]" /></span> : null}
@@ -218,13 +244,13 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
         // design v5 (PROPOSAL §6, D4): a Recharts chart of the stored public trades around the order, the fills marked, beside the receipt
         <section className="fs-sheet-chart" aria-labelledby="receipt-chart-title">
           <h3 id="receipt-chart-title" className="text-[16px] font-semibold text-ui-ink">Public trades around this order</h3>
-          <p className="mb-2 mt-1 text-[14px] text-ui-graphite">Each mark is a trade on Binance around the order; your fills are the diamonds.</p>
+          <p className="mb-2 mt-1 text-[14px] text-ui-graphite">Each mark is a trade on Binance around the order; {who.fills} are the diamonds.</p>
           <PricePrintsChart placedMs={o?.createdAt ? Date.parse(o.createdAt) : pw.arrivalMs} quote={/(USDT|USDC|FDUSD|BUSD|BTC|ETH|BNB)$/.exec(symbol)?.[1] ?? ''}
             trades={pw.prints.map((r) => ({ t: r[1], price: r[2], qty: r[3], side: r[4] === 0 ? 'buyer' as const : 'seller' as const }))}
             fills={body.fills.map((f) => ({ t: new Date(f.time).getTime(), price: f.price, qty: f.quantity }))}
-            source={chartSourceLine(pw)} />
+            source={chartSourceLine(pw)} fillName={who.fill} />
         </section>
-      ) : null}
+      ) : chartComing ? <div className="fs-sheet-chart"><Skeleton className="h-6 w-56" /><Skeleton className="mt-4 h-[280px] w-full" /></div> : null}
       </div>
       </div>
     </div>
@@ -236,17 +262,17 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
  * The order's receipt as the v5 sheet (design v5, PROPOSAL §3.3 and §5). Desktop: a side sheet from the right with the title
  * "<SYMBOL> · <side> <type>", the printed receipt and the chart of the public trades side by side. Phone: the same sheet,
  * full screen, the chart under the receipt. One Radix Dialog for both (focus trap, Escape, focus return). Every figure comes
- * from the replay API. `origin` (the clicked row's rectangle) is still passed by the callers; the sheet has no shared-element
- * transition, so it is not used.
+ * from the replay API. `origin` is the clicked row's rectangle: the sheet opens out of that row's strip of the screen (a clip, paper.css),
+ * so the reader sees which order became the receipt. Without one it slides in from the right.
  */
-export function OrderReplay({ open, onOpenChange, onCloseAutoFocus, origin: _origin, ...rest }: Props) {
-  void _origin;
+export function OrderReplay({ open, onOpenChange, onCloseAutoFocus, origin, ...rest }: Props) {
   const close = () => onOpenChange(false);
+  const from = origin ? { '--row-top': `${Math.round(origin.top)}px`, '--row-bottom': `${Math.round(origin.bottom)}px` } as CSSProperties : undefined;
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fs-r-overlay" />
-        <Dialog.Content className="fs-sheet" onCloseAutoFocus={onCloseAutoFocus}>
+        <Dialog.Content className="fs-sheet" data-from={origin ? 'row' : undefined} style={from} onCloseAutoFocus={onCloseAutoFocus}>
           {open ? <ReceiptBody {...rest} onClose={close} Title={Dialog.Title} Description={Dialog.Description} /> : null}
         </Dialog.Content>
       </Dialog.Portal>
