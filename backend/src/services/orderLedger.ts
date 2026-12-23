@@ -102,3 +102,8 @@ export function buildOrderLedger(orders: LedgerOrderIn[], fills: LedgerFillIn[],
     rows.sort((a, b) => when(b) - when(a) || (a.key < b.key ? -1 : 1));
     return { counts: orderCounts(orders, fills), orders: rows };
 }
+
+/** The rows by measured cost in dollars, highest first; a row without a measured cost comes last (it is unknown, not zero). Ties keep the ledger's order. */
+export function byCost(rows: LedgerRow[]): LedgerRow[] {
+    return [...rows].sort((a, b) => (a.cost && b.cost ? b.cost.usd - a.cost.usd : Number(!a.cost) - Number(!b.cost)));
+}

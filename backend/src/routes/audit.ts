@@ -42,7 +42,7 @@ import { aggregateCostByDay, aggregateOrdersSummary } from '../services/orderAgg
 import { dayAxis } from '../services/dayAxis';
 import { fillVsPublicCoverage, fillVsPublicOf, isDemoArtifact } from '../services/fillVsPublic';
 import { parseWindow, selectWindow, windowEcho, previousOf, previousStatus, isClosed, monthsWithOrders } from '../services/window';
-import { buildOrderLedger, orderCounts } from '../services/orderLedger';
+import { buildOrderLedger, byCost, orderCounts } from '../services/orderLedger';
 import { buildMeasuredReport } from '../services/reportMeasured';
 import { summariseTrades } from '../services/tradeSummary';
 import { DEMO_V2_GRADES } from '../data/demoV2Grades';
@@ -410,7 +410,9 @@ auditRouter.get('/orders-ledger', resolveAccount, async (req: Request, res: Resp
         const { orders, fills, measurements } = selectWindow(allOrders as any[], allFills as any[], allMeasurements as any[], w);
         const echo = windowEcho(w);
         if (echo && orders.length === 0 && fills.length === 0) return res.status(200).json({ available: false, reason: 'no_orders_in_window', window: echo });
-        const ledger = buildOrderLedger(orders as any, fills as any, measurements as any);
+        const built = buildOrderLedger(orders as any, fills as any, measurements as any);
+        // `sort=cost`: highest measured cost first (Home's costliest orders). The answer names its sort, so a client never takes a newest-first list for it.
+        const ledger = pg.sort === 'cost' ? { ...built, orders: byCost(built.orders), sort: 'cost' } : built;
         let pageFields: Record<string, unknown> = {};
         if (pg.limit !== undefined) {
             const start = pg.cursor === undefined ? 0 : ledger.orders.findIndex((r) => r.key === pg.cursor) + 1;

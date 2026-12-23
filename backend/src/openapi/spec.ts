@@ -32,7 +32,7 @@ export const OPS: Op[] = [
     { m: 'get', p: '/api/preflight/exchanges', tag: 'Service', summary: 'Whether each exchange answered, as measured when asked', auth: 'public' },
     // audit: orders
     { m: 'get', p: '/api/audit/orders-summary', tag: 'Orders', summary: 'Order totals, cost parts and counts for a period', auth: 'read', scope: 'read:orders', query: [...WINDOW, 'userId'] },
-    { m: 'get', p: '/api/audit/orders-ledger', tag: 'Orders', summary: 'Every order with its fills summed and its total cost; optional paging', auth: 'read', scope: 'read:orders', query: [...WINDOW, 'limit', 'cursor', 'userId'] },
+    { m: 'get', p: '/api/audit/orders-ledger', tag: 'Orders', summary: 'Every order with its fills summed and its total cost; optional paging and sorting by cost', auth: 'read', scope: 'read:orders', query: [...WINDOW, 'limit', 'cursor', 'sort', 'userId'] },
     { m: 'get', p: '/api/audit/cost-by-day', tag: 'Orders', summary: 'Cost per UTC day: orders, total, fees, unfilled, execution', auth: 'read', scope: 'read:orders', query: [...WINDOW, 'userId'] },
     { m: 'get', p: '/api/audit/order-months', tag: 'Orders', summary: 'The UTC months with orders and their counts', auth: 'read', scope: 'read:orders', query: ['userId'] },
     { m: 'get', p: '/api/audit/exceptions', tag: 'Orders', summary: 'Orders that met a rule, with review states', auth: 'read', scope: 'read:orders', query: ['limit', 'offset', 'includeDismissed', 'userId'] },
@@ -120,6 +120,7 @@ const QUERY: Record<string, Record<string, unknown>> = {
     page: { description: 'Page number (1 or more).', schema: { type: 'integer', minimum: 1 } },
     limit: { description: 'Rows per page.', schema: { type: 'integer', minimum: 1 } },
     cursor: { description: 'The `nextCursor` of the answer before. Opaque.', schema: { type: 'string' } },
+    sort: { description: '`cost`: highest measured cost in dollars first, orders without a measured cost last. Without it, newest first.', schema: { type: 'string', enum: ['cost'] } },
     offset: { description: 'How many listed items come before the page.', schema: { type: 'integer', minimum: 0 } },
     symbol: { description: 'Symbol, for example BTCUSDT.', schema: { type: 'string' } },
     side: { description: 'BUY, SELL or ALL.', schema: { type: 'string', enum: ['BUY', 'SELL', 'ALL'] } },

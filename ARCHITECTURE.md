@@ -335,7 +335,8 @@ read from `orders`, `trades` and `order_measurements`) returns `counts` {orders,
 `orderCounts()` that `/api/audit/orders-summary` now returns as `counts`) and one row per stored order, filled or not,
 then per group of fills without a stored order: status, placed time, first and last fill, fills, quantity, notional,
 fees, maker share and `cost` {usd, bps} (totalBps x intendedNotional / 10,000, the receipt's formula; null if not
-measured). The Orders ledger and the overview's month tape read it. Size for demo-moderate's 245 orders: 109,678 bytes,
+measured). The Orders page reads it whole; Home and Costs ask for five rows with `sort=cost&limit=5` (highest measured
+cost first, unmeasured last; the answer names its sort in `sort`). Size for demo-moderate's 245 orders: 109,678 bytes,
 20,482 gzip. `/api/audit/orders-summary` also returns `byType` {all, market, limit, other} (`totalsByType()`, the
 shortfall totals per order type family; LIMIT_MAKER counts as limit; the families add up to `all` in dollars and
 orders), read by the overview's All / Market / Limit switch. `summariseOrders()` (also in the evidence pack) is unchanged.

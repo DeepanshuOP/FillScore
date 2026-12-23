@@ -27,8 +27,8 @@ const refineWindow = (v: { from?: string; to?: string; compare?: string }, ctx: 
     if (from && to && from.getTime() >= to.getTime()) ctx.addIssue({ code: 'custom', path: ['to'], message: 'to must be after from' });
     if (v.compare === 'previous' && !(from && to)) ctx.addIssue({ code: 'custom', path: ['compare'], message: 'compare=previous needs both from and to' });
 };
-/** Optional paging of GET /audit/orders-ledger: `limit` rows per page and the `nextCursor` (the key of the last row) of the page before. */
-export const ledgerPageSchema = z.object({ limit: intFromQuery(1, 500).optional(), cursor: z.string().max(300).optional() });
+/** Optional paging of GET /audit/orders-ledger: `limit` rows per page and the `nextCursor` (the key of the last row) of the page before. `sort=cost` ranks by measured cost, highest first. */
+export const ledgerPageSchema = z.object({ limit: intFromQuery(1, 500).optional(), cursor: z.string().max(300).optional(), sort: z.enum(['cost']).optional() });
 export const windowQuerySchema = z.object({ ...windowFields, compare: z.literal('previous').optional() }).superRefine(refineWindow);
 
 export const historyQuerySchema = z.object({
