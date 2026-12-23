@@ -62,6 +62,14 @@ export default function ScoreRecord({ status, body, onVerify }: Props) {
       <Card id="score-record" title="The record behind the grade" sentence="What the measured grade was made of, and how to check that it was not changed."
         info="The record lists the components, the scoring version and an integrity hash. Verifying recomputes the hash from the stored inputs.">
         <span data-testid="score-v2-badge" className="inline-flex h-7 w-fit items-center rounded-full bg-ui-overlay px-3 text-[13px] font-medium text-ui-ink ring-1 ring-inset ring-ui-rule">{badge.label}</span>
+        {/* what the grade was made of, at a glance; the counts, the version and the hash are one click further */}
+        <dl className="flex flex-col divide-y divide-ui-rule" data-testid="score-v2-parts">
+          {v.components.map((c) => (
+            <div key={c.key} className="flex items-baseline justify-between gap-4 py-2 text-[14px]">
+              <dt className="text-ui-graphite">{c.name}</dt><dd className="text-right font-medium tabular-nums text-ui-ink">{c.value}</dd>
+            </div>
+          ))}
+        </dl>
         <Disclosure summary="Components, version and integrity hash">
           <div className="flex flex-col gap-4">
             {v.range ? <p className="text-sm text-ui-graphite">{v.range}</p> : null}

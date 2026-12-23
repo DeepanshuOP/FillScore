@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { FileCheck } from 'lucide-react'
 import { Banner } from '../ui/Banner'
 import { Button } from '../ui/Button'
 import { buttonClass } from '../ui/buttonClass'
@@ -56,13 +57,26 @@ export function EvidencePanel({ mode, auth }: { mode: 'demo' | 'real' | null; au
   )
 
   return (
-    <Card title="Signed reports" sentence="Signed reports you can verify without us." id="reports" testid="reports-card"
+    <Card title="Signed reports" sentence={demo ? undefined : 'Two files that record how these orders were measured.'} id="reports" testid="reports-card"
       info="Signed files that record how these orders were measured, for your own documentation." source={source}>
       {demo ? (
-        <p className="text-[14px] text-ui-ink" data-testid="reports-demo">
-          Demo accounts have no signed report: they are read-only and synthetic, so there is nothing of yours to sign. A signed-in account with synced orders gets both reports.{' '}
-          <Link href="/verify" className="text-ui-ink underline underline-offset-4">Check a signed report</Link>
-        </p>
+        <div className="flex flex-col gap-4">
+          <p className="max-w-[68ch] text-[14px] text-ui-ink" data-testid="reports-demo">
+            Demo accounts have no signed report: they are read-only and synthetic, so there is nothing of yours to sign. A signed-in account with synced orders gets both of these.
+          </p>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {REPORTS.map((p) => (
+              <li key={p.kind} className="flex gap-3 rounded-lg bg-ui-overlay p-4">
+                <FileCheck aria-hidden="true" strokeWidth={1.75} className="mt-0.5 size-5 shrink-0 text-ui-graphite" />
+                <div className="min-w-0">
+                  <p className="text-[15px] font-semibold text-ui-ink">{p.title}</p>
+                  <p className="mt-0.5 text-[14px] leading-snug text-ui-graphite">{p.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <Link href="/verify" className={buttonClass('secondary', 'md', 'w-fit no-underline')}>Check a signed report</Link>
+        </div>
       ) : (
         <ul className="flex flex-col divide-y divide-ui-rule" data-testid="reports-list">
           {REPORTS.map((p) => {
