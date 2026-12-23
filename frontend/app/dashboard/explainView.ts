@@ -16,12 +16,15 @@ export const PANEL_COPY = {
 const usd = formatUsd;
 
 // The shapes of the API answers (backend/src/routes/explain.ts), as far as this view reads them.
-export interface QueueItemApi { orderId: string; symbol: string; rules: string[]; finding: string; usd: number; totalBps: number; state: string }
+export interface QueueItemApi { orderId: string; symbol: string; rules: string[]; finding: string; usd: number; totalBps: number; state: string;
+  side?: string | null; type?: string | null; placedAt?: string | null }
 export interface QueueApi {
   items: QueueItemApi[]; total: number; checked: number; skipped: number; thresholds: { minOrders: number; p90TotalBps: number } | null;
   note: string | null; reviewCounts?: { open: number; reviewed: number; dismissed: number };
   /** How many orders the list holds in all (before paging; dismissed ones only when they are shown), and the page the server cut. */
   listed?: number; offset?: number; limit?: number;
+  /** How many orders met each rule, over all of them (an order that met two is in both). */
+  ruleCounts?: Record<string, number>;
 }
 
 /** "Show more" for a paged list: how many served orders are not loaded yet, from the server's own count. Null when all are loaded or no count was served. */
@@ -49,9 +52,31 @@ const RULE_LABELS: Record<string, string> = {
   'unfilled-cost': 'Unfilled order',
   'high-total-cost': 'High total cost',
 };
+/** What each rule checks, in one line (backend/src/services/exceptionQueue.ts). `p90` is the served 90th percentile, as words. */
+const RULE_MEANING: Record<string, (p90: string) => string> = {
+  'unfilled-cost': (p90) => `Never filled, with a modelled cost above ${p90}.`,
+  'high-total-cost': (p90) => `Filled, with a total cost above ${p90}.`,
+  'above-expected-interval': () => 'A market order that cost more than its estimated range.',
+};
+export interface RuleFact { key: string; label: string; count: string; meaning: string }
+
+/** The rules with the served count of orders that met each, once above the list. Empty when the server sent no counts or no threshold. */
+export function ruleFacts(b: QueueApi): RuleFact[] {
+  if (!b.ruleCounts || !b.thresholds) return [];
+  const p90 = `${formatBps(b.thresholds.p90TotalBps)}, the account's 90th percentile`;
+  return Object.keys(RULE_MEANING).filter((k) => typeof b.ruleCounts![k] === 'number')
+    .map((k) => ({ key: k, label: RULE_LABELS[k], count: b.ruleCounts![k].toLocaleString('en-US'), meaning: RULE_MEANING[k](p90) }));
+}
+
+const TYPE_WORD = (t: string | null | undefined) => (!t ? '' : t.toUpperCase() === 'MARKET' ? 'market' : t.toUpperCase().startsWith('LIMIT') ? 'limit' : t.toLowerCase());
+/** "BTCUSDT, buy limit", from the stored order; the symbol alone when its order is not stored. */
+const orderTitle = (i: QueueItemApi) => [i.symbol, [i.side ? i.side.toLowerCase() : '', TYPE_WORD(i.type)].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+
 const STATE_LABELS: Record<string, string> = { open: 'Open', reviewed: 'Reviewed', dismissed: 'Dismissed' };
 
-export interface QueueItemView { orderId: string; symbol: string; finding: string; usd: string; ruleLabels: string[]; state: string; stateLabel: string }
+export interface QueueItemView { orderId: string; symbol: string; finding: string; usd: string; ruleLabels: string[]; state: string; stateLabel: string;
+  title: string; bps: string; placedAt: string | null; /** Its cost is modelled: nobody paid it. */ unfilled: boolean;
+  /** The served finding, only where it says more than the rule's own line does: the comparison with the estimate. */ detail: string | null }
 export interface QueueView {
   kind: 'items' | 'empty' | 'insufficient' | 'error';
   summary: string | null;
@@ -63,7 +88,7 @@ export interface QueueView {
 
 export function describeQueue(status: number, body: unknown): QueueView {
   const none = { summary: null, threshold: null, note: null, items: [], counts: null };
-  if (status !== 200 || !body) return { kind: 'error', ...none, note: 'The exception queue could not be loaded.' };
+  if (status !== 200 || !body) return { kind: 'error', ...none, note: 'The flagged orders could not be loaded.' };
   const b = body as QueueApi;
   const skipped = b.skipped > 0 ? ` (${b.skipped} order${b.skipped === 1 ? '' : 's'} without a measurement ${b.skipped === 1 ? 'was' : 'were'} not checked)` : '';
   const summary = `${b.total} of ${b.checked} measured orders met a rule${skipped}.`;
@@ -73,6 +98,8 @@ export function describeQueue(status: number, body: unknown): QueueView {
   const items: QueueItemView[] = b.items.map(i => ({
     orderId: i.orderId, symbol: i.symbol, finding: i.finding, usd: usd(i.usd), ruleLabels: i.rules.map(r => RULE_LABELS[r] ?? r),
     state: i.state, stateLabel: STATE_LABELS[i.state] ?? i.state,
+    title: orderTitle(i), bps: formatBps(i.totalBps), placedAt: i.placedAt ?? null, unfilled: i.rules.includes('unfilled-cost'),
+    detail: i.rules.includes('above-expected-interval') ? i.finding : null,
   }));
   if (b.note) return { kind: 'insufficient', summary, threshold, note: b.note, items, counts };
   return { kind: items.length ? 'items' : 'empty', summary, threshold, note: null, items, counts };

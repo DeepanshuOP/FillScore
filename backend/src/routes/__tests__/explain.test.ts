@@ -72,6 +72,16 @@ describe('explain routes', () => {
         expect(res.body.reviewCounts).toEqual({ open: 3, reviewed: 0, dismissed: 0 });
     });
 
+    // App polish (2026-12-23): the page names each rule once with how many orders met it, and each row says which order it is.
+    // Hand count: o22, o21 and o20 are filled limit orders above the 90th percentile, so they meet high-total-cost only: 0 + 0 + 3.
+    it('serves how many orders met each rule over the whole list, and each order\'s side, type and placement time', async () => {
+        const res = await request(app).get('/api/audit/exceptions?limit=1').set(headers(tokenA));
+        expect(res.status).toBe(200);
+        expect(res.body.items).toHaveLength(1);                                                 // the page is cut; the counts are not
+        expect(res.body.ruleCounts).toEqual({ 'above-expected-interval': 0, 'unfilled-cost': 0, 'high-total-cost': 3 });
+        expect(res.body.items[0]).toMatchObject({ orderId: 'o22', side: 'BUY', type: 'LIMIT', placedAt: '2024-01-15T14:00:00.000Z' });
+    });
+
     it('a review state is stored per account and order, and the queue shows it; dismissed items are hidden unless asked for', async () => {
         const r1 = await request(app).patch('/api/audit/exceptions/o22?symbol=BTCUSDT').set(headers(tokenA)).send({ state: 'reviewed' });
         expect(r1.status).toBe(200);

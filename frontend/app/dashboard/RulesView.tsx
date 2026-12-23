@@ -1,14 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Card } from '../ui/blocks';
+import { useState } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { Card, LoadError, PartSwatch, Skeleton } from '../ui/blocks';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
-import { Banner } from '../ui/Banner';
-import { describeQueue, nextStates, PANEL_COPY, queueMore, type QueueApi, type QueueItemApi } from './explainView';
-import { moveRowFocus } from '../lib/rowKeys';
+import { textTime } from '../lib/format';
+import { describeQueue, nextStates, PANEL_COPY, queueMore, ruleFacts, type QueueApi, type QueueItemApi } from './explainView';
+import { moveButtonFocus } from '../lib/rowKeys';
 import { OrderReplay } from './OrderReplay';
 import { withParams } from './ordersTable';
+import { useServed } from './useServed';
 
 type Json = { status: number; body: unknown };
 interface Props {
@@ -19,7 +21,7 @@ interface Props {
   request: (path: string, init?: { method?: string; body?: unknown }) => Promise<Json>;
 }
 
-/** Review state as a mark and a word: open (filled square), reviewed (a tick), dismissed (dashed box). The word carries it. */
+/** Review state as a mark and a word: open (filled dot), reviewed (a tick), dismissed (dashed ring). The word carries it. */
 function StateMark({ state, label }: { state: string; label: string }) {
   return (
     <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-ui-rule bg-ui-raised px-2.5 text-[13px] font-medium text-ui-ink">
@@ -32,108 +34,135 @@ function StateMark({ state, label }: { state: string; label: string }) {
 }
 
 /**
- * Flagged orders (design v5; was Rules): the orders that met one of FillScore's fixed rules, with the rule, the order and its
- * cost. Signed-in accounts get the review actions; a demo account is read-only. Every number comes from GET /api/audit/exceptions.
- * Without a measured order, or with too few for a threshold rule, the page says what is missing and the number needed (PROPOSAL §4 row 16).
+ * Flagged orders (design v5; was Rules): the orders that met one of FillScore's fixed rules. App polish (2026-12-23): each rule is
+ * explained once above the list with how many orders met it, so a row carries only what differs: which order, which rule, what it cost.
+ * A row opens the order's receipt. Signed-in accounts get the review actions; a demo account is read-only. Every number comes from GET
+ * /api/audit/exceptions. Without enough measured orders for a threshold rule, the page says what is missing and the number needed.
  */
 export default function RulesView({ query, readOnly, request }: Props) {
-  const [queue, setQueue] = useState<Json | null>(null);
-  const [more, setMore] = useState<QueueItemApi[]>([]);          // the pages after the first, appended by "Show more"
-  const [loadingMore, setLoadingMore] = useState(false);
   const [showDismissed, setShowDismissed] = useState(false);
-  const [reload, setReload] = useState(0);
-  const [selected, setSelected] = useState<{ orderId: string; symbol: string } | null>(null);
+  const [served, reload] = useServed(request, withParams('/audit/exceptions', query, showDismissed ? { includeDismissed: '1' } : {}));
+  const [held, setHeld] = useState<QueueApi | null>(null);
+  const [more, setMore] = useState<{ of: QueueApi; items: QueueItemApi[] } | null>(null);   // the pages after the first, appended by "Show more"
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [selected, setSelected] = useState<{ orderId: string; symbol: string; origin: DOMRect | null } | null>(null);
   const [open, setOpen] = useState(false);
 
-  // State is set only in the answer of a request, never synchronously in an effect.
-  useEffect(() => {
-    let live = true;
-    request(withParams('/audit/exceptions', query, showDismissed ? { includeDismissed: '1' } : {}))
-      .then((res) => { if (live) { setQueue(res); setMore([]); } }).catch(() => { if (live) setQueue({ status: 500, body: null }); });
-    return () => { live = false; };
-  }, [request, query, showDismissed, reload]);
+  const answer = served.state === 'ready' ? (served.body as QueueApi) : null;
+  if (answer && answer !== held) setHeld(answer);                // the list on screen stays, dimmed, while a changed one loads
+  const first = answer ?? (served.state === 'loading' ? held : null);
+  const added = more && more.of === first ? more.items : [];
+  const loaded = first ? first.items.length + added.length : 0;
 
-  const first = queue && queue.status === 200 ? (queue.body as QueueApi) : null;
-  const loaded = first ? first.items.length + more.length : 0;
   const showMore = async () => {
     if (!first || loadingMore) return;
-    setLoadingMore(true);
+    setLoadingMore(true); setFailed(null);
     try {
       const r = await request(withParams('/audit/exceptions', query, { ...(showDismissed ? { includeDismissed: '1' } : {}), offset: String(loaded) }));
-      if (r.status === 200) setMore((m) => [...m, ...(r.body as QueueApi).items]);
-    } finally { setLoadingMore(false); }
+      if (r.status === 200) setMore({ of: first, items: [...added, ...(r.body as QueueApi).items] });
+      else setFailed('The next orders could not be loaded.');
+    } catch { setFailed('The next orders could not be loaded.'); } finally { setLoadingMore(false); }
   };
 
   const setState = async (orderId: string, symbol: string, state: string) => {
-    const r = await request(withParams(`/audit/exceptions/${encodeURIComponent(orderId)}`, query, { symbol }), { method: 'PATCH', body: { state } });
-    if (r.status === 200) setReload((n) => n + 1);
+    setFailed(null);
+    const r = await request(withParams(`/audit/exceptions/${encodeURIComponent(orderId)}`, query, { symbol }), { method: 'PATCH', body: { state } }).catch(() => null);
+    if (r?.status === 200) reload(); else setFailed('The review state was not stored.');
   };
-  const pick = (orderId: string, symbol: string) => { setSelected({ orderId, symbol }); setOpen(true); };
+  const pick = (orderId: string, symbol: string, el: HTMLElement) => { setSelected({ orderId, symbol, origin: el.getBoundingClientRect() }); setOpen(true); };
 
-  const q = queue ? describeQueue(queue.status, first ? { ...first, items: [...first.items, ...more] } : queue.body) : null;
+  const q = first ? describeQueue(200, { ...first, items: [...first.items, ...added] }) : null;
   const counts = first?.reviewCounts;
+  const facts = first ? ruleFacts(first) : [];
   const moreInfo = first ? queueMore(first, loaded) : null;
 
   return (
     <div data-testid="explain-panel" className="flex flex-col gap-4">
-      <Card title={PANEL_COPY.queueTitle} id="flagged" sentence={q?.summary ?? (q && q.kind !== 'error' ? 'No rule was checked.' : q ? undefined : 'Loading the orders.')}
-        info={q?.threshold ? `Orders whose stored measurements met one of the account's rules. ${q.threshold}` : "Orders whose stored measurements met one of the account's rules."}
-        source="Your orders, measured against Binance public trades.">
-        <label className="inline-flex min-h-8 w-fit items-center gap-2 text-[14px] text-ui-ink pointer-coarse:min-h-11">
-          <input type="checkbox" checked={showDismissed} onChange={(e) => setShowDismissed(e.target.checked)} className="size-4 accent-[var(--ui-ink)]" /> {PANEL_COPY.showDismissed}
-        </label>
-        {!q ? (
-          <p className="text-[14px] text-ui-graphite">Reading the orders.</p>
-        ) : q.kind === 'error' ? <Banner kind="refused" title={q.note ?? 'The flagged orders could not be loaded.'} /> : (
-          <div className="flex flex-col gap-4">
-            {q.kind === 'insufficient' && q.note ? (
-              <p className="text-[14px] text-ui-ink" data-testid="explain-queue-note">{q.note}{q.threshold ? ` ${q.threshold}` : ''}</p>
-            ) : q.note ? <p className="text-[14px] text-ui-graphite" data-testid="explain-queue-note">{q.note}</p> : null}
-            {counts && (
-              <dl className="flex flex-wrap gap-x-8 gap-y-1 text-[14px]" aria-label="Review states">
-                <div className="flex gap-2"><dt className="text-ui-graphite">Open</dt><dd className="text-ui-ink">{counts.open}</dd></div>
-                <div className="flex gap-2"><dt className="text-ui-graphite">Reviewed</dt><dd className="text-ui-ink">{counts.reviewed}</dd></div>
-                <div className="flex gap-2"><dt className="text-ui-graphite">Dismissed</dt><dd className="text-ui-ink">{counts.dismissed}</dd></div>
-              </dl>
-            )}
-            <div data-testid="explain-queue">
-              {q.kind === 'empty' ? <EmptyState title="No order met a rule in this period" /> : q.items.length > 0 && (
-                <ul className="border-t border-ui-rule">
-                  {q.items.map((i) => (
-                    <li key={`${i.symbol}:${i.orderId}`} data-testid="explain-item" tabIndex={0}
-                      onClick={() => pick(i.orderId, i.symbol)}
-                      onKeyDown={(e) => { if (moveRowFocus(e)) return; if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(i.orderId, i.symbol); } }}
-                      className="grid cursor-pointer gap-x-6 gap-y-2 border-b border-ui-rule py-4 hover:bg-ui-overlay focus-visible:outline-2 focus-visible:-outline-offset-2 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto] md:items-start">
-                      <div className="min-w-0 text-[13px]">
-                        <p className="truncate font-ui-mono text-ui-ink">{i.orderId}</p>
-                        <p className="text-ui-graphite">{i.symbol}</p>
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[15px] leading-snug text-ui-ink">{i.finding}</p>
-                        <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px]">
-                          <span className="font-semibold tabular-nums text-ui-ink">{i.usd}</span>
-                          <span className="text-ui-graphite">Met: {i.ruleLabels.join('; ')}</span>
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-3 md:justify-end">
-                        <StateMark state={i.state} label={i.stateLabel} />
-                        {nextStates(i.state, readOnly).map(([s, label]) => (
-                          <Button key={s} size="sm" variant="secondary" onClick={(e) => { e.stopPropagation(); void setState(i.orderId, i.symbol, s); }}>{label}</Button>
-                        ))}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {moreInfo && (
-                <div className="pt-4"><Button variant="secondary" size="sm" onClick={() => void showMore()} disabled={loadingMore}>{loadingMore ? 'Loading the next orders' : moreInfo.label}</Button></div>
-              )}
+      <Card title={PANEL_COPY.queueTitle} id="flagged"
+        sentence={q ? (q.summary ? `${q.summary}${q.items.length ? ' Select an order to open its receipt.' : ''}` : 'No rule was checked.') : served.state === 'error' ? undefined : 'Loading the orders.'}
+        info={q?.threshold ? `Orders whose stored measurements met one of the account's rules. ${q.threshold}` : "Orders whose stored measurements met one of the account's rules."}>
+        {served.state === 'error' ? <LoadError what="The flagged orders" onRetry={reload} />
+          : !q ? (
+            <div role="status" aria-label="Loading the flagged orders" className="flex flex-col gap-4">
+              <Skeleton className="h-24" />
+              <div className="flex flex-col divide-y divide-ui-rule">{Array.from({ length: 8 }, (_, n) => <div key={n} className="flex h-[61px] items-center justify-between"><Skeleton className="h-9 w-52" /><Skeleton className="h-9 w-24" /></div>)}</div>
             </div>
-          </div>
-        )}
+          ) : (
+            <div className="fa-refresh flex flex-col gap-4" data-stale={served.state === 'loading' || undefined}>
+              {facts.length ? (
+                <dl className="grid gap-px overflow-hidden rounded-lg border border-ui-rule bg-ui-rule sm:grid-cols-3" data-testid="rule-facts">
+                  {facts.map((f) => (
+                    <div key={f.key} className="flex flex-col gap-0.5 bg-ui-raised px-4 py-3">
+                      <dt className="flex items-center gap-1.5 text-[14px] font-medium text-ui-ink">{f.key === 'unfilled-cost' ? <PartSwatch part="missed" /> : null}{f.label}</dt>
+                      <dd className="order-first text-[24px] leading-8 font-semibold tabular-nums text-ui-ink">{f.count}</dd>
+                      <dd className="text-[13px] leading-snug text-ui-graphite">{f.meaning}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+              {q.kind === 'insufficient' && q.note ? (
+                <p className="text-[14px] text-ui-ink" data-testid="explain-queue-note">{q.note}{q.threshold ? ` ${q.threshold}` : ''}</p>
+              ) : q.note ? <p className="text-[14px] text-ui-graphite" data-testid="explain-queue-note">{q.note}</p> : null}
+              {counts && first && first.total > 0 ? (
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[14px]">
+                  <dl className="flex flex-wrap gap-x-5 gap-y-1" aria-label="Review states">
+                    {([['Open', counts.open], ['Reviewed', counts.reviewed], ['Dismissed', counts.dismissed]] as const).map(([label, n]) => (
+                      <div key={label} className="flex gap-1.5"><dt className="text-ui-graphite">{label}</dt><dd className="font-medium tabular-nums text-ui-ink">{n}</dd></div>
+                    ))}
+                  </dl>
+                  {counts.dismissed > 0 ? (
+                    <label className="inline-flex min-h-8 w-fit items-center gap-2 text-ui-ink pointer-coarse:min-h-11">
+                      <input type="checkbox" checked={showDismissed} onChange={(e) => setShowDismissed(e.target.checked)} className="size-4 accent-[var(--ui-ink)]" /> {PANEL_COPY.showDismissed}
+                    </label>
+                  ) : null}
+                </div>
+              ) : null}
+              {failed ? <p role="alert" className="text-[14px] text-ui-danger">{failed}</p> : null}
+              <div data-testid="explain-queue">
+                {q.kind === 'empty' ? (counts && counts.dismissed > 0
+                  ? <EmptyState title="Every flagged order was dismissed">Select “{PANEL_COPY.showDismissed}” to list them.</EmptyState>
+                  : <EmptyState title="No order met a rule">Every measured order was checked against the rules above.</EmptyState>
+                ) : q.items.length > 0 && (
+                  <ul className="border-t border-ui-rule" onKeyDown={(e) => moveButtonFocus(e, '[data-row]')}>
+                    {q.items.map((i) => (
+                      <li key={`${i.symbol}:${i.orderId}`} data-testid="explain-item"
+                        className="group relative flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-ui-rule py-2.5 hover:bg-ui-overlay sm:flex-nowrap sm:px-2">
+                        {/* the whole row is the button (its ::after covers the row); the review buttons sit above it */}
+                        <button type="button" onClick={(e) => pick(i.orderId, i.symbol, e.currentTarget.closest('li') ?? e.currentTarget)} data-row
+                          className="min-w-0 flex-1 basis-40 text-left outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-[var(--ui-focus)]">
+                          <span className="block text-[15px] font-medium text-ui-ink">{i.title}</span>
+                          <span className="block truncate text-[13px] text-ui-graphite">{i.placedAt ? `${textTime(i.placedAt)}` : ''}<span className="max-sm:hidden">{i.placedAt ? ', ' : ''}{i.orderId}</span></span>
+                          <span className="block text-[13px] text-ui-graphite lg:hidden">{i.ruleLabels.join('; ')}</span>
+                        </button>
+                        <span className="w-[13rem] shrink-0 text-[14px] text-ui-ink max-lg:hidden">{i.ruleLabels.join('; ')}{i.detail ? <span className="block text-[12px] leading-4 text-ui-graphite">{i.detail}</span> : null}</span>
+                        <span className="shrink-0 text-right sm:w-[10rem]">
+                          <span className="block text-[15px] font-semibold tabular-nums text-ui-ink">{i.usd}</span>
+                          <span className="flex items-center justify-end gap-1.5 text-[13px] tabular-nums text-ui-graphite">{i.unfilled ? <><PartSwatch part="missed" /><span className="max-sm:hidden">modelled, </span></> : null}{i.bps}</span>
+                        </span>
+                        {readOnly ? null : (
+                          <span className="relative z-10 flex flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full">
+                            <StateMark state={i.state} label={i.stateLabel} />
+                            {nextStates(i.state, readOnly).map(([s, label]) => (
+                              <Button key={s} size="sm" variant="secondary" onClick={() => void setState(i.orderId, i.symbol, s)}>{label}</Button>
+                            ))}
+                          </span>
+                        )}
+                        <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ui-graphite transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {moreInfo && (
+                  <div className="pt-4"><Button variant="secondary" size="sm" onClick={() => void showMore()} disabled={loadingMore}>{loadingMore ? 'Loading the next orders' : moreInfo.label}</Button></div>
+                )}
+              </div>
+              <p className="text-[12px] text-ui-graphite">Measured against Binance public trades.</p>
+            </div>
+          )}
       </Card>
 
-      {selected && <OrderReplay open={open} onOpenChange={setOpen} orderId={selected.orderId} symbol={selected.symbol} query={query} request={request}
+      {selected && <OrderReplay open={open} onOpenChange={setOpen} orderId={selected.orderId} symbol={selected.symbol} origin={selected.origin} query={query} request={request}
         demo={readOnly} evidenceHref={readOnly ? undefined : withParams('/app/reports', query, {})} />}
     </div>
   );

@@ -13,7 +13,7 @@ import { OrderMeasurement } from '../models/OrderMeasurement';
 import { Trade } from '../models/Trade';
 import { demoPrintsFor } from '../services/demoPrints';
 import { ExceptionReview, REVIEW_STATES } from '../models/ExceptionReview';
-import { buildFullExceptionQueue, ExceptionOrder, QUEUE_LIMIT } from '../services/exceptionQueue';
+import { buildFullExceptionQueue, ExceptionOrder, ExceptionRule, QUEUE_LIMIT } from '../services/exceptionQueue';
 import { buildOrderReplay } from '../services/orderReplay';
 import { MIN_GROUP_N, RANK_LEVEL, rankWithNoise } from '../services/rankWithNoise';
 import { matchedVenueComparison } from '../services/venueComparison';
@@ -44,7 +44,7 @@ explainRouter.get('/exceptions', resolveAccount, async (req: Request, res: Respo
         const accountId = req.accountId!;
         const [ms, orders, reviews] = await Promise.all([
             OrderMeasurement.find({ accountId }, { symbol: 1, orderId: 1, shortfall: 1, expectedCost: 1 }).lean(),   // no marketDataRefs: they are large
-            Order.find({ accountId }, { symbol: 1, orderId: 1, type: 1, status: 1 }).lean(),
+            Order.find({ accountId }, { symbol: 1, orderId: 1, type: 1, status: 1, side: 1, createdAt: 1 }).lean(),
             ExceptionReview.find({ accountId }).lean(),
         ]);
         const byOrder = new Map(orders.map(o => [keyOf(o.symbol, o.orderId), o]));
@@ -58,12 +58,19 @@ explainRouter.get('/exceptions', resolveAccount, async (req: Request, res: Respo
         // over those 20 only, so "25 met a rule" came with 20 listed and states that added up to 20).
         const queue = buildFullExceptionQueue(rows);
         const state = new Map(reviews.map(r => [keyOf(r.symbol, r.orderId), r.state]));
-        const withState = queue.items.map(i => ({ ...i, state: state.get(keyOf(i.symbol, i.orderId)) ?? 'open' }));
+        const withState = queue.items.map(i => {
+            const o = byOrder.get(keyOf(i.symbol, i.orderId));
+            return { ...i, side: o?.side ?? null, type: o?.type ?? null, placedAt: o?.createdAt ? new Date(o.createdAt).toISOString() : null,
+                state: state.get(keyOf(i.symbol, i.orderId)) ?? 'open' };
+        });
         const counts = { open: 0, reviewed: 0, dismissed: 0 };
         for (const i of withState) counts[i.state as keyof typeof counts]++;
+        // How many orders met each rule, over all of them (an order that met two rules is in both counts).
+        const ruleCounts: Record<ExceptionRule, number> = { 'above-expected-interval': 0, 'unfilled-cost': 0, 'high-total-cost': 0 };
+        for (const i of queue.items) for (const r of i.rules) ruleCounts[r]++;
         const listed = q.includeDismissed === '1' ? withState : withState.filter(i => i.state !== 'dismissed');
         const limit = q.limit ?? QUEUE_LIMIT, offset = q.offset ?? 0;
-        return res.status(200).json({ ...queue, items: listed.slice(offset, offset + limit), listed: listed.length, offset, limit, reviewCounts: counts });
+        return res.status(200).json({ ...queue, items: listed.slice(offset, offset + limit), listed: listed.length, offset, limit, reviewCounts: counts, ruleCounts });
     } catch (err) {
         return fail(res, err, 'GET /exceptions');
     }
