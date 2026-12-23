@@ -1,6 +1,9 @@
 // Dummy values only: nothing here is a credential. Real keys are never needed offline.
-export const SITE = 'http://localhost:3000'
-export const API = 'http://localhost:3001'
+// The three ports can be moved (E2E_SITE_PORT, E2E_API_PORT, E2E_ML_PORT), so a run can sit beside scripts/dev.sh without touching it.
+export const PORTS = { site: process.env.E2E_SITE_PORT ?? '3000', api: process.env.E2E_API_PORT ?? '3001', ml: process.env.E2E_ML_PORT ?? '8000' }
+export const SITE = `http://localhost:${PORTS.site}`
+export const API = `http://localhost:${PORTS.api}`
+export const ML = `http://localhost:${PORTS.ml}`
 
 /**
  * The ONE env block for every backend process the e2e run starts (the webServer and the seed child in
@@ -9,7 +12,7 @@ export const API = 'http://localhost:3001'
 export function e2eBackendEnv(mongoUri: string) {
   return {
     NODE_ENV: 'test',
-    PORT: '3001',
+    PORT: PORTS.api,
     MONGODB_URI: mongoUri,
     JWT_ACCESS_SECRET: 'e2e-access-secret',
     JWT_REFRESH_SECRET: 'e2e-refresh-secret',

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { API } from './env'
 
 // A5 (orders of 2026-11-23): "Try the sample file" on the broker-file check, open to a visitor with no account and to a demo account.
 // The hop from the ml-service to Binance's public prints is covered by ml-service/tests/csv_import/test_sample.py (a hand tape) and a
@@ -47,7 +48,7 @@ test('sample file against the real backend: unconfigured here so it says so, and
   await page.goto('/app/check')
   await page.getByTestId('try-sample').click()                                               // call 1
   await expect(page.getByTestId('csv-error')).toContainText('The sample file cannot be checked right now.')
-  for (let i = 2; i <= 4; i++) expect((await request.post('http://localhost:3001/api/check/sample')).status(), `call ${i}`).toBe(503)
+  for (let i = 2; i <= 4; i++) expect((await request.post(`${API}/api/check/sample`)).status(), `call ${i}`).toBe(503)
   await page.getByTestId('try-sample').click()                                               // call 5
   await expect(page.getByTestId('csv-error')).toContainText('The sample file cannot be checked right now.')
 })

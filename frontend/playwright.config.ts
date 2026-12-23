@@ -2,12 +2,12 @@ import { defineConfig } from '@playwright/test'
 import { existsSync, mkdtempSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
-import { API, SITE, e2eBackendEnv } from './e2e/env'
+import { API, ML, PORTS, SITE, e2eBackendEnv } from './e2e/env'
 
 /**
  * Browser tests (3a G3). Everything is local and secret-free:
  *  - MongoDB: a CI service container (CI=true, port 27017) or a throwaway local mongod (port 27018, temp dbpath).
- *  - backend :3001 and ml-service :8000 and the frontend production build :3000.
+ *  - backend :3001 and ml-service :8000 and the frontend production build :3000 (e2e/env.ts moves them by E2E_*_PORT).
  *  - global-setup seeds the demo users, and refuses any non-local MONGODB_URI.
  * Platform facts: https://playwright.dev/docs/test-webserver (webServer array, url/port, cwd, env).
  */
@@ -28,8 +28,6 @@ function findMongod(): string {
 const localMongod = isCI ? '' : findMongod()
 const mongoDbPath = isCI ? '' : mkdtempSync(join(tmpdir(), 'fs-e2e-mongo-')) // throwaway, never reused
 const python =existsSync(join(root, 'ml-service/.venv/bin/python')) ? join(root, 'ml-service/.venv/bin/python') : 'python'
-
-const ML = 'http://localhost:8000'
 
 const backendEnv = e2eBackendEnv(mongoUri)
 
@@ -70,7 +68,7 @@ export default defineConfig({
     },
     {
       name: 'ml-service',
-      command: `${python} -m uvicorn main:app --port 8000`,
+      command: `${python} -m uvicorn main:app --port ${PORTS.ml}`,
       cwd: '../ml-service',
       url: `${ML}/health`,
       env: {
@@ -96,8 +94,8 @@ export default defineConfig({
       url: SITE,
       // Production-like: the browser calls relative /api and Next rewrites it to the backend (BACKEND_PROXY_URL).
       // FILLSCORE_E2E turns off the server's demo cache (app/dashboard/demoInitial.ts): the specs reshape the demo data between tests
-      env: { PORT: '3000', BACKEND_PROXY_URL: API, NEXT_PUBLIC_ML_URL: ML, NEXT_PUBLIC_SITE_URL: SITE, FILLSCORE_E2E: '1' },
-      reuseExistingServer: !isCI,
+      env: { PORT: PORTS.site,BACKEND_PROXY_URL: API, NEXT_PUBLIC_ML_URL: ML, NEXT_PUBLIC_SITE_URL: SITE, FILLSCORE_E2E: '1' },
+      reuseExistingServer: false, // never reuse a dev server: it shows the real demo data
       timeout: 300_000,
     },
   ],

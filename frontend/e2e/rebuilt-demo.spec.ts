@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { findAdviceTerms } from '../../backend/src/constants/adviceTerms'
 import { reshapeDemoAsRebuilt } from './db'
+import { API } from './env'
 
 // M2 closing task (decision 11, option A). demo-aggressive is reshaped, in the local e2e database only, into what the
 // M2 seed produces: trades with no per-trade v1 fields, plus orders and order measurements. The real backend and the
@@ -175,7 +176,7 @@ test('trades list of a rebuilt demo shows no slippage figure that was never comp
   await expect(page.getByRole('columnheader', { name: 'Score' })).toHaveCount(0)
   await expect(page.getByRole('columnheader', { name: 'Grade' })).toHaveCount(0)
   await expect(page.getByRole('columnheader', { name: /Time \(UTC\)/i })).toBeVisible()
-  const res = await page.request.get(`http://localhost:3001/api/audit/trades?userId=${ID}`)
+  const res = await page.request.get(`${API}/api/audit/trades?userId=${ID}`)
   const body = await res.json()
   expect(body.v1Computed).toBe(false)
   for (const t of body.trades) expect(t.slippageBps).toBeNull()

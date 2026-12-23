@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { seedV1AuditWithFees } from './db'
-import { API } from './env'
+import { API, SITE } from './env'
 import { signUpFresh } from './session'
 
 const DEMO = 'demo-disciplined'
@@ -34,7 +34,7 @@ test('signed-in ?sample=1 report downloads as a PDF', async ({ page }) => {
 // Audit F-11: the frozen v1 recommendation text counts a fee that could not be priced as $0. The count is served and the report says so.
 // Real backend, real local database, real PDF; nothing is stubbed.
 async function scoreAndReport(request: APIRequestContext, email: string) {
-  const login = await request.post(`${API}/api/auth/login`, { headers: { Origin: 'http://localhost:3000' }, data: { email, password: 'E2e-Password-123!' } })
+  const login = await request.post(`${API}/api/auth/login`, { headers: { Origin: SITE }, data: { email, password: 'E2e-Password-123!' } })
   expect(login.status()).toBe(200)
   const headers = { Authorization: `Bearer ${((await login.json()) as { accessToken: string }).accessToken}` }
   const score = await request.get(`${API}/api/audit/score`, { headers })
