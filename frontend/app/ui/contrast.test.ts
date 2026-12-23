@@ -129,6 +129,12 @@ describe.each([['app light', app, 'light'], ['app dark', appDark, 'dark']] as co
     if (mode === 'dark') expect(contrastRatio(t['series-3'], t.raised)).toBeGreaterThanOrEqual(3)
     else expect(contrastRatio(t['series-3'], t.raised)).toBeGreaterThanOrEqual(2.5)
   })
+  // App polish (2026-12-23): blue and orange mean the buyer and the seller of a public trade, so the parts of a cost have hues of their own.
+  it('the three cost colours are >= 3:1 on the card and are not the buyer and seller colours', () => {
+    const cost = ['cost-fees', 'cost-unfilled', 'cost-execution'].map((k) => t[k])
+    for (const c of cost) expect(contrastRatio(c, t.raised)).toBeGreaterThanOrEqual(3)
+    expect(new Set([...cost, t['series-1'], t['series-2']]).size).toBe(5)
+  })
   it('gridlines and the axis line are decoration: under 3:1 on the card', () => {
     expect(contrastRatio(t.grid, t.raised)).toBeLessThan(3)
   })

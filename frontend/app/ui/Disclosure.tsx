@@ -9,7 +9,7 @@ import { cn } from '../../lib/utils'
  * region. The block fades in over 0.2 s with CSS (`fs-disclose`, app/globals.css; none with reduced motion), so no animation
  * library is in the page for it (design v5 step 7). The closed region is not rendered, so it is out of the tab order.
  */
-export function Disclosure({ summary, children, defaultOpen = false, className }: { summary: string; children: ReactNode; defaultOpen?: boolean; className?: string }) {
+export function Disclosure({ summary, children, defaultOpen = false, wide = false, className }: { summary: string; children: ReactNode; defaultOpen?: boolean; /** A table takes the card's width; text keeps a readable line. */ wide?: boolean; className?: string }) {
   const [open, setOpen] = useState(defaultOpen)
   const id = useId()
   return (
@@ -21,7 +21,7 @@ export function Disclosure({ summary, children, defaultOpen = false, className }
       </button>
       {open ? (
         <div id={id} className="fs-disclose overflow-hidden">
-          <div className="max-w-[68ch] pb-4 text-[13px] leading-5 text-ui-graphite">{children}</div>
+          <div className={cn('pb-4 text-[13px] leading-5 text-ui-graphite', !wide && 'max-w-[68ch]')}>{children}</div>
         </div>
       ) : <div id={id} hidden />}
     </div>

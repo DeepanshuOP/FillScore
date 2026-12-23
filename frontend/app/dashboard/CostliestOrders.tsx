@@ -1,42 +1,46 @@
 'use client'
 
-import { Card } from '../ui/blocks'
+import { ChevronRight } from 'lucide-react'
+import { Card, LoadError, PartSwatch, Skeleton } from '../ui/blocks'
 import { bps, money, textTime } from '../lib/format'
-import { costliest, useLedger } from './useLedger'
-import { isUnfilled, type OrderRow } from './ordersTable'
-
-type Json = { status: number; body: unknown }
+import { COSTLIEST, costliestPath } from './cardPaths'
+import { isUnfilled, ledgerRows, type OrderRow } from './ordersTable'
+import { useServed, type Request } from './useServed'
 
 /**
- * "Costliest orders": the five orders with the highest cost the server measured (an ordering of served values; an unfilled order's
- * cost is modelled, not paid, and says so). A row opens the order's receipt. It replaces the 245-bar chart of the prototype: the
- * server serves no per-order distribution yet, and the browser never bins or sums orders.
+ * "Costliest orders": the five orders with the highest cost the server measured in the period on the page. An unfilled order's cost is
+ * modelled, not paid, and says so. A row opens the order's receipt. The loading state has the five rows' own shape and height, so the
+ * card does not move when they come.
  */
-export function CostliestOrders({ request, query, onOpenOrder, className }: {
-  request: (path: string) => Promise<Json>; query: string; onOpenOrder: (row: OrderRow, origin: DOMRect | null) => void; className?: string
+export function CostliestOrders({ request, query, initial, onOpenOrder, className }: {
+  request: Request; query: string; /** The server's first answer for `query`, when it came with the page. */ initial?: unknown
+  onOpenOrder: (row: OrderRow, origin: DOMRect | null) => void; className?: string
 }) {
-  const rows = useLedger(request, query)
-  const top = Array.isArray(rows) ? costliest(rows) : []
+  const [served, retry] = useServed(request, costliestPath(query), initial)
+  const rows = served.state === 'ready' ? (ledgerRows(served.body) ?? []).filter((r) => r.cost !== null) : []
   return (
-    <Card title="Costliest orders" sentence={'The five orders with the highest cost, paid or modelled (an order that never filled says “modelled, not paid”). Select one to open its receipt.'} id="top" className={className}
-      source="Your orders, measured against Binance public trades." testid="costliest-orders">
-      {rows === null ? <div className="flex flex-col gap-2" aria-hidden="true">{[0, 1, 2].map((n) => <div key={n} className="h-12 rounded-lg bg-ui-overlay" />)}</div>
-        : rows === 'error' ? <p className="text-[14px] text-ui-graphite">The orders could not be loaded.</p>
-        : top.length === 0 ? <p className="text-[14px] text-ui-graphite">No order has a measured cost yet. Costs appear after the orders are synced and measured.</p>
+    <Card title="Costliest orders" sentence="Select an order to open its receipt." id="top" className={className} testid="costliest-orders">
+      {served.state === 'loading' ? (
+        <div role="status" aria-label="Loading the costliest orders" className="flex flex-col divide-y divide-ui-rule">
+          {Array.from({ length: COSTLIEST }, (_, n) => <div key={n} className="flex h-[57px] items-center justify-between gap-3"><Skeleton className="h-9 w-44" /><Skeleton className="h-9 w-24" /></div>)}
+        </div>
+      ) : served.state === 'error' ? <LoadError what="The costliest orders" onRetry={retry} />
+        : rows.length === 0 ? <p className="text-[14px] text-ui-graphite">No order in this period has a measured cost. Costs appear after the orders are synced and measured.</p>
         : (
           <ul className="flex flex-col divide-y divide-ui-rule">
-            {top.map((o) => (
+            {rows.map((o) => (
               <li key={o.key}>
                 <button type="button" disabled={!o.orderId} data-testid="costliest-row" onClick={(e) => onOpenOrder(o, e.currentTarget.getBoundingClientRect())}
-                  className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left hover:bg-ui-overlay pointer-coarse:min-h-14">
+                  className="group -mx-2 flex min-h-14 w-[calc(100%+16px)] items-center justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-ui-overlay">
                   <span className="min-w-0">
                     <span className="block font-medium text-ui-ink">{o.symbol}, {o.side === 'BUY' ? 'buy' : 'sell'} {o.type.toLowerCase()}</span>
                     <span className="block text-[13px] text-ui-graphite">{textTime(o.when)}</span>
                   </span>
-                  <span className="shrink-0 text-right">
-                    <span className="block font-semibold text-ui-ink">{money(o.cost?.usd ?? null)}</span>
-                    <span className="block text-[13px] text-ui-graphite">{isUnfilled(o) ? 'modelled, not paid' : bps(o.cost?.bps ?? null)}</span>
+                  <span className="ml-auto shrink-0 text-right">
+                    <span className="block font-semibold text-ui-ink tabular-nums">{money(o.cost?.usd ?? null)}</span>
+                    <span className="flex items-center justify-end gap-1.5 text-[13px] text-ui-graphite">{isUnfilled(o) ? <><PartSwatch part="missed" />modelled, not paid</> : bps(o.cost?.bps ?? null)}</span>
                   </span>
+                  <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-ui-graphite transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 </button>
               </li>
             ))}

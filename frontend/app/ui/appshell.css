@@ -51,8 +51,24 @@
 .fa-chip[data-picked="true"] { border-color: var(--ui-ink); box-shadow: inset 0 0 0 1px var(--ui-ink); }
 .fa-chip:disabled { opacity: 0.6; cursor: not-allowed; }
 
-/* a cost part measured at the published rate is drawn dashed (design v5: "not independently measured") */
-.fa-part[data-dashed="true"] { background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.28) 0 4px, transparent 4px 9px); }
+/* hatching means "modelled, not paid": the unfilled part, in every bar, column and swatch (app polish, 2026-12-23). Fees at the published
+   rate say so in words. */
+.fa-modelled { background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.3) 0 1.5px, transparent 1.5px 5px); }
+
+/* Cost per day: a new period folds the columns to the zero line, then its own columns rise from it. Pointing at a day dims the others. */
+.fa-days[data-folded="true"] { transform: scaleY(0); opacity: 0; }
+.fa-day { cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  .fa-days { transition: transform 280ms var(--ui-ease-out), opacity 200ms ease-out; }
+  .fa-days[data-folded="true"] { transition-duration: 160ms; }
+  .fa-day > i { transition: opacity 120ms ease-out; }
+}
+.fa-day[data-dim="true"] > i { opacity: 0.4; }
+
+/* a place that is loading: a quiet pulse in the shape of what is coming */
+.fa-skel { border-radius: 8px; background: var(--ui-overlay); }
+@media (prefers-reduced-motion: no-preference) { .fa-skel { animation: fa-skel 1.4s ease-in-out infinite alternate; } }
+@keyframes fa-skel { from { opacity: 1; } to { opacity: 0.45; } }
 
 /* page change: 150 ms fade and 8 px, no exit; the key is the pathname, so tabs and filters never replay it */
 .fa-page { min-width: 0; }

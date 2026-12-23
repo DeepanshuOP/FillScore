@@ -9,7 +9,7 @@ import { AppPage } from '../components/appshell/shellContext';
 import { HeaderAction } from '../components/appshell/HeaderAction';
 import { viewHref, type View } from '../components/shell/nav';
 import dynamic from 'next/dynamic';
-import ConnectPrompt, { ConnectAction } from '../components/ConnectPrompt';
+import ConnectPrompt from '../components/ConnectPrompt';
 import { RANK_LEVEL_PERCENT, RANK_MIN_ORDERS } from '../utils/rankConstants';
 import { useAuth } from '../context/AuthContext';
 import { authFetch } from '../lib/authFetch';
@@ -33,9 +33,10 @@ import { DEMO_NOTE, type V2Response } from './scoreV2';
 import { CostsView } from './CostsView';
 import { CostliestOrders } from './CostliestOrders';
 import { CoveragePanel } from './CoveragePanel';
-import { KpiTiles } from './KpiTiles';
-import { describeStrip } from './costStrip';
-import { Card, CostBreakdown } from '../ui/blocks';
+import { CostLead } from './CostLead';
+import { HomeCostByDay } from './CostByDay';
+import { GradesCard } from './GradesCard';
+import { Card, Skeleton } from '../ui/blocks';
 import { AskHome } from './AskHome';
 import { OnboardingChecklist } from './OnboardingChecklist';
 import { homeDescription } from './homeCopy';
@@ -76,13 +77,20 @@ interface AuditSummary {
 const ML_URL = process.env.NEXT_PUBLIC_ML_URL ?? 'http://localhost:8000';
 const VENUES: Record<string, string> = { binance: 'Binance', bybit: 'Bybit', okx: 'OKX', multi: 'Several venues' };
 
-function Loading() {
+const CARD_FRAME = 'flex flex-col gap-3 rounded-xl border border-ui-rule bg-ui-raised p-4 shadow-ui sm:p-6';
+/** The page's shape while its first figures load: a lead card and, on Home and Costs, the two cards under it. */
+function Loading({ view }: { view: View }) {
+  const pair = view === 'home' || view === 'costs';
   return (
-    <div role="status" aria-label="Loading the audit" className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
+    <div role="status" aria-label="Loading the audit" className="flex flex-col gap-4">
       <span className="sr-only">Loading the audit.</span>
-      {['lg:col-span-4 h-80', 'lg:col-span-8 h-80', 'lg:col-span-6 h-64', 'lg:col-span-6 h-64'].map((c) => (
-        <div key={c} aria-hidden="true" className={`panel ${c} opacity-60`} />
-      ))}
+      <div className={CARD_FRAME}><Skeleton className="h-5 w-32" /><Skeleton className="h-12 w-52" /><Skeleton className={pair ? 'h-52' : 'h-80'} /></div>
+      {pair ? (
+        <div className="grid gap-4 xl:grid-cols-2">
+          <div className={CARD_FRAME}><Skeleton className="h-5 w-40" /><Skeleton className="h-64" /></div>
+          <div className={CARD_FRAME}><Skeleton className="h-5 w-24" /><Skeleton className="h-64" /></div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -177,7 +185,9 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
   const windowRef = useRef(windowQs);
   // set in an effect declared before the main load effect, so the load reads the current window (effects run in order)
   useEffect(() => { windowRef.current = windowQs; }, [windowQs]);
-  const loadedWindow = useRef('');
+  const loadedWindow = useRef<string | null>('');
+  const [ordersFailed, setOrdersFailed] = useState(false);
+  const [ordersTry, setOrdersTry] = useState(0);
   useEffect(() => {
     if (authLoading) return; // wait for auth resolution
     const storageUserId = localStorage.getItem('userId');
@@ -191,7 +201,8 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
     if (identity.shouldSetStorage && identity.effectiveUserId) localStorage.setItem('userId', identity.effectiveUserId);
 
     const mode = identity.mode;
-    if (initial && mode === 'demo' && identity.effectiveUserId === initial.userId && windowRef.current === '') {
+    // (an orders summary or a grade the server could not read in time is read again here, not left as "not computed")
+    if (initial && mode === 'demo' && identity.effectiveUserId === initial.userId && windowRef.current === '' && initial.orders !== null && (initial.v2.status ?? 500) < 500) {
       track('dashboard_view'); // the server already sent this account's figures; nothing to fetch
       return;
     }
@@ -228,6 +239,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
         setAudit(a);
         setScoreV2(v2);
         setOrdersSummary(o);
+        setOrdersFailed(o === null);
         setError(null);
         track('dashboard_view');
       } catch (err) {
@@ -255,13 +267,20 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
     const req = dashboardMode === 'real' ? authFetch(url, {}, { accessToken, refreshAccessToken }) : fetch(url);
     // the figures of the previous period are cleared at once: they are never shown under the new period's name (review, finding 2)
     setOrdersSummary(null);
+    setOrdersFailed(false);
     req.then(async (r) => (r.ok ? await r.json().catch(() => null) : null)).catch(() => null).then((o) => {
       if (!live) return;
       loadedWindow.current = windowQs;
       setOrdersSummary(o);
+      setOrdersFailed(o === null);
     });
     return () => { live = false; };
-  }, [windowQs, dashboardMode, loading, resolvedUserId, query, accessToken, refreshAccessToken]);
+  }, [windowQs, dashboardMode, loading, resolvedUserId, query, accessToken, refreshAccessToken, ordersTry]);
+  const ordersLoading = ordersSummary === null && !ordersFailed;
+  const retryOrders = () => { loadedWindow.current = null; setOrdersTry((n) => n + 1); };
+  const periodQs = periodQuery({ ...period, compare: false });
+  const periodExtra: Record<string, string> = Object.fromEntries(new URLSearchParams(windowQs));
+  const gradeBand = (v2Body as { result?: { band?: [number, number] | null } } | null)?.result?.band ?? null;
   const windowWords = period.from ? periodWords(period) : null;   // null: the whole history, which the audit's own period names
 
   const openOrder = (row: OrderRow, origin: DOMRect | null) => {
@@ -279,7 +298,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
   ] : undefined;
   const PAGE_COPY: Partial<Record<View, { title: string; description: string }>> = {
     // design v5 step 5: the period and the order count are the header's sentence (served figures; a missing count is not printed as 0)
-    home: { title: 'Home', description: homeDescription(audit ? (windowWords ?? monthLabel(audit.period.start, audit.period.end)) : null, audit ? (describeHeadline(ordersSummary, isDemoData)?.orders ?? null) : null) },
+    home: { title: 'Home', description: homeDescription(audit ? (windowWords ?? monthLabel(audit.period.start, audit.period.end)) : null, audit ? (describeHeadline(ordersSummary, isDemoData)?.orders ?? null) : null, isDemoData) },
     orders: { title: 'Orders', description: 'Every order, what it cost, and its receipt.' },
     flagged: { title: 'Flagged orders', description: 'Orders that met one of FillScore’s fixed rules.' },
     compare: { title: 'Comparisons', description: `Median execution cost per group, with a ${RANK_LEVEL_PERCENT} interval.` },
@@ -296,11 +315,11 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
       venue={audit ? VENUES[audit.exchange?.toLowerCase()] ?? audit.exchange : null} primary={primary} more={more}>
       <MethodSheet isDemo={isDemoData} open={methodOpen} onOpenChange={setMethodOpen} />
 
-      {loading && <Loading />}
+      {loading && <Loading view={view} />}
 
       {error && !loading && (
         <Banner kind="refused" title="The audit could not be loaded" action={<Button variant="secondary" onClick={() => window.location.reload()}>Try again</Button>}>
-          {error}
+          The server gave no usable answer for this account. Nothing in the account was changed.
         </Banner>
       )}
 
@@ -334,22 +353,16 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
               // The recorded and live answers are about the whole history (the grade and the estimate are not windowed), so their scope names
               // the whole history, never the period on the page (review of server features 1, finding 1).
               const scope = monthLabel(audit.period.start, audit.period.end)
-              const homeStrip = describeStrip(ordersSummary, headline?.feesNotMeasured ?? false)
               return (
                 <div className="flex flex-col gap-4" data-testid="home-view">
                   {/* a signed-in account with trades but no measured order yet: the checklist stands above the figures (PROPOSAL §4 rows 7 and 12) */}
                   {dashboardMode === 'real' && !headline ? <OnboardingChecklist accessToken={accessToken} refreshAccessToken={refreshAccessToken} /> : null}
-                  <KpiTiles headline={headline} ordersBody={ordersSummary} grade={grade} band={(v2Body as { result?: { band?: [number, number] | null } } | null)?.result?.band ?? null} />
+                  <CostLead headline={headline} ordersBody={ordersSummary} isDemo={isDemoData} loading={ordersLoading} failed={ordersFailed} onRetry={retryOrders}
+                    chart={<HomeCostByDay request={explainRequest} query={joinQuery(query, windowQs)} initial={windowQs === '' ? initial?.days : undefined} />}
+                    footer={headline ? <Link href={`${viewHref('costs', shellUser, !!accessToken, periodExtra)}`} className="inline-flex items-center self-start text-[14px] font-medium text-ui-ink pointer-coarse:min-h-11">See the costs in full</Link> : null} />
                   <div className="grid gap-4 xl:grid-cols-2">
-                    <CostliestOrders request={explainRequest} query={query} onOpenOrder={openOrder} />
-                    {homeStrip ? (
-                      <Card title="Where the cost came from" sentence="The three parts add up to the total." id="where" source="Your orders, measured against Binance public trades.">
-                        <CostBreakdown view={homeStrip} />
-                        <Link href={viewHref('costs', shellUser, !!accessToken)} className="inline-flex items-center text-[14px] text-ui-ink pointer-coarse:min-h-11">See the costs in full</Link>
-                      </Card>
-                    ) : (
-                      <Card title="Where the cost came from" id="where"><EmptyState title="Not measured yet" action={dashboardMode === 'real' ? <ConnectAction /> : undefined}>The cost of each order appears after the orders are synced and measured.</EmptyState></Card>
-                    )}
+                    <CostliestOrders request={explainRequest} query={joinQuery(query, periodQs)} initial={windowQs === '' ? initial?.costliest : undefined} onOpenOrder={openOrder} />
+                    <GradesCard grade={grade} band={gradeBand} v1={{ grade: audit.fillGrade, score: audit.avgFillScore }} windowed={windowQs !== ''} isDemo={isDemoData} stampPeriod={scope} />
                   </div>
                   {dashboardMode === 'demo' && resolvedUserId
                     ? <AskHome mode="demo" demoId={resolvedUserId} signedIn={!!accessToken} scope={scope} />
@@ -371,10 +384,13 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
                 facts={scopeFacts(audit, audit.current, period.from ? null : orderCountsOf(ordersSummary))}   /* with a period chosen the card stays on the whole history, as its Period row says: no windowed count beside a whole-history value (review, finding 4) */
                 v1={{ grade: audit.fillGrade, score: audit.avgFillScore }}
                 freshness={dashboardMode === 'real' ? <SyncFreshness accessToken={accessToken} refreshAccessToken={refreshAccessToken} /> : undefined}
-                band={(v2Body as { result?: { band?: [number, number] | null } } | null)?.result?.band ?? null}
+                band={gradeBand}
                 periodLabel={monthLabel(audit.period.start, audit.period.end)}   /* the grade stamp names the whole history it was measured over */
+                loading={ordersLoading} failed={ordersFailed} onRetry={retryOrders}
+                initialDays={initial?.days} initialCostliest={initial?.costliest}
                 query={query}
                 windowQs={windowQs}
+                periodQs={periodQs}
                 request={explainRequest}
                 onOpenOrder={openOrder}
               />

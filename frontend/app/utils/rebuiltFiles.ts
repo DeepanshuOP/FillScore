@@ -23,7 +23,7 @@ export const REBUILT_FILES = [
   'app/lib/evidencePack.ts',
   // design v5 (2026-11-24): the new shell, blocks, charts and pages
   'app/components/appshell/ProvenanceBanner.tsx', 'app/components/appshell/PeriodLabel.tsx', 'app/ui/blocks.tsx', 'app/ui/charts/AppCharts.tsx', 'app/ui/charts/CompareBars.tsx',
-  'app/dashboard/CostsView.tsx', 'app/dashboard/CostliestOrders.tsx', 'app/dashboard/KpiTiles.tsx', 'app/dashboard/tiles.ts', 'app/dashboard/costsView.ts',
+  'app/dashboard/CostsView.tsx', 'app/dashboard/CostliestOrders.tsx', 'app/dashboard/CostLead.tsx', 'app/dashboard/GradesCard.tsx', 'app/dashboard/CostByDay.tsx', 'app/ui/charts/CostDays.tsx', 'app/ui/charts/TypeBars.tsx', 'app/lib/voice.ts','app/dashboard/tiles.ts', 'app/dashboard/costsView.ts',
   'app/trades/TradesLedger.tsx',
   // design v5 step 3 and 6 (2026-11-25): the pages and pieces built or moved in this run
   'app/ui/Fold.tsx', 'app/ui/ConfirmDialog.tsx', 'app/docs/DocsNav.tsx', 'app/settings/usageView.ts', 'app/utils/rankConstants.ts',

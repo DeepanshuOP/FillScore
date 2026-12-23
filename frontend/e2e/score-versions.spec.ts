@@ -18,11 +18,13 @@ test('dashboard: v1 is labelled rule-based and the v2 panel states its demo stat
   const card = page.getByTestId('grade-card')
   await expect(card).toBeVisible({ timeout: 30_000 })
   // the measured grade, with its version and range
-  await expect(card).toContainText('Graded A, 94.3 of 100.')
+  // app polish (2026-12-23): the measured grade is printed as the stamp and the v1 grade stands beside it as a figure of its own
+  await expect(page.getByTestId('tile-grade')).toContainText(/Graded\s*A\s*94\.3/i)
   await expect(card).toContainText('Score version 2.3.0.')
   await expect(card).toContainText(/Range from the measurement: \d+\.\d to \d+\.\d\./)
   // the v1 grade is labelled rule-based, locked, and "different things" (I4: a published grade is shown, never hidden)
-  await expect(page.getByTestId('v1-grade')).toContainText(/^Earlier rule-based grade \(scoring v1, published and locked\): [A-F], \d+\.\d of 100\. The two scores measure different things; neither replaces the other\.$/)
+  await expect(page.getByTestId('v1-grade')).toContainText(/^Earlier rule-based grade\s*[A-F]\s*\d+\.\d\s*of 100\s*Scoring v1, published and locked\.$/)
+  await expect(card).toContainText('Two scores that measure different things. Neither replaces the other.')
   const text = await card.innerText()
   expect(text).not.toMatch(/\b[A-F] · \d+ \/ 100/)          // no "A · 95 / 100" string
   expect(findAdviceTerms(text)).toEqual([])

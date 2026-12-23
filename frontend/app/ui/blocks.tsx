@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Info } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '../../lib/utils'
-import type { StripView } from '../dashboard/costStrip'
+import type { StripKey, StripView } from '../dashboard/costStrip'
 
 /**
  * Design v5 page blocks (PROPOSAL §3.3), promoted from the prototype to the production tokens (`--ui-*` inside `data-app`).
@@ -60,37 +60,56 @@ export function Card({ title, sentence, info, source, children, className, id, t
   )
 }
 
-const PART_COLOR: Record<string, string> = { fees: 'var(--ui-series-1)', missed: 'var(--ui-series-2)', execution: 'var(--ui-series-3)' }
+/** A quiet pulse in the shape of what is loading. The parent says in words what is coming (`role="status"`). */
+export function Skeleton({ className }: { className?: string }) {
+  return <div aria-hidden="true" className={cn('fa-skel', className)} />
+}
+
+/** A card whose request failed or got no answer: what is missing, and the one way on. */
+export function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-col items-start gap-3 rounded-lg bg-ui-overlay px-4 py-3 text-[14px] text-ui-ink sm:flex-row sm:items-center sm:justify-between">
+      <p>{what} could not be loaded.</p>
+      <button type="button" onClick={onRetry} className="min-h-9 rounded-lg border border-ui-edge bg-ui-raised px-3 text-[14px] font-medium text-ui-ink hover:bg-ui-overlay pointer-coarse:min-h-11">Try again</button>
+    </div>
+  )
+}
+
+/** The colour of each part of a cost, one meaning on every page. The unfilled part is also hatched: it is modelled, nobody paid it. */
+export const PART_FILL: Record<StripKey, string> = { fees: 'bg-ui-cost-fees', missed: 'bg-ui-cost-unfilled fa-modelled', execution: 'bg-ui-cost-execution' }
+const PART_ORDER: StripKey[] = ['fees', 'missed', 'execution']
+const PART_TESTID: Partial<Record<StripKey, string>> = { fees: 'tile-fees', missed: 'tile-unfilled' }
+
+/** A swatch for a legend: filled in the part's colour, or a hollow square for a part that has no positive cost to draw. */
+export function PartSwatch({ part, hollow }: { part: StripKey; hollow?: boolean }) {
+  return <span aria-hidden="true" className={cn('inline-block size-2.5 shrink-0 rounded-[3px]', hollow ? 'ring-1 ring-ui-edge ring-inset' : PART_FILL[part])} />
+}
 
 /**
- * "Where the cost came from": one stacked bar whose widths are the server's shares (`describeStrip`, which also writes the labels and
- * the dashed fee basis). A part without positive dollars has no width and is named beside the bar. Each part is also named in text,
- * with its dollars, so the bar never carries a part by colour alone.
+ * "Where the cost came from": one stacked bar whose widths are the server's shares (`describeStrip`), over a list of the three parts with
+ * their dollars, which is also the legend. A part without positive dollars has no width and says so.
  */
-export function CostBreakdown({ view }: { view: StripView }) {
-  const drawn = view.parts.filter((p) => p.drawn)
+export function CostBreakdown({ view, feesNote, unfilledNote }: { view: StripView; feesNote?: ReactNode; unfilledNote?: ReactNode }) {
+  const parts = PART_ORDER.map((k) => view.parts.find((p) => p.key === k)!)
+  const notes: Partial<Record<StripKey, ReactNode>> = { fees: feesNote, missed: unfilledNote }
   return (
-    <div className="flex flex-col gap-3" data-testid="cost-breakdown">
-      <div className="flex h-9 w-full gap-[2px] overflow-hidden rounded-md" role="img" aria-label={view.sentence}>
-        {drawn.map((p) => (
-          <div key={p.key} style={{ width: p.width, background: PART_COLOR[p.key] }} data-dashed={p.dashed ? 'true' : undefined}
-            className="fa-part h-full first:rounded-l-md last:rounded-r-md" />
-        ))}
+    <div className="flex flex-col gap-2" data-testid="cost-breakdown">
+      <div className="flex h-5 w-full gap-[2px] overflow-hidden rounded-[5px]" role="img" aria-label={view.sentence}>
+        {parts.filter((p) => p.drawn).map((p) => <div key={p.key} style={{ width: p.width }} className={cn('h-full', PART_FILL[p.key])} />)}
       </div>
-      <ul className="grid gap-3 sm:grid-cols-3">
-        {view.parts.map((p) => (
-          <li key={p.key} className="flex min-w-0 items-start gap-2">
-            <span aria-hidden="true" className="mt-1.5 inline-block size-2.5 shrink-0 rounded-[3px]" style={{ background: p.drawn ? PART_COLOR[p.key] : 'transparent', outline: p.drawn ? undefined : '1px solid var(--ui-edge)' }} />
-            <span className="min-w-0">
-              <span className="block text-[14px] font-medium text-ui-ink">{p.key === 'missed' ? 'Unfilled orders (modelled)' : p.label}</span>
-              <span className="block text-[16px] font-semibold text-ui-ink">{p.amount}</span>
-              {p.caption ? <span className="block text-[13px] leading-snug text-ui-graphite">{p.caption}</span> : null}
-              {!p.drawn ? <span className="block text-[13px] text-ui-graphite">not drawn: no positive cost</span> : null}
-            </span>
-          </li>
-        ))}
+      <ul className="flex flex-col divide-y divide-ui-rule">
+        {parts.map((p) => {
+          const note = notes[p.key] ?? p.caption
+          return (
+            <li key={p.key} data-testid={PART_TESTID[p.key]} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-x-2.5 py-2.5">
+              <PartSwatch part={p.key} hollow={!p.drawn} />
+              <span className="text-[14px] font-medium text-ui-ink">{p.key === 'missed' ? 'Unfilled orders (modelled)' : p.label}</span>
+              <span className="text-[16px] font-semibold text-ui-ink tabular-nums">{p.amount}</span>
+              {note || !p.drawn ? <span className="col-start-2 text-[13px] leading-snug text-ui-graphite">{note}{note && !p.drawn ? '; ' : ''}{!p.drawn ? 'not drawn: no positive cost' : ''}</span> : null}
+            </li>
+          )
+        })}
       </ul>
-      <p className="text-[14px] text-ui-graphite">{view.sentence}</p>
     </div>
   )
 }
@@ -100,7 +119,7 @@ export function GradeRange({ score, band }: { score: number; band: [number, numb
   return (
     <div className="flex flex-col gap-1">
       <div className="relative h-2.5 w-full rounded-full bg-ui-overlay ring-1 ring-ui-rule" role="img" aria-label={`Score ${score.toFixed(1)} of 100, range ${band[0].toFixed(1)} to ${band[1].toFixed(1)}`}>
-        <div className="absolute inset-y-0 rounded-full opacity-30" style={{ left: `${band[0]}%`, width: `${band[1] - band[0]}%`, background: 'var(--ui-series-1)' }} />
+        <div className="absolute inset-y-0 rounded-full bg-ui-ink opacity-25" style={{ left: `${band[0]}%`, width: `${band[1] - band[0]}%` }} />
         <div className="absolute -top-1 h-[18px] w-[3px] rounded bg-ui-ink" style={{ left: `${score}%` }} />
       </div>
       <div className="flex justify-between text-[12px] text-ui-graphite"><span>0</span><span>100</span></div>

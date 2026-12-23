@@ -36,6 +36,17 @@ describe('loadDemoInitial', () => {
     ])
   })
 
+  // App polish, 2026-12-23: Home and Costs also get the daily costs and the five costliest orders, so no card of the first screen waits
+  it('for Home and Costs it adds the daily costs and the five costliest orders, and a missing one is null, never a blocked page', async () => {
+    const f = routes({ '/audit/cost-by-day': json({ available: true, days: [] }), '/audit/orders-ledger': new Error('timeout') })
+    const r = await loadDemoInitial('demo-aggressive', f as never, vars, createDemoCache(), Date.now, true)
+    expect(r?.days).toEqual({ available: true, days: [] })
+    expect(r?.costliest).toBeNull()
+    expect(r?.audit).toEqual({ userId: 'demo-aggressive', totalTrades: 3 })
+    expect(f.mock.calls.map((c) => c[0])).toContain('http://api.test/api/audit/orders-ledger?userId=demo-aggressive&sort=cost&limit=5')
+    expect(f).toHaveBeenCalledTimes(5)
+  })
+
   it('asks for fresh answers every time: a cached copy would show a demo\'s old figures after its data changes', async () => {
     const f = routes()
     await loadDemoInitial('demo-moderate', f as never, vars)

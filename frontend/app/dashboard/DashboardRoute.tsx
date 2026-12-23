@@ -10,6 +10,7 @@ import { loadDemoInitial } from './demoInitial'
 export async function DashboardRoute({ view, searchParams }: { view: View; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams
   const id = typeof sp.userId === 'string' ? sp.userId : null
-  const initial = await loadDemoInitial(id)
+  const cards = view === 'home' || view === 'costs'
+  const initial = await loadDemoInitial(id, undefined, undefined, undefined, undefined, cards)
   return <DashboardSection view={view} initial={initial} />
 }

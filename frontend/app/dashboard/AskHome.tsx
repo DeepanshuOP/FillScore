@@ -96,13 +96,13 @@ function Chips({ items, onPick, picked, disabled, label }: { items: readonly str
 
 /** The Ask section is a card of the Home page (design v5 step 5): a 16 px title, one sentence, the content. Sections of the page are spaced by the page's own gap.
  *  Two tabs (F01): the account's own executions (the default, unchanged), and "Ask the method" (the documents, and for a signed-in account its notes). */
-function Frame({ children, accessToken, demoId }: { children: ReactNode; accessToken?: string | null; demoId: string }) {
+function Frame({ children, accessToken, demoId, demo = false }: { children: ReactNode; accessToken?: string | null; demoId: string; /** A demo account's trader is synthetic: the card never calls the orders "yours". */ demo?: boolean }) {
   const [tab, setTab] = useState<'own' | 'method' | 'find'>('own')
   const tabClass = (on: boolean) => `min-h-9 rounded-lg px-3 text-[14px] font-medium pointer-coarse:min-h-11 ${on ? 'bg-ui-raised text-ui-ink shadow-ui' : 'text-ui-graphite hover:text-ui-ink'}`
   return (
-    <Card title="Ask about your past orders" sentence={tab === 'own' ? ASK_INTRO : tab === 'method' ? METHOD_INTRO : FIND_INTRO} id="ask" testid="ask-home">
+    <Card title={demo ? 'Ask about the synthetic trader’s orders' : 'Ask about your past orders'} sentence={tab === 'own' ? ASK_INTRO : tab === 'method' ? METHOD_INTRO : FIND_INTRO} id="ask" testid="ask-home">
       <div role="tablist" aria-label="What to ask about" className="flex w-fit max-w-full gap-0.5 rounded-xl bg-ui-overlay p-1">
-        <button type="button" role="tab" id="ask-tab-own" aria-selected={tab === 'own'} aria-controls="ask-panel-own" className={tabClass(tab === 'own')} onClick={() => setTab('own')} data-testid="ask-tab-own">Your executions</button>
+        <button type="button" role="tab" id="ask-tab-own" aria-selected={tab === 'own'} aria-controls="ask-panel-own" className={tabClass(tab === 'own')} onClick={() => setTab('own')} data-testid="ask-tab-own">{demo ? 'This account' : 'Your executions'}</button>
         <button type="button" role="tab" id="ask-tab-method" aria-selected={tab === 'method'} aria-controls="ask-panel-method" className={tabClass(tab === 'method')} onClick={() => setTab('method')} data-testid="ask-tab-method">Ask the method</button>
         <button type="button" role="tab" id="ask-tab-find" aria-selected={tab === 'find'} aria-controls="ask-panel-find" className={tabClass(tab === 'find')} onClick={() => setTab('find')} data-testid="ask-tab-find">Find orders</button>
       </div>
@@ -132,9 +132,9 @@ function RecordedAsk({ demoId, signedIn, scope }: { demoId: string; signedIn: bo
   const answers: RecordedAnswer[] = doc && doc.account === demoId ? recordedAnswers(doc) : []
   const a = picked === null ? null : answers[picked]
   return (
-    <Frame demoId={demoId}>
-      <p className="text-[16px] text-ui-ink">
-        {answers.length ? 'Recorded questions. ' : doc ? 'No recorded questions for this demo trader. ' : ''}
+    <Frame demoId={demoId} demo>
+      <p className="text-[14px] text-ui-ink">
+        {answers.length ? 'Select a recorded question to print its answer. ' : doc ? 'No recorded questions for this demo trader. ' : ''}
         <span className="text-ui-graphite">
           {doc && !answers.length ? (
             <>Recorded answers exist for <Link href={viewHref('home', 'demo-moderate', signedIn)} className="text-ui-ink underline underline-offset-2">the mixed-orders trader</Link>. </>

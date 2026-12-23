@@ -139,9 +139,10 @@
 [data-v8] .s-parts dt { display: flex; align-items: baseline; gap: 10px; color: var(--v8-muted); }
 [data-v8] .s-parts dt i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
 [data-v8] .s-parts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-[data-v8] .s-k-execution { background: var(--ui-series-3); }
-[data-v8] .s-k-missed { background: var(--ui-series-2); }
-[data-v8] .s-k-fees { background: var(--ui-series-1); }
+/* the cost colours of the app: blue and orange stay the buyer and the seller */
+[data-v8] .s-k-execution { background: var(--ui-cost-execution); }
+[data-v8] .s-k-missed { background: var(--ui-cost-unfilled); }
+[data-v8] .s-k-fees { background: var(--ui-cost-fees); }
 [data-v8] .s-parts .s-hollow { background: transparent; box-shadow: inset 0 0 0 1.5px var(--v8-edge); }
 [data-v8] .s-flags { margin: 0; padding: 0; list-style: none; }
 [data-v8] .s-flags a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 12px; margin-inline: -12px; border-radius: var(--v8-r-button); color: inherit; text-decoration: none; }

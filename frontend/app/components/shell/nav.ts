@@ -7,7 +7,7 @@ import { navHref } from '../../utils/navLinks'
  * ⌘K and the phone's More sheet. Group titles: `GROUP_TITLE` (sentence case, 12 px in the sidebar).
  */
 export const SECTIONS = [
-  { id: 'home', label: 'Home', path: '/app', group: 'main', gloss: 'Your account at a glance' },
+  { id: 'home', label: 'Home', path: '/app', group: 'main', gloss: 'The account at a glance' },
   { id: 'costs', label: 'Costs', path: '/app/costs', group: 'main', gloss: 'What the orders cost, and where the cost came from' },
   { id: 'orders', label: 'Orders', path: '/app/orders', group: 'main', gloss: 'Every order, what it cost, and its receipt' },
   { id: 'fills', label: 'Fills', path: '/app/fills', group: 'main', gloss: 'Each execution, with its price and fee' },

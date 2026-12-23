@@ -47,6 +47,9 @@
   --ui-series-3: #0E9F6E;
   --ui-grid: #ECEEF1;
   --ui-axis: #C9CDD4;
+  --ui-cost-fees: #5B2FC4;
+  --ui-cost-unfilled: #E0569F;
+  --ui-cost-execution: #0A8F7F;
   --ui-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
   --ui-shadow-float: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.06), 0 24px 60px -10px rgb(15 30 50 / 0.28);
   --ui-shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 0 0 / 0.12);
@@ -83,6 +86,9 @@
   --ui-series-3: #199E70;
   --ui-grid: #232327;
   --ui-axis: #44444C;
+  --ui-cost-fees: #7C55EE;
+  --ui-cost-unfilled: #E06FB0;
+  --ui-cost-execution: #0F9583;
   --ui-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
   --ui-shadow-float: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 60px -10px rgb(0 0 0 / 0.6);
   --ui-shadow-button: inset 0 1px 0 rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3);
@@ -93,6 +99,9 @@
  * is one white sheet on it (appshell.css), and cards are hairline boxes on that sheet. A receipt inside the app (`.fs-paper`) takes the
  * page values back through the grouped selectors above.
  *   series-1..3  chart marks (blue, orange, green), validated for both grounds with the dataviz checks (2026-12-23: every check passes)
+ *                Blue is the buyer and orange the seller of a public trade, on the site and in the receipt; neither is used for a cost.
+ *   cost-fees, cost-unfilled, cost-execution  the three parts of a cost (violet, pink, teal), 2026-12-23. Same checks, all pairs: light
+ *                passes; dark passes with one colour-blindness warning, so the unfilled part is also hatched and every part is named in words
  *   grid, axis   chart gridlines and the axis line (decoration, < 3:1)
  *   banner       the provenance banner (text >= 4.5)       accent-soft  the tint of a selected row
  */
@@ -211,6 +220,9 @@ input::placeholder, textarea::placeholder { color: var(--ui-graphite); opacity: 
   --color-ui-series-1: var(--ui-series-1);
   --color-ui-series-2: var(--ui-series-2);
   --color-ui-series-3: var(--ui-series-3);
+  --color-ui-cost-fees: var(--ui-cost-fees);
+  --color-ui-cost-unfilled: var(--ui-cost-unfilled);
+  --color-ui-cost-execution: var(--ui-cost-execution);
   --color-ui-grid: var(--ui-grid);
   --color-ui-axis: var(--ui-axis);
   --color-ui-banner: var(--ui-banner);
