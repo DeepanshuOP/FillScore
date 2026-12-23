@@ -3,6 +3,7 @@
 import { useMemo, useState, type PointerEvent } from 'react'
 import { money } from '../../lib/format'
 import type { DayRowView } from '../../dashboard/costByDayView'
+import { dayLabelStyle, dayLabels } from './dayLabels'
 import { dayStack } from './dayStack'
 
 /**
@@ -18,9 +19,6 @@ const orders = (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'order' 
 export function costliestDay(rows: DayRowView[]): DayRowView | null {
   return rows.reduce<DayRowView | null>((m, r) => (r.total !== null && (m === null || r.total > (m.total as number)) ? r : m), null)
 }
-
-/** About six dates under the plot, the first one at the first day. */
-const labelled = (n: number, i: number) => i % Math.max(1, Math.ceil(n / 6)) === 0
 
 export function CostDays({ rows, compare = false, height = 220, tableAt }: { rows: DayRowView[] | null; compare?: boolean; height?: number; /** Where the same values are listed, for the chart's name. */ tableAt: string }) {
   const [held, setHeld] = useState(rows)
@@ -63,8 +61,8 @@ export function CostDays({ rows, compare = false, height = 220, tableAt }: { row
           <i className="absolute inset-x-0 border-t border-ui-axis" style={{ top: `${layout.zero * 100}%` }} />
         </div>
         <span />
-        <div className="mt-1.5 flex h-4" aria-hidden="true">
-          {rows ? rows.map((r, i) => <span key={r.day} className="w-0 flex-1 text-[12px] whitespace-nowrap text-ui-graphite">{labelled(rows.length, i) ? r.label : ''}</span>) : null}
+        <div className="relative mt-1.5 h-4" aria-hidden="true" data-testid="day-labels">
+          {rows ? dayLabels(rows.length, rows.some((r) => r.label.includes(','))).map((l) => <span key={l.index} className="absolute text-[12px] leading-4 whitespace-nowrap text-ui-graphite" style={dayLabelStyle(l, rows.length)}>{rows[l.index].label}</span>) : null}
         </div>
       </div>
     </figure>

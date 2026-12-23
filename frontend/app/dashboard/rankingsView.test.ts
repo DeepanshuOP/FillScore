@@ -53,19 +53,40 @@ describe('describeRankPlot', () => {
   })
 })
 
-// App polish (2026-12-23): the page's answer in one sentence, picked from the served ranks and medians. Hand case above: A (1.0 bps, rank 1)
-// is the lowest and C (3.0 bps, rank 2) the highest, and their ranks differ, so they are told apart. A against B alone share rank 1.
+// The page's answer in one sentence, picked from the served medians and intervals. Deepanshu's rule (2026-12-23, website polish): a lowest
+// or a highest is named only when its printed value differs from every other group's and its 90% interval overlaps none of theirs.
 describe('rankAnswer', () => {
-  it('names the lowest and the highest group when their ranks differ', () => {
-    expect(rankAnswer(describeRankPlot(body))).toBe('A had the lowest median execution cost, 1.0 bps. C had the highest, 3.0 bps.')
+  const g = (key: string, median: number, low: number, high: number, rank: number) => ({ key, n: 30, median, low, high, status: 'ranked', rank, tiedWith: [] as string[] })
+  const answer = (...groups: ReturnType<typeof g>[]) => rankAnswer(describeRankPlot({ ...body, groups }))
+
+  it('names the lowest and the highest group when each stands apart from every other', () => {
+    expect(answer(g('A', 1, 0.5, 1.1, 1), g('B', 1.8, 1.2, 2.1, 2), g('C', 3, 2.2, 3.6, 3))).toBe('A had the lowest median execution cost, 1.0 bps. C had the highest, 3.0 bps.')
   })
-  it('says the groups could not be told apart when all share a rank', () => {
-    expect(rankAnswer(describeRankPlot({ ...body, groups: body.groups.slice(0, 2) }))).toBe('The intervals overlap, so no group could be told apart from the others.')
+  it('equal printed values: BTCUSDT (-0.002) and ETHUSDT (-0.02) both print 0.0 bps, so neither is named the highest although their intervals are apart', () => {
+    // the demo's own figures: SOLUSDT -0.5 stands apart, the other two print the same value
+    expect(answer(g('SOLUSDT', -0.5, -0.53, -0.46, 1), g('ETHUSDT', -0.02, -0.022, -0.018, 2), g('BTCUSDT', -0.002, -0.003, -0.001, 3)))
+      .toBe('SOLUSDT had the lowest median execution cost, −0.5 bps. ETHUSDT and BTCUSDT were too close to separate for the highest.')
+  })
+  it('overlapping intervals: A [0.5, 1.5] and B [1.2, 2.4] share 1.2 to 1.5, B and C [2.2, 3.6] share 2.2 to 2.4, so no end is named', () => {
+    expect(rankAnswer(describeRankPlot(body))).toBe('A and B were too close to separate for the lowest median execution cost, and B and C for the highest.')
+  })
+  it('an overlap at the low end only: the highest is still named', () => {
+    expect(answer(g('A', 1, 0.5, 1.5, 1), g('B', 1.8, 1.2, 2.1, 1), g('C', 3, 2.2, 3.6, 3))).toBe('A and B were too close to separate for the lowest median execution cost. C had the highest, 3.0 bps.')
+  })
+  it('intervals that only touch share a value, so they overlap', () => {
+    expect(answer(g('A', 1, 0.5, 1.5, 1), g('B', 2, 1.5, 2.5, 1))).toBe('The 90% intervals of the lowest and the highest median overlap, so they were too close to separate.')
+  })
+  it('the lowest and the highest overlap: one sentence, no name', () => {
+    expect(rankAnswer(describeRankPlot({ ...body, groups: body.groups.slice(0, 2) }))).toBe('The 90% intervals of the lowest and the highest median overlap, so they were too close to separate.')
+  })
+  it('more than three groups at one end are counted, not listed', () => {
+    const near = ['01', '02', '03', '04'].map((k, i) => g(k, 1 + i / 100, 0.9, 1.2, 1))
+    expect(answer(...near, g('09', 3, 2.2, 3.6, 5))).toBe('4 groups were too close to separate for the lowest median execution cost. 09 had the highest, 3.0 bps.')
   })
   // By hour the demo's medians are e.g. -0.02 and 0.01: both print as 0.0 bps, so "lowest 0.0, highest 0.0" would say nothing.
   it('when the lowest and the highest print as the same value, it says so once', () => {
     const near = [{ ...body.groups[0], median: -0.02, low: -0.03, high: -0.01 }, { ...body.groups[2], median: 0.01, low: 0.005, high: 0.3 }]
-    expect(rankAnswer(describeRankPlot({ ...body, groups: near }))).toBe('Every median rounds to 0.0 bps, so the groups differed by very little.')
+    expect(rankAnswer(describeRankPlot({ ...body, groups: near }))).toBe('Every median rounds to 0.0 bps, so the groups were too close to separate.')
   })
   it('one ranked group is stated alone; none gives no sentence', () => {
     expect(rankAnswer(describeRankPlot({ ...body, groups: [body.groups[0], body.groups[3]] }))).toBe('A is the only group with enough orders: its median execution cost was 1.0 bps.')

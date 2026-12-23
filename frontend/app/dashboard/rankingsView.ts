@@ -20,17 +20,28 @@ export interface RankPlotView {
 }
 
 /**
- * The page's answer in one sentence: which group had the lowest and which the highest median. Only the served ranks decide whether two
- * groups are told apart. Every tie is said as one; it claims no reason for a difference.
+ * The page's answer in one sentence: which group had the lowest and which the highest median. A group is named only when it stands apart
+ * from every other one: a different printed value and a 90% interval that overlaps none of theirs. Otherwise the groups at that end are
+ * said to be too close to separate. It claims no reason for a difference.
  */
 export function rankAnswer(v: RankPlotView): string | null {
   if (!v.ranked.length) return null
-  const low = v.ranked[0], high = v.ranked.reduce((m, r) => (r.rank > m.rank || (r.rank === m.rank && r.median > m.median) ? r : m))
-  if (v.ranked.length === 1) return `${low.key} is the only group with enough orders: its median execution cost was ${bps(low.median)}.`
-  if (v.ranked.every((r) => bps(r.median) === bps(low.median))) return `Every median rounds to ${bps(low.median)}, so the groups differed by very little.`
-  if (low.rank === high.rank) return 'The intervals overlap, so no group could be told apart from the others.'
-  return `${low.key} had the lowest median execution cost, ${bps(low.median)}. ${high.key} had the highest, ${bps(high.median)}.`
+  const byMedian = [...v.ranked].sort((a, b) => a.median - b.median)
+  const low = byMedian[0], high = byMedian[byMedian.length - 1]
+  if (byMedian.length === 1) return `${low.key} is the only group with enough orders: its median execution cost was ${bps(low.median)}.`
+  if (byMedian.every((r) => bps(r.median) === bps(low.median))) return `Every median rounds to ${bps(low.median)}, so the groups were too close to separate.`
+  if (tooClose(low, high)) return `The ${Math.round(v.level * 100)}% intervals of the lowest and the highest median overlap, so they were too close to separate.`
+  const atLow = byMedian.filter((r) => tooClose(r, low)), atHigh = byMedian.filter((r) => tooClose(r, high))
+  const lowest = 'the lowest median execution cost'
+  if (atLow.length > 1 && atHigh.length > 1) return `${names(atLow)} were too close to separate for ${lowest}, and ${names(atHigh)} for the highest.`
+  if (atLow.length > 1) return `${names(atLow)} were too close to separate for ${lowest}. ${high.key} had the highest, ${bps(high.median)}.`
+  const first = `${low.key} had ${lowest}, ${bps(low.median)}.`
+  return atHigh.length > 1 ? `${first} ${names(atHigh)} were too close to separate for the highest.` : `${first} ${high.key} had the highest, ${bps(high.median)}.`
 }
+
+/** Two groups the page does not tell apart: the same printed median, or intervals that share a value. A group is always close to itself. */
+const tooClose = (a: RankRow, b: RankRow) => bps(a.median) === bps(b.median) || (a.low <= b.high && b.low <= a.high)
+const names = (rows: RankRow[]) => (rows.length > 3 ? `${rows.length} groups` : rows.map((r) => r.key).join(', ').replace(/, ([^,]+)$/, ' and $1'))
 
 /** A value that prints as 0.0 bps at one decimal (a tiny negative included: the page never prints "-0.0"). */
 const roundsToZero = (v: number) => Number(v.toFixed(1)) === 0
