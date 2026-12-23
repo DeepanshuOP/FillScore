@@ -43,8 +43,13 @@ The marketing site keeps its motion; the app's motion is fast and functional (15
   `--ui-axis`, `--ui-banner*`, `--ui-accent-soft`), validated in both themes. Money is never coloured good or bad. Light-theme green is
   under 3:1 on white, so a green part always carries a direct text label.
 - **Costs have colours of their own** (app polish, 2026-12-23): `--ui-cost-fees` (violet), `--ui-cost-unfilled` (pink, hatched: modelled, nobody
-  paid it) and `--ui-cost-execution` (teal). They are the same on every page and in both themes' steps. Blue and orange (`--ui-series-1` and
-  `-2`) mean buyer-initiated and seller-initiated public trades, and in the app nothing else.
+  paid it) and `--ui-cost-execution` (teal). They are the same on every page and in both themes' steps, on the website as in the app (website
+  polish, 2026-12-23). Blue and orange (`--ui-series-1` and `-2`) mean buyer-initiated and seller-initiated public trades, and nothing else.
+- **Trades get their side's colour only when they can be told apart.** The Trade Inspector draws one neutral line above nine trades a pixel
+  column, both colours from four down, and a mix between (`colourShare` in `app/ui/v8/inspector/geometry.ts`). The legend names what is drawn.
+- **The home's chart moves by itself once:** from the day into the second of the sale (5.2 s, after it is in view and its data is loaded). Any
+  touch, click or key stops it there for good. With reduced motion it opens on the last view. It starts after the headline is painted.
+- **Dates under a chart:** the first label starts at the plot's left edge and the last one ends at its right edge (`app/ui/charts/dayLabels.ts`).
 - **Every card's request ends in an answer or an error.** `useServed` gives it a time limit and a retry; `Skeleton`, `LoadError` and
   `EmptyState` are the only three things a card shows without data. A changed filter keeps the old rows, dimmed (`.fa-refresh`), until the new
   ones arrive.

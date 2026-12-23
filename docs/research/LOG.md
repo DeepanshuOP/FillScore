@@ -978,3 +978,10 @@ Audit, references and features are in `docs/design/v5/AUDIT.md`, `REFERENCES.md`
 - **Flagged orders of `demo-moderate`:** 25 of 245 measured orders: 9 never filled, 16 filled above the account's 90th percentile (10.5 bps), 0 above the cost estimate's range.
 - **Not measured:** whether first-time users find the next click faster. The pages were judged by one reader from screenshots, not by a study.
 
+## AY. Website polish (order of 2026-12-23)
+
+- **When buyer and seller colours can be read.** What decides it is trades per pixel of width, not the time span: one minute (3,969 trades) is readable on a 1,120 px chart (about 4 a pixel) and a brown blur on a phone. The field is one neutral line from 9 trades a pixel up, in full colour from 4 down, and mixed between. The two limits were set by eye on this one day of BTCUSDT.
+- **"Too close to separate".** Comparisons names a lowest or highest group only when its printed value differs and its 90% interval does not overlap the next one. For `demo-moderate`, SOLUSDT (−0.5 bps) is the lowest; ETHUSDT and BTCUSDT (both 0.0 bps) are not ranked.
+- **Home speed** (production build, 390 px, the throttled phone profile of `docs/design/v8/REVIEW.md`, five runs, localhost): median LCP 968 ms before, 984 ms after; median CLS 0.015 before, 0.000 after. The headline is the LCP element in every run. The network and processor limits were simulated (Slow 4G, 150 ms round trip, processor 4 times slower); the deployed site was not measured.
+- **Not measured:** whether visitors understand the chart sooner because of the opening zoom.
+

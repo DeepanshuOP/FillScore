@@ -2,9 +2,21 @@
 
 This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A new session reads the brief, then this file, then `docs/HANDOFF.md`, and continues from "Next concrete action".
 
+## Third order of 2026-12-23: website polish
+
+- **Next concrete action: Waiting for Deepanshu: website polish review**
+- Local commits only (`3a70454` to the docs commit), nothing pushed, nothing written to Atlas. Design v9, the facts and the legal text are kept. Before and after images: `.work/site-polish/compare/` (local).
+- **App leftovers:** the first and last date of the cost-per-day chart stay inside the card; Comparisons names no lowest or highest when the printed values are equal or the 90% intervals overlap (`rankAnswer`, both cases tested); its scale leaves out every second number on a phone.
+- **Home:** the whole chart is on the first screen at 1440x900 and 1920x900; the opening zoom plays once (day to the second of the sale, 5.2 s), any touch, click or key stops it, reduced motion opens on the last view; one neutral line until trades can be told apart; "This sale cost" and "Exchange fee" lead, impact and realized are named and explained at +5m and in "Five minutes after one fill"; cost colours on the cost-per-day chart. The four poster images were replaced by an SVG drawn on the server.
+- **Other pages:** How it works (cost colours, the three scored parts beside the grade), Demo (grade and cost parts on each card), Verify, Methodology and Evaluation inside the docs shell, Docs hub, share card, account pages (44 px controls, provider marks, clearer waiting button). `lenis` removed.
+- **Checks:** frontend 1603 passed, tsc ok, lint 0 errors and 27 warnings, production build ok; backend 1902 passed, tsc ok; ml-service 2318 passed, 10 deselected; full e2e 195 passed; lab `v8.spec.ts` 14 passed; guard 214 passed; axe on 138 views (23 pages, 2 themes, 3 sizes): 0 findings, 0 sideways scroll. WebKit: 36 views of 9 pages, 0 failed, 0 console errors.
+- **Speed of the home** (production build, 390, throttled phone profile, 5 runs): median LCP 968 ms before, 984 ms after; CLS 0.015 before, 0.000 after.
+- **Limits:** WebKit was the installed build 2370; the build this Playwright version pins (2388) is not installed. No real phone and no Safari. The offline stand-in has no API description, so `/docs/api` was viewed without its route list (the e2e suite covers it).
+- **Guard blocks:** in-place shell edits (`sed -i`), a command that held the text of an environment-variable read, and a redirection through a shell variable were refused; the edit tools and a full path outside the repo were used.
+
 ## Second order of 2026-12-23: app polish
 
-- **Next concrete action: Waiting for Deepanshu: app polish review**
+- **Approved by Deepanshu on 2026-12-23.**
 - Local commits only (`5f71a25` to the docs commit), nothing pushed. Design v9 kept; every `/app` page was used as a first-time visitor for the three demos, both themes, 1440 and 390. Before and after images: `.work/polish/compare/` (local).
 - **Built, page by page:** Home and Costs (total cost leads with cost per day beside it, cost colours, five costliest orders, v1 grade back beside the measured one, demo wording); Orders and the receipt; Fills; Flagged orders; Comparisons; Ask; AI review; Reports; Check an exchange export. Loading, failure, empty and "no match" are separate states on each.
 - **API, both read-only and tested first:** orders sorted by cost on the server; `ruleCounts` and each order's side, type and time on `GET /api/audit/exceptions`.
