@@ -90,11 +90,12 @@ describe('verificationLine', () => {
   it('counts re-reasoned and dropped, excluding observations from the denominator', () => {
     // 3 proposed + 1 re-reasoned - 1 observation = 3
     expect(verificationLine({ proposed: 3, passed: 1, observations: 1, rejected: [], re_reasoned: 1, dropped: [x] }))
-      .toBe('1 of 3 proposed findings verified by replaying your trades; 1 dropped');
+      // app polish (2026-12-23): "the account's", because a demo account's trades are a synthetic trader's, not the reader's
+      .toBe("1 of 3 proposed findings verified by replaying the account's trades; 1 dropped");
   });
   it('omits dropped when none', () => {
     expect(verificationLine({ proposed: 3, passed: 3, observations: 0, rejected: [], re_reasoned: 0, dropped: [] }))
-      .toBe('3 of 3 proposed findings verified by replaying your trades');
+      .toBe("3 of 3 proposed findings verified by replaying the account's trades");
   });
   it('shows nothing when no replayable finding was proposed', () => {
     expect(verificationLine({ proposed: 2, passed: 0, observations: 2, rejected: [], re_reasoned: 0, dropped: [] }))

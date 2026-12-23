@@ -40,7 +40,7 @@ import {
   type CouncilVerification,
 } from "../utils/councilFindings";
 import { formatUsd, formatSignedBps } from "../ui/format";
-import { Panel } from "../ui/Panel";
+import { Card, Skeleton } from "../ui/blocks";
 import { MarginNote } from "../ui/MarginNote";
 import { plainFieldName } from "./fieldNames";
 import { Banner } from "../ui/Banner";
@@ -383,22 +383,19 @@ export default function AgentCouncil({
   return (
     <MotionConfig reducedMotion="user">{/* with the OS setting on, Motion drops transform and layout animation (moved here from the root providers, step 7) */}
     <section id="agent-council" className="flex min-w-0 flex-col gap-5">
-      <Panel
-        className="order-1"
-        title="Review"
-        description={<>
-          <strong data-testid="council-scope" className="font-semibold text-ui-ink">{councilScopeStatement(symbol, scope?.symbol === symbol ? scope : null)}.</strong>
-          {" "}Execution audit of past trades. {COUNCIL_DISCLAIMER}
-        </>}
-        actions={<>
-          {!userId && <Segmented label="Review length" value={mode} onChange={setMode} disabled={running} options={[["quick", "Short review (1 AI call)"], ["deep", "Full review (9 AI calls)"]]} />}
-          {userId ? demoAction : runButton}
-        </>}
-      >
-        <div className="flex flex-col gap-3">
-          <p className="max-w-[68ch] text-[14px] leading-snug text-ui-graphite">
-            Written by language models about the execution of past trades, {symbol}. Every number is the audit&apos;s, checked after the text was written.
-          </p>
+      {/* App polish (2026-12-23): one line of scope and one action, then the answer. The page's own header already names the page. */}
+      <div className="order-1 flex flex-col gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0 max-w-[68ch] text-[14px] leading-snug text-ui-graphite">
+            <p data-testid="council-scope" className="text-[16px] font-semibold text-ui-ink">{councilScopeStatement(symbol, scope?.symbol === symbol ? scope : null)}.</p>
+            <p className="mt-0.5">{COUNCIL_DISCLAIMER}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {!userId && <Segmented label="Review length" value={mode} onChange={setMode} disabled={running} options={[["quick", "Short review (1 AI call)"], ["deep", "Full review (9 AI calls)"]]} />}
+            {userId ? demoAction : runButton}
+          </div>
+        </div>
+        <div className="flex flex-col gap-3 empty:hidden">
           {!userId && (
             <p data-testid="audit-mode" className="max-w-[68ch] text-[14px] leading-snug text-ui-graphite">
               {mode === "quick"
@@ -439,11 +436,24 @@ export default function AgentCouncil({
             </Banner>
           )}
         </div>
-      </Panel>
+      </div>
+
+      {!userId && !running && !synthesis && !error && (
+        <div className="order-2"><EmptyState title="No review on this page yet">Start review writes one about the stored orders. Every number in it is the audit&apos;s.</EmptyState></div>
+      )}
+
+      {/* The answer's place while the run is read: the summary card arrives here, so nothing below it jumps. */}
+      {loadingRecorded && (
+        <div aria-hidden="true" className="order-2 flex flex-col gap-4 rounded-xl border border-ui-rule bg-ui-raised p-4 shadow-ui lg:p-5">
+          <Skeleton className="h-6 w-72 max-w-full" />
+          <Skeleton className="h-9 w-32" />
+          <Skeleton className="h-16" />
+        </div>
+      )}
 
       {/* The four specialists as printed notes at their natural height, in two balanced columns (design v3 fixes A7).
-          A Quick audit has no specialists to show. */}
-      <div className={cn("order-3 grid gap-4 sm:grid-cols-2", !showSpecialists && "hidden")} data-testid="council-notes">
+          A Quick audit has no specialists to show, and neither has a run that failed before any of them started. */}
+      <div className={cn("order-3 grid gap-4 sm:grid-cols-2", (!showSpecialists || (error && Object.keys(cards).length === 0) || (!userId && !running && !synthesis && Object.keys(cards).length === 0)) && "hidden")} data-testid="council-notes">
         {AGENT_ORDER.map((agent, idx) => {
           const card = cards[agent];
           const isRunning = card?.status === "running" || activeAgent === agent;
@@ -472,7 +482,10 @@ export default function AgentCouncil({
             <div className="flex h-full min-w-0 flex-col gap-3 rounded-xl border border-ui-rule bg-ui-raised p-4 text-[14px] shadow-ui lg:p-5">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="min-w-0 flex-1 text-[16px] font-semibold text-ui-ink">{agentLabel(agent)}</h3>
-                <span className={cn("text-[13px]", isRunning ? "text-ui-ink" : "text-ui-graphite")}>{status}</span>
+                {/* a finished section shows its rating where its state was; the benchmark's model label is never shown as a rating */}
+                {status === "Done" && agent !== "alpha_architect" && card?.rating
+                  ? <span className="rounded-full bg-ui-overlay px-2.5 py-0.5 text-[13px] font-medium text-ui-ink"><span className="sr-only">Rating: </span>{ratingWords(card.rating)}</span>
+                  : status === "Done" ? null : <span className={cn("text-[13px]", isRunning ? "text-ui-ink" : "text-ui-graphite")}>{status}</span>}
               </div>
 
               <AnimatePresence mode="wait" initial={false}>
@@ -487,9 +500,6 @@ export default function AgentCouncil({
                 ) : card.status === "done" ? (
                   <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade} className="space-y-2 text-[13px] leading-5 text-ui-graphite">
                     {card.failed && <p className="text-ui-danger">Unavailable for this run</p>}
-                    {!card.failed && agent !== "alpha_architect" && card.rating && (
-                      <p className="text-sm text-ui-ink">{`Rating: ${ratingWords(card.rating)}`}</p>
-                    )}
                     {/* a demo account has no benchmark: its stored public trades are the seconds around each order, not the 5 minutes the VWAP needs.
                         Code says so; what the model wrote stays as recorded behind a closed control (orders of 2026-12-03, step 2) */}
                     {!card.failed && agent === "alpha_architect" && userId ? (
@@ -515,17 +525,18 @@ export default function AgentCouncil({
                       </>
                     )}
                     {!card.failed ? <CitedValues card={card} /> : null}
-                    <p className="text-[12px]">Severity: {ratingWords(card.severity)}</p>
-
-                    {card.flags.length > 0 && (
-                      <ul className="flex flex-wrap gap-1.5">
-                        {card.flags.slice(0, 2).map((f) => (
-                          <li key={f} className="border border-dashed border-ui-edge px-2 py-0.5 text-[12px] text-ui-ink">
-                            {flagText(f)}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-ui-rule pt-2.5">
+                      <p className="text-[13px]">Severity: {ratingWords(card.severity)}</p>
+                      {card.flags.length > 0 && (
+                        <ul className="flex flex-wrap gap-1.5" aria-label="Flags">
+                          {card.flags.slice(0, 2).map((f) => (
+                            <li key={f} className="rounded-md bg-ui-overlay px-2 py-0.5 text-[13px] text-ui-ink">
+                              {flagText(f)}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </motion.div>
                 ) : null}
               </AnimatePresence>
@@ -537,33 +548,32 @@ export default function AgentCouncil({
 
       {/* Debate */}
       {(debate || debateRunning) && (
-        <Panel
+        <Card
           className="order-4"
-          as="h3"
           title="Debate between the specialists"
-          description={debateRunning ? "Loading the debate." : debate ? `${debate.round_count} round${debate.round_count !== 1 ? "s" : ""}, ${debate.claim_count} claims` : undefined}
+          sentence={debateRunning ? "Loading the debate." : debate ? `${debate.round_count} round${debate.round_count !== 1 ? "s" : ""}, ${debate.claim_count} claims` : undefined}
         >
           {debate && (
             <div data-testid="council-debate">
             {/* the language-model heading over the debate's model text, as over each specialist's finding */}
             <p className="mb-2 text-[13px] font-medium leading-4 text-ui-graphite">Language model: the specialists&apos; words, as recorded</p>
             {/* the debate as a transcript: speaker in the printer's type, the recorded words verbatim */}
-            <dl className="grid max-w-[80ch] grid-cols-1 gap-x-6 gap-y-1 border-t border-ui-ink pt-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
-              {([["PROSECUTION", debate.prosecution_summary], ["DEFENSE", debate.defense_summary], ["KEY DISPUTE", debate.key_dispute]] as const).map(([who, said]) => (
-                <div key={who} className="contents">
-                  <dt className="pt-2 font-mono text-[12px] text-ui-graphite">{who}</dt>
-                  <dd className="border-b border-dashed border-ui-rule pt-1.5 pb-3 text-[15px] leading-6 text-ui-ink"><ModelText text={said} /></dd>
+            <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-3">
+              {([["Prosecution", debate.prosecution_summary], ["Defense", debate.defense_summary], ["Key dispute", debate.key_dispute]] as const).map(([who, said]) => (
+                <div key={who} className="border-t border-ui-rule pt-2.5">
+                  <dt className="text-[14px] font-semibold text-ui-ink">{who}</dt>
+                  <dd className="mt-1 text-[14px] leading-snug text-ui-ink"><ModelText text={said} /></dd>
                 </div>
               ))}
             </dl>
             </div>
           )}
-        </Panel>
+        </Card>
       )}
 
       {/* Assessment */}
       {synthesis && view && (
-        <Panel className="order-2" title={ASSESSMENT_HEADING} bodyClassName="space-y-4">
+        <Card className="order-2 gap-4" title={ASSESSMENT_HEADING}>
           {view.kind === "incomplete" ? (
             <Banner kind="info" title={view.title}>
               <p>Part of the AI review could not finish, so this run has no grade.</p>
@@ -577,13 +587,23 @@ export default function AgentCouncil({
             </Banner>
           ) : (
             <>
-              <p className="text-[13px] text-ui-graphite">Overall: {ratingWords(view.rating)}</p>
+              {/* the page's answer: the overall word large, then the word each section got (as recorded) */}
+              <div className="flex flex-wrap items-end gap-x-10 gap-y-4" data-testid="council-ratings">
+                <p className="text-[14px] text-ui-graphite">Overall<span className="sr-only">: </span><span className="block text-[32px] leading-10 font-semibold text-ui-ink">{ratingWords(view.rating)}</span></p>
+                {showSpecialists ? (
+                  <dl className="flex flex-wrap gap-x-8 gap-y-3 pb-1">
+                    {AGENT_ORDER.filter((a) => a !== "alpha_architect" && cards[a]?.rating && !cards[a].failed).map((a) => (
+                      <div key={a}><dt className="text-[13px] text-ui-graphite">{agentLabel(a)}</dt><dd className="text-[16px] font-medium text-ui-ink">{ratingWords(cards[a].rating)}</dd></div>
+                    ))}
+                  </dl>
+                ) : null}
+              </div>
               <ModelText className="max-w-[68ch] text-base text-ui-ink" text={synthesis.headline} />
             </>
           )}
 
           {!synthesis.degraded && findings.length === 0 && noFindingsLine(synthesis) && (
-            <EmptyState title="No verified findings">{noFindingsLine(synthesis)}</EmptyState>
+            <p className="text-[14px] text-ui-graphite" data-testid="council-no-findings"><span className="font-medium text-ui-ink">No verified findings.</span> {noFindingsLine(synthesis)}</p>
           )}
           {!synthesis.degraded && notComputableLine(verification) && (
             <p className="text-sm text-ui-graphite">{notComputableLine(verification)}</p>
@@ -637,7 +657,7 @@ export default function AgentCouncil({
               />
             </p>
           )}
-        </Panel>
+        </Card>
       )}
 
       {(verification || totalLatencyMs !== null || grounding) && (

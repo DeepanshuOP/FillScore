@@ -63,7 +63,7 @@ export function verificationLine(v: CouncilVerification | null | undefined): str
   const dropped = v.dropped?.length ?? 0;
   const replayable = v.proposed + v.re_reasoned - v.observations;   // observations have no effect to replay
   if (replayable <= 0) return '';
-  return `${v.passed} of ${replayable} proposed findings verified by replaying your trades${
+  return `${v.passed} of ${replayable} proposed findings verified by replaying the account's trades${
     dropped ? `; ${dropped} dropped` : ''
   }`;
 }
