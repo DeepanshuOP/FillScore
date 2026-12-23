@@ -16,7 +16,7 @@ export interface PlanApi {
 
 export const PLAN_COPY = {
   title: 'Find orders',
-  hint: 'Ask for orders in plain words. The question becomes a plan you can read and edit; code runs the plan over the stored measurements. The model never sees your orders.',
+  hint: 'Ask for orders in plain words. The question becomes a plan you can read and edit; code runs the plan over the stored measurements. The model never sees the orders.',
   placeholder: 'For example: market orders on SOL at night that cost more than the median',
   demo: 'Synthetic demo: a synthetic trader\'s orders, priced with real public prints.',
   real: 'Your own orders.',

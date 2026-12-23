@@ -8,7 +8,7 @@ import { Field } from '../ui/Field'
 import { describeAsk, type AskView } from './askView'
 import { recordedAnswers, type RecordedAnswer, type RecordedDoc } from './askRecorded'
 import { Fold } from '../ui/Fold'
-import { Card } from '../ui/blocks'
+import { Card, Skeleton } from '../ui/blocks'
 import { viewHref } from '../components/shell/nav'
 import { USAGE_HREF } from '../settings/usageView'
 import { AskMethod } from '../components/ask/AskMethod'
@@ -31,9 +31,8 @@ export const LIVE_CHIPS = [
   'How did my market orders compare with the modelled cost?',
 ] as const
 
-export const ASK_INTRO = "Questions about this account's past executions. Answers use only the stored measurements; every figure is placed by code."
-const METHOD_INTRO = "Questions about how FillScore measures and scores. Answers are sentences of FillScore's own documents, each with its source."
-const FIND_INTRO = 'Orders found by plain-words questions. The plan is shown and run by code over the stored measurements.'
+/** One sentence for all three tabs; the method and find tabs say what is theirs in their own first line. */
+export const ASK_INTRO = 'Answers come only from what FillScore has stored; every figure is placed by code.'
 export const LLM_HEADING = 'Explanation (language model; every number was checked against the audit)'
 
 interface SlipData {
@@ -98,9 +97,9 @@ function Chips({ items, onPick, picked, disabled, label }: { items: readonly str
  *  Two tabs (F01): the account's own executions (the default, unchanged), and "Ask the method" (the documents, and for a signed-in account its notes). */
 function Frame({ children, accessToken, demoId, demo = false }: { children: ReactNode; accessToken?: string | null; demoId: string; /** A demo account's trader is synthetic: the card never calls the orders "yours". */ demo?: boolean }) {
   const [tab, setTab] = useState<'own' | 'method' | 'find'>('own')
-  const tabClass = (on: boolean) => `min-h-9 rounded-lg px-3 text-[14px] font-medium pointer-coarse:min-h-11 ${on ? 'bg-ui-raised text-ui-ink shadow-ui' : 'text-ui-graphite hover:text-ui-ink'}`
+  const tabClass = (on: boolean) => `min-h-9 rounded-lg px-3 text-[14px] font-medium whitespace-nowrap max-sm:px-2.5 max-sm:text-[13px] pointer-coarse:min-h-11 ${on ? 'bg-ui-raised text-ui-ink shadow-ui' : 'text-ui-graphite hover:text-ui-ink'}`
   return (
-    <Card title={demo ? 'Ask about the synthetic trader’s orders' : 'Ask about your past orders'} sentence={tab === 'own' ? ASK_INTRO : tab === 'method' ? METHOD_INTRO : FIND_INTRO} id="ask" testid="ask-home">
+    <Card title={demo ? 'Ask about the synthetic trader’s orders' : 'Ask about your past orders'} sentence={ASK_INTRO} id="ask" testid="ask-home">
       <div role="tablist" aria-label="What to ask about" className="flex w-fit max-w-full gap-0.5 rounded-xl bg-ui-overlay p-1">
         <button type="button" role="tab" id="ask-tab-own" aria-selected={tab === 'own'} aria-controls="ask-panel-own" className={tabClass(tab === 'own')} onClick={() => setTab('own')} data-testid="ask-tab-own">{demo ? 'This account' : 'Your executions'}</button>
         <button type="button" role="tab" id="ask-tab-method" aria-selected={tab === 'method'} aria-controls="ask-panel-method" className={tabClass(tab === 'method')} onClick={() => setTab('method')} data-testid="ask-tab-method">Ask the method</button>
@@ -145,12 +144,19 @@ function RecordedAsk({ demoId, signedIn, scope }: { demoId: string; signedIn: bo
             : <><Link href="/signup" className="text-ui-ink underline underline-offset-2">sign up</Link> or <Link href="/login" className="text-ui-ink underline underline-offset-2">log in</Link></>} to ask about your own executions.
         </span>
       </p>
-      {answers.length ? <Chips items={answers.map((x) => x.question)} onPick={setPicked} picked={picked} label="Recorded questions" /> : null}
       {/* screen readers hear the answer sentence once, not every printed line */}
       <p className="sr-only" role="status">{a?.view.answer ? `Recorded answer: ${a.view.answer}${a.view.note ? ` ${a.view.note}` : ''}` : ''}</p>
-      <div className="max-w-[640px]">
-        {a && doc ? <Slip key={picked} scope={scope} slip={{ question: a.question, view: a.view, credit: a.credit, recorded: true, label: doc.label }} /> : null}
-      </div>
+      {!doc ? <div className="flex flex-wrap gap-2">{['w-52', 'w-60', 'w-96', 'w-56'].map((w) => <Skeleton key={w} className={`h-11 max-w-full ${w}`} />)}</div> : null}
+      {/* wide screens: the questions on the left, the answer's place beside them, so an answer prints in view and nothing jumps */}
+      {answers.length ? (
+        <div className="grid items-start gap-x-8 gap-y-4 lg:grid-cols-2">
+          <Chips items={answers.map((x) => x.question)} onPick={setPicked} picked={picked} label="Recorded questions" />
+          <div className="min-w-0">
+            {a && doc ? <Slip key={picked} scope={scope} slip={{ question: a.question, view: a.view, credit: a.credit, recorded: true, label: doc.label }} />
+              : <p className="grid min-h-44 place-items-center rounded-xl border border-dashed border-ui-rule px-4 text-center text-[14px] text-ui-graphite max-lg:hidden">Select a question to read its recorded answer here.</p>}
+          </div>
+        </div>
+      ) : null}
     </Frame>
   )
 }
