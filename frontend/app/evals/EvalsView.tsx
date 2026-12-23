@@ -12,7 +12,8 @@ const share = (n: number, pctValue: number | null) => `${n} (${pct(pctValue)})`
 
 function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
-    <div className="mt-4 overflow-x-auto">
+    // on a phone the table scrolls sideways inside its own box; the box takes the focus so the arrow keys can scroll it
+    <div className="mt-4 overflow-x-auto" role="group" aria-label={`Table by ${head[0].toLowerCase()}`} tabIndex={0}>
       <table className="w-full min-w-[640px] border-collapse text-left text-[14px]">
         <thead><tr className="border-b border-ui-rule text-ui-graphite">{head.map((h) => <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
         <tbody>{children}</tbody>

@@ -27,6 +27,6 @@ export const REBUILT_FILES = [
   'app/trades/TradesLedger.tsx',
   // design v5 step 3 and 6 (2026-11-25): the pages and pieces built or moved in this run
   'app/ui/Fold.tsx', 'app/ui/ConfirmDialog.tsx', 'app/docs/DocsNav.tsx', 'app/settings/usageView.ts', 'app/utils/rankConstants.ts',
-  'app/methodology/page.tsx', 'app/methodology/Toc.tsx', 'app/verify/page.tsx', 'app/check/CheckFile.tsx', 'app/share/[userId]/page.tsx',
+  'app/methodology/page.tsx', 'app/docs/DocsShell.tsx', 'app/components/home/DayPoster.tsx', 'app/ui/charts/dayLabels.ts', 'app/verify/page.tsx', 'app/check/CheckFile.tsx', 'app/share/[userId]/page.tsx',
   'app/share/[userId]/ShareButtons.tsx', 'app/components/LegalDocument.tsx', 'app/not-found.tsx', 'app/error.tsx', 'app/onboarding/ConnectExchange.tsx', 'app/app/layout.tsx', 'app/ui/Field.tsx',
 ] as const;

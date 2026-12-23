@@ -36,7 +36,7 @@ export function MarketingNav() {
           <Link href="/" className="v8-brand" aria-label="FillScore home"><Logo /></Link>
           <nav aria-label="Site" className="v8-nav-links">
             {SITE_ITEMS.map(([href, label]) => (
-              <Link key={href} href={href} className="v8-navlink" aria-current={pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined}>{label}</Link>
+              <Link key={href} href={href} className="v8-navlink" aria-current={pathname === href || pathname.startsWith(`${href}/`) || (href === '/docs' && ['/methodology', '/evals'].includes(pathname)) ? 'page' : undefined}>{label}</Link>
             ))}
           </nav>
           <div className="v8-nav-right">
