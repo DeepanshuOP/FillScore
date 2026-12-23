@@ -56,8 +56,8 @@ export default function ShareButtons({ shareUrl, shareTitle, shareText }: ShareB
   ];
 
   return (
-    <div className="flex flex-wrap justify-center gap-2">
-      <button type="button" onClick={handleCopy} className={buttonClass('primary', 'sm')}>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" onClick={handleCopy} className={buttonClass('secondary', 'sm')}>
         {copied ? <Check aria-hidden="true" /> : <LinkIcon aria-hidden="true" />}
         {copied ? 'Link copied' : 'Copy link'}
       </button>
