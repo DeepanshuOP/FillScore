@@ -65,6 +65,15 @@
 }
 .fa-day[data-dim="true"] > i { opacity: 0.4; }
 
+/* a list whose filter, page or group changed: what is on screen steps back until the new answer replaces it */
+.fa-refresh[data-stale='true'] { opacity: 0.45; }
+@media (prefers-reduced-motion: no-preference) { .fa-refresh { transition: opacity 160ms ease-out; } }
+
+/* Comparisons: when the grouping changes, the new groups' bars grow out of the zero line */
+.fa-growbar { transform-box: fill-box; }
+@media (prefers-reduced-motion: no-preference) { .fa-growbar { animation: fa-growbar 320ms var(--ui-ease-out) backwards; } }
+@keyframes fa-growbar { from { transform: scaleX(0); } }
+
 /* a place that is loading: a quiet pulse in the shape of what is coming */
 .fa-skel { border-radius: 8px; background: var(--ui-overlay); }
 @media (prefers-reduced-motion: no-preference) { .fa-skel { animation: fa-skel 1.4s ease-in-out infinite alternate; } }

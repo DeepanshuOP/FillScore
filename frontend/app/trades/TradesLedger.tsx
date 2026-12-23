@@ -1,16 +1,17 @@
 'use client'
 
 import { pageWindow } from '../utils/pagination';
-import React, { useState, useEffect } from 'react'
-import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Download, StickyNote } from 'lucide-react'
+import React, { useState, useEffect, useRef } from 'react'
+import Link from 'next/link'
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Download, StickyNote } from 'lucide-react'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '../../lib/utils'
 import { openAuthenticatedDownload } from '../lib/downloads';
 import { formatUsd, formatSignedBps } from '../ui/format'
 import { useSearchParams } from 'next/navigation'
 import { AppPage } from '../components/appshell/shellContext'
-import { Button } from '../ui/Button'
-import { Card, InfoTip, Tile } from '../ui/blocks'
+import { Button, buttonClass } from '../ui/Button'
+import { Card, InfoTip, LoadError, Skeleton } from '../ui/blocks'
 import { Fig } from '../ui/Fig'
 import { Segmented } from '../ui/Segmented'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -32,12 +33,14 @@ import { viewParamsOf } from '../lib/savedViews';
 import { moveRowFocus } from '../lib/rowKeys';
 import { showCsvExport } from '../utils/csvExport';
 import { NOT_COMPUTED } from '../utils/notComputed';
-import { formatUtc } from '../dashboard/ordersTable';
+import { formatUtc, withParams } from '../dashboard/ordersTable';
 import { AGAINST_PUBLIC_LABEL, AGAINST_PUBLIC_RULE, FILLS_TITLE, PENDING_HIDDEN, againstPublicCell, fillsCoverageTile, type FillVsPublicServed, type FillsCoverage, feeCell, fillsColumns, fillsDescription, fillsPendingTiles, fillsTiles, hiddenMeasures, notComputedLine, pageRangeLine, priceCell, priceDecimalsBySymbol, roleWord, sideWord, sizeCell } from './fillsView';
 
 interface Trade {
   _id: string
   tradeId: string
+  /** The order this fill belongs to, when the exchange named it. */
+  orderId?: string | null
   note?: string
   exchange: string          // 'binance' | 'bybit' | 'okx'
   symbol: string
@@ -82,11 +85,22 @@ const VENUE_NAME: Record<string, string> = { binance: 'Binance', bybit: 'Bybit',
 /** Money-free "not computed" cell: the one ValueState, small. */
 const none = (label: string) => <ValueState state="not-computed" label={label} size="cell" />
 
+/** One figure of the strip above the list: a label, the served figure and what it counts. No `value` yet: the label with a skeleton. */
+function Fact({ label, value, sub, testid, info, className }: { label: string; value?: string; sub?: string; testid: string; info?: string; className?: string }) {
+  return (
+    <div data-testid={testid} className={cn('flex min-w-0 flex-col gap-0.5 bg-ui-raised px-4 py-3.5', className)}>
+      <p className="flex items-center gap-1 text-[13px] font-medium text-ui-graphite">{label}{info ? <span className="-my-2"><InfoTip label={label} text={info} /></span> : null}</p>
+      {value === undefined ? <><Skeleton className="my-1 h-5 w-24" /><Skeleton className="h-4 w-28" /><span className="sr-only">Loading</span></>
+        : <><p className="text-[20px] leading-7 font-semibold tracking-[-0.01em] tabular-nums text-ui-ink">{value}</p><p className="text-[13px] leading-snug text-ui-graphite">{sub}</p></>}
+    </div>
+  )
+}
+
 /** The liquidity role as a small sentence-case badge: a maker added liquidity, a taker removed it. */
 function RoleBadge({ isMaker }: { isMaker: boolean }) {
   return (
     <span className={cn('inline-flex h-6 items-center rounded-md px-2 text-[12px] font-medium ring-1 ring-inset',
-      isMaker ? 'bg-ui-overlay text-ui-ink ring-ui-edge' : 'text-ui-graphite ring-ui-rule')}>
+      isMaker ? 'bg-ui-overlay text-ui-ink ring-transparent' : 'text-ui-graphite ring-ui-rule')}>
       {roleWord(isMaker)}
     </span>
   )
@@ -97,7 +111,7 @@ function AgainstPublicCell({ fill }: { fill: FillVsPublicServed | undefined }) {
   const c = againstPublicCell(fill)
   return (
     <td data-testid="fills-against-public" data-kind={c.kind} title={c.title ?? undefined}
-      className={cn('min-w-[11rem] max-w-[14rem] px-3 py-1.5 text-[13px] leading-snug', c.kind === 'value' ? 'text-ui-ink' : 'text-ui-graphite')}>
+      className={cn('min-w-[11rem] max-w-[15.5rem] px-3 py-1.5', c.kind === 'value' ? 'text-[13px] leading-snug text-ui-ink' : 'text-[12px] leading-4 text-ui-graphite')}>
       {c.text}
     </td>
   )
@@ -116,6 +130,8 @@ function TradesContent() {
   const [pages, setPages] = useState(1)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
+  const lastAsked = useRef(0)
   const [selectedTrade, setSelectedTrade] = useState<Trade | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
@@ -246,7 +262,9 @@ function TradesContent() {
 
   const fetchTrades = async () => {
     if (!dashboardMode) return;
+    const asked = ++lastAsked.current   // only the answer to the last filter, page or period asked for is shown
     setLoading(true)
+    setFailed(false)
     try {
       const fetchFn = dashboardMode === 'real' ? (url: string) => authFetch(url, {}, { accessToken, refreshAccessToken }) : fetch;
 
@@ -261,15 +279,19 @@ function TradesContent() {
       if (period.from && period.to) { paramsObj.from = period.from; paramsObj.to = period.to }   // fills executed in [from, to)
       const query = buildQuery(dashboardMode, userId, paramsObj);
       const res = await fetchFn(`${apiBase()}/audit/trades${query}`)
+      if (asked !== lastAsked.current) return
 
       if (dashboardMode === 'real' && res.status === 404) {
         setTrades([])
         setTotal(0)
         setPages(1)
+        setFirstLoadDone(true)
         return;
       }
 
+      if (!res.ok) throw new Error('fills not served')
       const data: TradesResponse = await res.json()
+      if (asked !== lastAsked.current) return
       setTrades(data.trades)
       setV1Computed(data.v1Computed)
       setTotal(data.total)
@@ -292,11 +314,11 @@ function TradesContent() {
           setDisplayExchange('All exchanges')
         }
       }
-    } catch {
-      setTrades([])
-    } finally {
-      setLoading(false)
       setFirstLoadDone(true)
+    } catch {
+      if (asked === lastAsked.current) { setTrades([]); setFailed(true) }   // a failed request is not an empty list
+    } finally {
+      if (asked === lastAsked.current) setLoading(false)
     }
   }
 
@@ -380,13 +402,16 @@ function TradesContent() {
 
   const clearFilters = () => { setSymbolFilter('ALL'); setSideFilter('ALL'); setGradeFilter('ALL'); setPage(1); }
   const filtered = symbolFilter !== 'ALL' || sideFilter !== 'ALL' || gradeFilter !== 'ALL'
+  const isDemo = dashboardMode === 'demo'
+  const stale = loading && trades.length > 0           // the rows of the filter or page before are still on screen
+  const empty = !loading && !failed && trades.length === 0
 
   // a filter chip: "Symbol: All" opens the choices (the same chip shape as Orders' side filter)
   const filterChip = (label: string, value: string, options: string[], onChange: (v: string) => void) => (
     <DropdownMenu>
       <DropdownMenuTrigger className={cn('inline-flex min-h-9 items-center gap-1 rounded-lg border border-ui-rule bg-ui-overlay px-3 text-[14px] font-medium text-ui-ink pointer-coarse:min-h-11', value !== 'ALL' && 'ring-1 ring-ui-ink')}
         aria-label={`${label}: ${value === 'ALL' ? 'All' : value}`}>
-        {label}: {value === 'ALL' ? 'All' : value}
+        {label}: {value === 'ALL' ? 'All' : value}<ChevronDown aria-hidden="true" className="size-4 text-ui-graphite" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" data-app>
         <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
@@ -423,6 +448,7 @@ function TradesContent() {
   ) : null
 
   const sel = selectedTrade
+  const noV1 = v1Computed === false   // the server's flag: this account's fills never carried the v1 per-fill measures
   const arrival = sel ? formatPrice(sel.arrivalPriceProxy) : null
 
   return (
@@ -431,25 +457,19 @@ function TradesContent() {
       dataSource={dashboardMode === 'demo' ? 'synthetic-demo' : dashboardMode === 'real' ? 'real-user' : null}
       venue={exchangeRaw ? (VENUE_NAME[exchangeRaw.toLowerCase()] ?? displayExchange) : null} actions={actions}>
       <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-5" data-testid="fills-tiles" aria-busy={!figuresLoaded || !firstLoadDone}>
+        {/* the account's figures in one strip: the list under it is the page's subject, so nothing here is larger than a row's title */}
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-ui-rule bg-ui-rule shadow-ui xl:grid-cols-[1fr_1fr_1.1fr_1.3fr_2fr]" data-testid="fills-tiles" aria-busy={!figuresLoaded || !firstLoadDone}>
           {figuresLoaded
-            ? fillsTiles(windowQs && windowFigures ? { ...scoreBody, current: windowFigures } : scoreBody, ordersBody, dashboardMode === 'demo').map((t) => <Tile key={t.id} label={t.label} value={t.value} sub={t.sub} testid={`fills-tile-${t.id}`} info={t.id === 'maker' ? GLOSS.makerShare : undefined} />)
-            : fillsPendingTiles(dashboardMode === 'demo').filter((t) => t.id !== 'coverage').map((t) => (
-              <Tile key={t.id} label={t.label} testid={`fills-tile-${t.id}`}
-                value={<span aria-hidden="true" className="block h-8 w-24 rounded-md bg-ui-overlay" />}
-                sub={<><span aria-hidden="true" className="block h-4 w-32 rounded-md bg-ui-overlay" /><span className="sr-only">Loading</span></>} />
-            ))}
+            ? fillsTiles(windowQs && windowFigures ? { ...scoreBody, current: windowFigures } : scoreBody, ordersBody, isDemo).map((t) => <Fact key={t.id} label={t.label} value={t.value} sub={t.sub} testid={`fills-tile-${t.id}`} info={t.id === 'maker' ? GLOSS.makerShare : undefined} />)
+            : fillsPendingTiles(isDemo).filter((t) => t.id !== 'coverage').map((t) => <Fact key={t.id} label={t.label} testid={`fills-tile-${t.id}`} />)}
           {/* the served coverage of the fills the table lists: it arrives with the first page of fills */}
-          {firstLoadDone
-            ? (() => { const c = fillsCoverageTile(coverage); return <Tile key={c.id} label={c.label} value={c.value} sub={c.sub} testid="fills-tile-coverage" info={AGAINST_PUBLIC_RULE} /> })()
-            : <Tile key="coverage" label="Public-trade coverage" testid="fills-tile-coverage"
-              value={<span aria-hidden="true" className="block h-8 w-24 rounded-md bg-ui-overlay" />}
-              sub={<><span aria-hidden="true" className="block h-4 w-32 rounded-md bg-ui-overlay" /><span className="sr-only">Loading</span></>} />}
+          {firstLoadDone || (failed && !loading)
+            ? (() => { const c = fillsCoverageTile(coverage); return <Fact key={c.id} label={c.label} value={c.value} sub={c.sub} testid="fills-tile-coverage" info={AGAINST_PUBLIC_RULE} className="max-xl:col-span-2" /> })()
+            : <Fact key="coverage" label="Public-trade coverage" testid="fills-tile-coverage" className="max-xl:col-span-2" />}
         </div>
         {notComputed ? <p data-testid="fills-not-computed" className="max-w-[72ch] text-[14px] text-ui-graphite">{notComputed}</p> : null}
 
-        <Card title={FILLS_TITLE} id="fills" info="Every fill, newest first by default. Select a row for its details."
-          source="Your fills, from the exchange.">
+        <Card title={FILLS_TITLE} id="fills" sentence="Select a fill for its details and its order’s receipt.">
           <div className="flex flex-wrap items-center gap-2">
             {filterChip('Symbol', symbolFilter, ['ALL', 'BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT'], (v) => { setSymbolFilter(v); setPage(1) })}
             <Segmented label="Side" value={sideFilter} onChange={(v) => { setSideFilter(v); setPage(1) }} options={[['ALL', 'All'], ['BUY', 'Buy'], ['SELL', 'Sell']]} />
@@ -458,9 +478,16 @@ function TradesContent() {
             <span className="ml-auto"><SavedViews page="fills" current={viewParamsOf('fills', { symbol: symbolFilter, side: sideFilter, grade: gradeFilter }, period)} /></span>
           </div>
 
-          {/* phone: each fill is a card (symbol and side, notional on the right, time, size at price, fee, role) */}
-          <ul className="sm:hidden" aria-label="Fills">
-            {loading ? [...Array(5)].map((_, i) => <li key={i} aria-hidden="true" className="my-2 h-20 rounded-lg bg-ui-overlay" />) : sortedTrades.map((trade) => (
+          {failed && !loading ? <LoadError what="The fills" onRetry={() => { if (dashboardMode) void fetchFigures(userId, dashboardMode); void fetchTrades() }} /> : empty ? (
+            <EmptyState title={filtered ? 'No fills match these filters' : period.from ? 'No fills in this period' : 'No fills yet'}
+              action={filtered ? <Button variant="secondary" size="sm" onClick={clearFilters}>Clear filters</Button> : undefined}>
+              {filtered ? 'Nothing was recorded for this combination.' : period.from ? 'Choose another period above to list its fills.' : 'Fills appear after an exchange is connected and synced.'}
+            </EmptyState>
+          ) : null}
+          {/* phone: each fill is a card (symbol and side, notional on the right, time, size at price, fee, role). A new filter or page
+              dims the rows on screen until its own arrive, so the list does not blink. */}
+          <ul className={cn('fa-refresh sm:hidden', (empty || failed) && 'hidden')} aria-label="Fills" data-stale={stale || undefined} aria-busy={loading}>
+            {loading && !stale ?[...Array(5)].map((_, i) => <li key={i} aria-hidden="true" className="my-2 h-20 rounded-lg bg-ui-overlay" />) : sortedTrades.map((trade) => (
               <li key={trade._id}>
                 <button type="button" data-testid="fills-card" onClick={() => { setSelectedTrade(trade); setDrawerOpen(true) }}
                   className="flex min-h-16 w-full flex-col gap-1 border-b border-ui-rule py-3 text-left [overflow-wrap:anywhere]">
@@ -480,7 +507,7 @@ function TradesContent() {
           </ul>
 
           {/* relative: the table's visually hidden caption stays inside the scroller instead of widening the page */}
-          <div className="relative max-h-[70vh] overflow-auto rounded-lg border border-ui-rule max-sm:hidden">
+          <div className={cn('fa-refresh relative max-h-[max(440px,calc(100dvh-340px))] overflow-auto rounded-lg border border-ui-rule max-sm:hidden', (empty || (failed && !loading)) && 'hidden')} data-stale={stale || undefined} aria-busy={loading}>
             <table className="w-full min-w-[960px] border-collapse text-[14px] text-ui-ink">
               <thead>
                 <tr>
@@ -499,7 +526,7 @@ function TradesContent() {
                 </tr>
               </thead>
               <tbody>
-                {loading ? [...Array(8)].map((_, i) => (
+                {loading && !stale ? [...Array(8)].map((_, i) => (
                   <tr key={i} aria-hidden="true">
                     <td colSpan={columnCount} className="px-3 py-3"><div className="h-4 w-full rounded-[6px] bg-ui-overlay/60" /></td>
                   </tr>
@@ -549,15 +576,9 @@ function TradesContent() {
                 })}
               </tbody>
             </table>
-            {!loading && sortedTrades.length === 0 ? (
-              <EmptyState title="No trades match these filters" className="m-4"
-                action={<Button variant="secondary" size="sm" onClick={clearFilters}>Clear filters</Button>}>
-                Nothing was recorded for this combination.
-              </EmptyState>
-            ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className={cn('flex flex-wrap items-center justify-between gap-3', (empty || (failed && !loading)) && 'hidden')}>
             <p className="text-[13px] text-ui-graphite tabular-nums">
               {firstLoadDone ? pageRangeLine(page, total, 50) : <span aria-hidden="true" className="block h-4 w-40 rounded-md bg-ui-overlay" />}
             </p>
@@ -578,7 +599,7 @@ function TradesContent() {
 
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
         <SheetContent side="right" className="w-full overflow-y-auto bg-ui-raised sm:max-w-[440px]">
-          <SheetDescription className="sr-only">Details, journal note and score breakdown of one trade.</SheetDescription>
+          <SheetDescription className="sr-only">The details of one fill.</SheetDescription>
           {sel ? (
             <div className="flex flex-col gap-6 p-5">
               <header className="flex flex-col gap-2">
@@ -590,6 +611,14 @@ function TradesContent() {
                 </div>
               </header>
 
+              {/* what the fill came to against the public trades just before it: the fill's one measured finding */}
+              <div className="flex flex-col gap-1 rounded-[12px] bg-ui-overlay p-4">
+                <p className="text-[13px] text-ui-graphite">{AGAINST_PUBLIC_LABEL}</p>
+                <p className={cn('text-ui-ink', againstPublicCell(sel.fillVsPublic).kind === 'value' ? 'text-[20px] leading-7 font-semibold tracking-[-0.01em]' : 'text-[14px] leading-snug')}>{againstPublicCell(sel.fillVsPublic).text}</p>
+              </div>
+
+              {/* the v1 per-fill score: drawn only for an account whose fills ever carried it (as its columns are) */}
+              {noV1 ? null : (
               <div className="flex items-center gap-5 rounded-[12px] bg-ui-overlay p-4">
                 {sel.fillScore == null || !sel.fillGrade
                   ? null
@@ -603,6 +632,7 @@ function TradesContent() {
                   <span className="text-[13px] text-ui-graphite">Fill score</span>
                 </div>
               </div>
+              )}
 
               <section aria-labelledby="trade-details">
                 <h3 id="trade-details" className="mb-2 text-[15px] font-semibold tracking-[-0.01em] text-ui-ink">Execution details</h3>
@@ -610,12 +640,13 @@ function TradesContent() {
                   {([
                     ['Quantity', sel.quantity != null ? sel.quantity.toFixed(6) : none('Quantity')],
                     ['Execution price', formatPrice(sel.executionPrice) ? `$${formatPrice(sel.executionPrice)}` : none('Execution price')],
-                    ['Arrival price', arrival ? `$${arrival}` : none('Arrival price')],
+                    ...(noV1 ? [] : [['Arrival price', arrival ? `$${arrival}` : none('Arrival price')]]),
                     ['Notional', formatUsd(sel.notionalValue)],
-                    ['Fee paid', sel.feePaid != null ? `$${sel.feePaid.toFixed(4)}` : none('Fee paid')],
-                    [AGAINST_PUBLIC_LABEL, againstPublicCell(sel.fillVsPublic).text],
-                    ['Spread', sel.spreadBps != null ? formatSignedBps(sel.spreadBps) : none('Spread')],
-                    ['Slippage', sel.slippageBps == null ? none('Slippage') : formatSignedBps(sel.slippageBps)],
+                    [isDemo ? 'Fee (published rate)' : 'Fee', <FeeText key="f" feeUsd={sel.feeUsd} />],
+                    ...(noV1 ? [] : [
+                      ['Spread', sel.spreadBps != null ? formatSignedBps(sel.spreadBps) : none('Spread')],
+                      ['Slippage', sel.slippageBps == null ? none('Slippage') : formatSignedBps(sel.slippageBps)],
+                    ]),
                     ['Maker or taker', <RoleBadge key="t" isMaker={sel.isMaker} />],
                   ] as [string, React.ReactNode][]).map(([label, value]) => (
                     <div key={label} className="flex items-center justify-between gap-4 px-3 py-2 text-[13px]">
@@ -626,6 +657,14 @@ function TradesContent() {
                 </dl>
               </section>
 
+              {sel.orderId ? (
+                <Link href={withParams('/app/orders', isDemo && userId ? `?userId=${userId}` : '', { order: sel.orderId })} className={buttonClass('primary', 'md', 'w-full no-underline')} data-testid="fill-order-link">
+                  Open the order’s receipt <ArrowRight aria-hidden="true" />
+                </Link>
+              ) : null}
+
+              {/* a demo account is read-only: it has no note to write, and says nothing of one */}
+              {isDemo ? (sel.note ? <p className="text-[14px] text-ui-ink"><span className="text-ui-graphite">Note: </span>{sel.note}</p> : null) : (
               <section aria-labelledby="trade-note" className="flex flex-col gap-2">
                 <h3 id="trade-note" className="text-[15px] font-semibold tracking-[-0.01em] text-ui-ink">Journal note</h3>
                 <Field multiline label="Note" value={noteText} onChange={e => setNoteText(e.target.value)} maxLength={500} placeholder="Add a note to this trade" />
@@ -638,7 +677,9 @@ function TradesContent() {
                   </div>
                 </div>
               </section>
+              )}
 
+              {noV1 ? null : (
               <section aria-labelledby="trade-breakdown">
                 <h3 id="trade-breakdown" className="mb-2 text-[15px] font-semibold tracking-[-0.01em] text-ui-ink">Score breakdown</h3>
                 <ul className="flex flex-col gap-2.5">
@@ -658,6 +699,7 @@ function TradesContent() {
                   ))}
                 </ul>
               </section>
+              )}
 
               <footer className="flex items-center justify-between gap-3 border-t border-ui-rule pt-4">
                 <span className="text-[13px] text-ui-graphite">Trade id <span className="font-ui-mono text-ui-ink">{sel.tradeId.split('-').pop()?.toUpperCase() || sel.tradeId.slice(-8).toUpperCase()}</span></span>
