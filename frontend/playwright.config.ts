@@ -94,7 +94,9 @@ export default defineConfig({
       url: SITE,
       // Production-like: the browser calls relative /api and Next rewrites it to the backend (BACKEND_PROXY_URL).
       // FILLSCORE_E2E turns off the server's demo cache (app/dashboard/demoInitial.ts): the specs reshape the demo data between tests
-      env: { PORT: PORTS.site,BACKEND_PROXY_URL: API, NEXT_PUBLIC_ML_URL: ML, NEXT_PUBLIC_SITE_URL: SITE, FILLSCORE_E2E: '1' },
+      // NEXT_PUBLIC_API_URL is empty on purpose: a developer's env file sets it to :3001, the build puts that address into the browser's
+      // code, and the tests would then talk to the dev backend and its real database (it happened on 2026-12-23; global-setup now refuses)
+      env: { PORT: PORTS.site, BACKEND_PROXY_URL: API, NEXT_PUBLIC_API_URL: '', NEXT_PUBLIC_ML_URL: ML, NEXT_PUBLIC_SITE_URL: SITE, FILLSCORE_E2E: '1' },
       reuseExistingServer: false, // never reuse a dev server: it shows the real demo data
       timeout: 300_000,
     },

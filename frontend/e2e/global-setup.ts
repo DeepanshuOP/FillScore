@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { assertLocalMongoUri } from '../lib/localMongo'
-import { e2eBackendEnv } from './env'
+import { e2eBackendEnv, PORTS } from './env'
 
 /**
  * Seeds the demo users into the e2e MongoDB, then verifies all three exist.
@@ -11,7 +12,16 @@ import { e2eBackendEnv } from './env'
  */
 const DEMO_USERS = ['demo-aggressive', 'demo-moderate', 'demo-disciplined']
 
+/** The built browser code must not hold the address of a backend this run did not start: a dev backend may be connected to Atlas. */
+function assertBuildTalksToThisRun() {
+  const dir = resolve(__dirname, '../.next/static')
+  const other = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith('.js'))
+    .filter((f) => [...readFileSync(resolve(dir, f), 'utf8').matchAll(/(?:localhost|127\.0\.0\.1):(\d+)\/api\b/g)].some((m) => m[1] !== PORTS.api))
+  if (other.length) throw new Error(`The build calls a backend outside this run (${other.join(', ')}). Is NEXT_PUBLIC_API_URL set? No test was started.`)
+}
+
 export default async function globalSetup() {
+  assertBuildTalksToThisRun()
   const uri = assertLocalMongoUri(process.env.MONGODB_URI)
   const backend = resolve(__dirname, '../../backend')
 

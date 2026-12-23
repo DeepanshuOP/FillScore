@@ -63,8 +63,12 @@ test('comparing a demo\'s January reads "insufficient data: no orders before Jan
   await expect.poll(() => params(page).get('compare')).toBe('previous')
   await expect(page.getByTestId('against-total')).toHaveText('insufficient data: no orders before Jan 1, 2024')
   await expect(page.getByTestId('against-fees')).toHaveText('insufficient data: no orders before Jan 1, 2024')
-  // no arrow, no word that judges
-  await expect(page.getByTestId('kpi-tiles')).not.toContainText(/better|worse|improv|[↑↓▲▼]/i)
+  // no arrow, no word that judges, on any of the three money figures. App polish (2026-12-23): they now share one card with the breakdown,
+  // whose execution row says "better than the market" for a negative cost (that is against the market, not the period before), so each is read alone
+  for (const id of ['home-total', 'tile-fees', 'tile-unfilled']) {
+    await expect(page.getByTestId(id)).toHaveCount(1)
+    await expect(page.getByTestId(id)).not.toContainText(/better|worse|improv|[↑↓▲▼]/i)
+  }
   // switching it off removes the line and the parameter
   await page.getByTestId('compare-switch').click()
   await expect.poll(() => params(page).get('compare')).toBeNull()
