@@ -42,6 +42,12 @@ The marketing site keeps its motion; the app's motion is fast and functional (15
 - Chart series 1 to 3 (blue, orange, green), grid and axis lines, the banner and the accent tint are tokens (`--ui-series-*`, `--ui-grid`,
   `--ui-axis`, `--ui-banner*`, `--ui-accent-soft`), validated in both themes. Money is never coloured good or bad. Light-theme green is
   under 3:1 on white, so a green part always carries a direct text label.
+- **Costs have colours of their own** (app polish, 2026-12-23): `--ui-cost-fees` (violet), `--ui-cost-unfilled` (pink, hatched: modelled, nobody
+  paid it) and `--ui-cost-execution` (teal). They are the same on every page and in both themes' steps. Blue and orange (`--ui-series-1` and
+  `-2`) mean buyer-initiated and seller-initiated public trades, and in the app nothing else.
+- **Every card's request ends in an answer or an error.** `useServed` gives it a time limit and a retry; `Skeleton`, `LoadError` and
+  `EmptyState` are the only three things a card shows without data. A changed filter keeps the old rows, dimmed (`.fa-refresh`), until the new
+  ones arrive.
 
 ## 4. Type (decision D2 b)
 

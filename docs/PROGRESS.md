@@ -2,9 +2,19 @@
 
 This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A new session reads the brief, then this file, then `docs/HANDOFF.md`, and continues from "Next concrete action".
 
+## Second order of 2026-12-23: app polish
+
+- **Next concrete action: Waiting for Deepanshu: app polish review**
+- Local commits only (`5f71a25` to the docs commit), nothing pushed. Design v9 kept; every `/app` page was used as a first-time visitor for the three demos, both themes, 1440 and 390. Before and after images: `.work/polish/compare/` (local).
+- **Built, page by page:** Home and Costs (total cost leads with cost per day beside it, cost colours, five costliest orders, v1 grade back beside the measured one, demo wording); Orders and the receipt; Fills; Flagged orders; Comparisons; Ask; AI review; Reports; Check an exchange export. Loading, failure, empty and "no match" are separate states on each.
+- **API, both read-only and tested first:** orders sorted by cost on the server; `ruleCounts` and each order's side, type and time on `GET /api/audit/exceptions`.
+- **Checks:** backend 1902 passed, tsc ok; frontend 1563 passed, tsc ok, lint 0 errors and 27 warnings, production build ok; ml-service 2318 passed, 10 deselected; full e2e 185 passed; lab `v8.spec.ts` 14 passed; guard 214 passed; ablation check 0 violations; axe on 120 views (10 views, 3 demos, 2 themes, 2 widths): 0 findings, 0 console errors, 0 sideways scroll.
+- **INCIDENT, needs Deepanshu's decision:** the first e2e run on other ports called the dev backend on :3001, because the local env file's `NEXT_PUBLIC_API_URL` was baked into the test build. What got through: one sign-up (an `e2e-<time>-<number>@example.com` account now in the database the dev backend uses), one anonymous usage-counter event at most, one sample check that answered 503. Every other write was refused by CORS. Fixed in `e112e88`: the address is empty in the test build and `e2e/global-setup.ts` refuses to start on a build that calls another backend; two full runs since then left the dev backend's log unchanged. The account was not deleted (an Atlas write).
+- **Not done:** signed-in pages were checked by tests, not by eye (no real account was used).
+
 ## Order of 2026-12-23: design v9, one grammar for the site and the app
 
-- **Next concrete action: Waiting for Deepanshu: review of design v9 (run it with `scripts/dev.sh`), then the push.** Local commit only, nothing pushed, nothing written to Atlas. No API, scoring or ml-service code changed.
+- **Then waiting for Deepanshu: review of design v9 (run it with `scripts/dev.sh`), then the push.** Local commit only, nothing pushed, nothing written to Atlas. No API, scoring or ml-service code changed.
 - **Decision:** one reference owns each surface (`docs/design/v8/REFERENCE.md`): cal.com and attio.com for the public site, mercury.com for app pages, stripe.com with linear.app for tables, mintlify.com for docs. Only cal.com was measured; the others are followed from their known patterns.
 - **Built:** home (Trade Inspector, "Five minutes after one fill", four working pieces of a demo account, hash check, MCP and API tabs, three audits); `/how-it-works` on one real order; `/demo`; `/verify` as four steps; docs in three columns with copy as Markdown and `/llms.txt`; account pages; 404; share image. In the app: new colours and type, comparisons chart on one shared axis, arrow keys between table rows, state pills.
 - **Removed (in git history):** the receipt hero, its motion and their tests; what they guarded on short phones, provenance, no script and reduced motion is now in `e2e/home-v9.spec.ts` and `app/components/home/home.test.tsx`.

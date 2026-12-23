@@ -970,3 +970,11 @@ Audit, references and features are in `docs/design/v5/AUDIT.md`, `REFERENCES.md`
 - **Comparisons chart, two defects found by looking.** With a negative median the value was printed over the order count, and a row with a wider count had a zero line of its own (8 px off at 1440), because each row sized its last column by its content. All rows and the axis now share fixed columns (`CompareBars.test.tsx`).
 - **A demo has two order counts.** `demo-aggressive` placed 311 orders and 310 could be measured. The home first printed 310 and `/demo` 311; both now print the orders placed.
 
+## AX. App polish (order of 2026-12-23)
+
+- **Why "Costliest orders" stayed on grey bars.** To show five rows the page downloaded the whole order ledger and sorted it in the browser, as the last request in line, with no time limit and no error state. The server now sorts by cost (`GET /api/audit/orders`, sort by cost), the five rows come with the page, and every card's request ends in an answer or an error with a retry (`useServed`, 20 s).
+- **A failed request read as a finding.** Fills printed "No trades match" when the request had failed. Loading, failure, no match, no fills in the period and no fills at all are now five different states.
+- **The demo's execution cost says little on its own.** For `demo-moderate` in January 2024 fees were $41.98 of $52.08, modelled unfilled cost $10.63 and execution −$0.53. By symbol the medians are −0.5 (SOLUSDT, 26 orders) and 0.0 bps (ETHUSDT 94, BTCUSDT 109); by hour every median rounds to 0.0. The Comparisons sentence says that when it is so, instead of naming a lowest and a highest "0.0".
+- **Flagged orders of `demo-moderate`:** 25 of 245 measured orders: 9 never filled, 16 filled above the account's 90th percentile (10.5 bps), 0 above the cost estimate's range.
+- **Not measured:** whether first-time users find the next click faster. The pages were judged by one reader from screenshots, not by a study.
+
