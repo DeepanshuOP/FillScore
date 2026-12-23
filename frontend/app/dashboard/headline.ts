@@ -55,7 +55,23 @@ export function describeHeadline(body: unknown, isDemo: boolean): Headline | nul
   }
 }
 
-const bps3 = (v: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(3)} bps`
+export interface CostPart { key: 'execution' | 'missed' | 'fees'; label: string; usd: number; share: number }
+
+/**
+ * The three parts that add up to the total, as the server sent them. `share` is the length of the part in a strip of the costs above zero;
+ * a part that was better than the market has no length. Null when any part was not measured.
+ */
+export function costParts(body: unknown): CostPart[] | null {
+  const t = totalsOf(body)
+  if (!t) return null
+  const parts = ([['execution', 'Execution', t.execution], ['missed', 'Unfilled orders, modelled', t.opportunity], ['fees', 'Fees, published rate', t.fees]] as const)
+    .flatMap(([key, label, term]) => (term && isNum(term.usd) ? [{ key, label, usd: term.usd }] : []))
+  if (parts.length !== 3) return null
+  const above = parts.reduce((s, p) => s + Math.max(0, p.usd), 0)
+  return parts.map((p) => ({ ...p, share: above > 0 ? Math.max(0, p.usd) / above : 0 }))
+}
+
+const bps3 =(v: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(3)} bps`
 
 /** The ruler dot's note (design v3.1 fixes A6): paid, expected and the difference as the server sent them, to three decimals. */
 export function dotNote(c: { paidBps: number; expectedBps: number; excessBps: number }): string {

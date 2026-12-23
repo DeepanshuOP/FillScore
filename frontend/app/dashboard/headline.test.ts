@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { barRows, costInsufficientReason, costSentence, describeHeadline, dotNote, gradeView, scopeFacts, totalBpsLabel, totalSentence, unmeasuredNote } from './headline'
+import { barRows, costInsufficientReason, costParts, costSentence, describeHeadline, dotNote, gradeView, scopeFacts, totalBpsLabel, totalSentence, unmeasuredNote } from './headline'
 import type { CostVsExpected } from './scoreV2'
 
 const term = (usd: number, n = 245) => ({ usd, bps: 1, n })
@@ -45,6 +45,22 @@ describe('describeHeadline', () => {
 // Design v3.1 fixes A1 (2026-11-22): the total includes the modelled cost of unfilled orders, which nobody paid, so the
 // sentence says "cost" and names that share. Values are the server's `unfilledCost` (hand fixture in the backend test
 // unfilledCost.test.ts: 2.50 + 2.00 = 4.50 over 2 orders); demo-moderate's served share is 10.63 of 52.08.
+describe('costParts', () => {
+  // execution -0.22, unfilled 10.32, fees 41.98: together 52.08. Only the two costs are drawn, 10.32 + 41.98 = 52.30:
+  // 10.32 / 52.30 = 0.197323..., 41.98 / 52.30 = 0.802676...; the part that was better than the market has no length.
+  it('gives the three parts of the total, each with its share of the costs that were above zero', () => {
+    const p = costParts(BODY)!
+    expect(p.map((x) => [x.key, x.usd])).toEqual([['execution', -0.22], ['missed', 10.32], ['fees', 41.98]])
+    expect(p[0].share).toBe(0)
+    expect(p[1].share).toBeCloseTo(0.197323, 5)
+    expect(p[2].share).toBeCloseTo(0.802677, 5)
+  })
+  it('is null when one part was not measured: a strip with a missing part would not add up', () => {
+    expect(costParts(null)).toBeNull()
+    expect(costParts({ ...BODY, shortfall: { ...BODY.shortfall, totals: { ...BODY.shortfall.totals, opportunity: null } } })).toBeNull()
+  })
+})
+
 describe('totalSentence', () => {
   const withShare = (unfilledCost: unknown) => describeHeadline({ ...BODY, unfilledCost }, true)!
   it('says cost, names the unfilled share, and never says paid', () => {
