@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { describeV2, describeVerify, isScored, verifyBadge, V2Response } from './scoreV2';
+import { describeV2, describeVerify, gradeParts, isScored, verifyBadge, V2Response } from './scoreV2';
 
 const scored = (status: number, body: unknown) => {
   const v = describeV2(status, body);
@@ -19,6 +19,27 @@ const base = (over: Partial<V2Response['result']> = {}): V2Response => ({
     },
     composite: 57.83, grade: 'D', band: [55.1, 60.4], reason: null, orders: 25, fills: 25, ...over,
   },
+});
+
+describe('gradeParts', () => {
+  // the served scores of demo-moderate: 83.6797 prints 84, 100.0000000000002 prints 100 (and its bar stops at 100), 96.5369 prints 97
+  const part = (score: number | null) => ({ score, measured: 607, unmeasured: 0, reason: null });
+  const body = (execution: number | null, grade: string | null = 'A') => ({
+    ...base({ grade, composite: 93.40556873724222, components: { execution: part(execution), fees: part(100.00000000000016), unfilled: part(96.53694971774237) } }),
+    demo: { dataSource: 'synthetic-demo' as const, basis: 'offline build' },
+  });
+  it('gives each part the served score and the words the app prints', () => {
+    expect(gradeParts(200, body(83.67975649398413))).toEqual([
+      { key: 'execution', name: 'Execution cost', score: 83.67975649398413, value: '84' },
+      { key: 'fees', name: 'Fees', score: 100, value: '100 (not independently measured)' },
+      { key: 'unfilled', name: 'Unfilled orders', score: 96.53694971774237, value: '97' },
+    ]);
+  });
+  it('is null without a letter, with a part missing, or without an answer', () => {
+    expect(gradeParts(200, body(83.7, null))).toBeNull();
+    expect(gradeParts(200, body(null))).toBeNull();
+    expect(gradeParts(404, null)).toBeNull();
+  });
 });
 
 describe('describeV2', () => {

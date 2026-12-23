@@ -118,6 +118,20 @@ export function describeV2(status: number, body: unknown): V2View {
   return { kind: 'band', headline: 'No letter grade', detail, ...common };
 }
 
+export interface GradePart { key: string; name: string; score: number; value: string }
+
+/** The scored parts of a graded account, each with its served score (for the length of a bar) and the same words the app prints; null without a letter or with a part missing. */
+export function gradeParts(status: number, body: unknown): GradePart[] | null {
+  const v = describeV2(status, body);
+  if (v.kind !== 'graded') return null;
+  const served = (body as V2Response).result.components;
+  const parts = v.components.flatMap((c) => {
+    const score = served[c.key]?.score;
+    return typeof score === 'number' ? [{ key: c.key, name: c.name, score: Math.min(100, Math.max(0, score)), value: c.value }] : [];
+  });
+  return parts.length === v.components.length ? parts : null;
+}
+
 /** The badge beside the hash. "Verified" is earned only by a verify answer of 200 with match true in this session. */
 export function verifyBadge(status: number | null, body: unknown, verifiable: boolean): { label: string; tone: 'good' | 'bad' | 'neutral' } {
   if (!verifiable) return { label: 'Offline build, hash recorded', tone: 'neutral' };
