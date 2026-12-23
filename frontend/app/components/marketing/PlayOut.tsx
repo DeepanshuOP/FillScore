@@ -19,7 +19,7 @@ const css = (v: Record<string, string>) => v as CSSProperties
 const pct = (v: number) => `${(v * 100).toFixed(3)}%`
 
 /** One served figure as a bar from zero: a cost grows to the right, a gain to the left. */
-function Bar({ name, note, text, to, tone }: { name: string; note: string; text: string; to: number; tone: 'ink' | 'one' | 'two' }) {
+function Bar({ name, note, text, to, tone }: { name: string; note: string; text: string; to: number; tone: 'part' | 'sum' }) {
   const b = barBox(0, to, LIMIT)
   return (
     <div className="s-bar" data-tone={tone}>
@@ -39,16 +39,27 @@ const dwell = (pos: number) => {
 }
 
 /**
- * "Five minutes after one fill": scrolling is time. The steps are plain text in the document; beside them a sticky stage holds the public
- * prints around one demo fill. As the reader moves from step to step the prints play out along the axis, each later mid lands when its
+ * "Five minutes after one fill": scrolling is time. The steps are plain text in the document; beside them (above them on a phone) a sticky
+ * stage holds the public prints around one demo fill. Each step's text also stays in place until the next one takes over, so it can be
+ * read while the page moves. As the reader moves from step to step the prints play out along the axis, each later mid lands when its
  * time is reached, and the split of the cost below changes to that horizon. The server sends the finished drawing (every print, the
  * 5 minute split), which is also what a reader without scripts sees; with reduced motion each step shows its own finished frame.
  */
 export function PlayOut({ data }: { data: PlayData }) {
   const root = useRef<HTMLDivElement>(null)
   const plot = useRef<HTMLDivElement>(null)
+  const stage = useRef<HTMLDivElement>(null)
   const [step, setStep] = useState(HORIZONS.length)
   const reduced = useReducedMotion()
+
+  // on a phone the text stays right under the stage, so it needs the stage's height
+  useEffect(() => {
+    const el = stage.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => root.current?.style.setProperty('--stage', `${el.offsetHeight}px`))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
 
   useEffect(() => {
     const list = root.current?.querySelector('ol')
@@ -69,8 +80,8 @@ export function PlayOut({ data }: { data: PlayData }) {
       const n = STOPS.length
       const read = (p: number) => Math.min(n - 1, Math.max(0, p * n - 0.5))
       const st = ScrollTrigger.create({
-        // the line a step's middle crosses when it is the current one: mid screen beside the stage, low on a phone, where the stage is above
-        trigger: list, start: () => `top ${window.innerWidth >= 1024 ? 55 : 92}%`, end: () => `bottom ${window.innerWidth >= 1024 ? 55 : 92}%`,
+        // the line where one step hands over to the next: a little under the place where the text rests, lower on a phone (it rests under the stage)
+        trigger: list, start: () => `top ${window.innerWidth >= 1024 ? 40 : 72}%`, end: () => `bottom ${window.innerWidth >= 1024 ? 40 : 72}%`,
         onRefresh: (s) => { at.pos = read(s.progress); show() },
         onUpdate: (s) => {
           if (reduced) { at.pos = read(s.progress); show(); return }
@@ -86,7 +97,7 @@ export function PlayOut({ data }: { data: PlayData }) {
   const f = data.fill
   return (
     <div ref={root} className="s-play">
-      <div className="s-play-stage">
+      <div ref={stage} className="s-play-stage">
         <div className="s-play-card">
           <div className="s-play-head">
             <p>BTCUSDT, public prints</p>
@@ -100,7 +111,7 @@ export function PlayOut({ data }: { data: PlayData }) {
             <span className="s-midline" style={css({ '--y': pct(data.midY), '--at': pct(STOPS[0]) })} />
             <span className="s-playhead" />
             {data.horizons.map((x, i) => (
-              <span key={x.id} className="s-land" data-on={step >= i + 1} data-now={step === i + 1} data-side={i === 3 ? 'left' : 'right'}
+              <span key={x.id} className="s-land" data-on={step >= i + 1} data-now={step === i + 1} data-side={i === 3 ? 'left' : i === 2 ? 'room' : 'right'}
                 style={css({ '--px': pct(STOPS[i + 1]), '--y': pct(x.y), '--top': pct(Math.min(x.y, data.midY)), '--h': pct(Math.abs(x.y - data.midY)) })}>
                 <i className="s-gap" /><i className="s-ring" /><b>{x.mid}</b>
               </span>
@@ -112,21 +123,25 @@ export function PlayOut({ data }: { data: PlayData }) {
             {HORIZONS.map((x, i) => <span key={x.id} data-now={step === i + 1} data-last={i === 3} style={{ left: pct(STOPS[i + 1]) }}>{x.tick}</span>)}
           </div>
           <div className="s-bars">
-            <Bar name="Price impact" note="how far the mid moved" text={h ? `${h.bars.impact} bps` : 'needs a later mid'} to={h ? h.bars.impactBps : 0} tone="two" />
-            <Bar name="Realized" note="against the later mid" text={h ? `${h.bars.realized} bps` : 'needs a later mid'} to={h ? h.bars.realizedBps : 0} tone="one" />
-            <Bar name="Effective cost" note="the two together" text={`${f.effective} bps`} to={f.effectiveBps} tone="ink" />
+            <Bar name="Price impact" note="how far the mid moved" text={h ? `${h.bars.impact} bps` : 'not yet'} to={h ? h.bars.impactBps : 0} tone="part" />
+            <Bar name="Realized" note="against the later mid" text={h ? `${h.bars.realized} bps` : 'not yet'} to={h ? h.bars.realizedBps : 0} tone="part" />
+            <Bar name="Effective cost" note="the two together" text={`${f.effective} bps`} to={f.effectiveBps} tone="sum" />
           </div>
         </div>
       </div>
       <ol className="s-steps">
         <li data-now={step === 0}>
-          <h3>The fill</h3>
-          <p>At {f.time} UTC the demo account sold {f.qty} BTC at {f.price}. The mid of the public prints was {f.mid}, so the sale cost {f.effective} bps against it.</p>
+          <div>
+            <h3>The fill</h3>
+            <p>At {f.time} UTC the demo account sold {f.qty} BTC at {f.price}. The mid, halfway between the last buyer-initiated and seller-initiated prints, was {f.mid}. Against it the sale cost {f.effective} bps.</p>
+          </div>
         </li>
         {data.horizons.map((x, i) => (
           <li key={x.id} data-now={step === i + 1}>
-            <h3>{HORIZONS[i].label}</h3>
-            <p>The mid stood at {x.mid}. {SENTENCE[x.id](x)}</p>
+            <div>
+              <h3>{HORIZONS[i].label}</h3>
+              <p>The mid stood at {x.mid}. {SENTENCE[x.id](x, f.effective)}</p>
+            </div>
           </li>
         ))}
       </ol>
@@ -134,8 +149,9 @@ export function PlayOut({ data }: { data: PlayData }) {
   )
 }
 
-const SENTENCE: Record<HorizonId, (h: PlayHorizon) => string> = {
-  '1': (h) => `Price impact was ${h.bars.impact} bps and the realized part was ${h.bars.realized} bps. Added together they are the effective cost.`,
+const SENTENCE: Record<HorizonId, (h: PlayHorizon, effective: string) => string> = {
+  // the two words are explained here, where the first later mid appears
+  '1': (h, effective) => `How far it had moved since the fill is the price impact: ${h.bars.impact} bps. The same sale measured against this later mid is the realized part: ${h.bars.realized} bps. Together they are the ${effective} bps the sale cost.`,
   '15': (h) => `The price had kept falling after the sale, so impact read ${h.bars.impact} bps and the realized part ${h.bars.realized} bps.`,
   '60': (h) => `The price had turned. The same fill now read ${h.bars.impact} bps of impact and ${h.bars.realized} bps realized.`,
   '300': (h) => `Impact ${h.bars.impact} bps, realized ${h.bars.realized} bps. The cost of the fill never changed, only its split did. That is why every split in FillScore names its horizon.`,

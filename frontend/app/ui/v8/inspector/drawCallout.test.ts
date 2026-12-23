@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { decodeDensity, decodePrints } from './decode'
-import { PANEL_MAX, drawInspector, plotRect, printGlyphs, type Layer, type Palette } from './draw'
+import { PANEL_MAX, drawInspector, hexToRgb,plotRect, printGlyphs, type Layer, type Palette } from './draw'
 import { makeScale } from './geometry'
 import { INSIGHT_LEVELS, viewOf, type InspectorManifest, type LevelId } from './inspectorModel'
 
@@ -33,14 +33,29 @@ function layerOf(name: string): Layer {
   const buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer
   if (meta.kind === 'density') {
     const cells = decodeDensity(buf)
-    let maxN = 1
-    for (let i = 0; i < cells.ti.length; i++) maxN = Math.max(maxN, cells.buyN[i] + cells.sellN[i])
-    return { kind: 'density', alpha: 1, cells, grid: meta.grid!, maxN }
+    return { kind: 'density', alpha: 1, cells, grid: meta.grid! }
   }
   return { kind: 'prints', alpha: 1, prints: decodePrints(buf, meta.t0Ms!, meta.refTicks!) }
 }
 
-const intersects = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+/** Deepanshu's rule of 2026-12-23: one neutral line where buyers and sellers cannot be told apart, the two colours where they can. */
+describe('the colours of the field', () => {
+  const [r, g, b] = [hexToRgb(P.buy), hexToRgb(P.sell), hexToRgb(P.ink)].map((c) => `rgba(${c.join(',')},`)
+  for (const [level, coloured] of [['24h', false], ['1h', false], ['1m', true], ['10s', true], ['1s', true], ['5m', false]] as const) {
+    it(`${level}: ${coloured ? 'buyer and seller colours' : 'no buyer or seller colour, one line in ink'}`, () => {
+      const used = new Set<string>()
+      const inner = recordingCtx()
+      const ctx = new Proxy(inner, { get: (t, k) => Reflect.get(t, k), set: (t, k, v) => { if (k === 'fillStyle' || k === 'strokeStyle') used.add(String(v)); return Reflect.set(t, k, v) } })
+      const { view, tile } = viewOf(manifest, level)
+      drawInspector({ ctx, width: 1120, height: 477, palette: P, fonts: { mono: 'mono', body: 'sans' }, view, layers: [layerOf(tile)], level, panelFrac: 0, manifest, horizon: '300', cross: null })
+      const has = (prefix: string) => [...used].some((c) => c.startsWith(prefix))
+      expect([has(r), has(g)]).toEqual([coloured, coloured])
+      if (!coloured) expect(used.has(`${b}0.820)`)).toBe(true)
+    })
+  }
+})
+
+const intersects =(a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 
 for (const [size, w, h] of [['1440 window', 1120, 477], ['390 phone', 362, 399]] as const) {
   describe(`fill callout, ${size} (${w} x ${h} canvas)`, () => {

@@ -16,6 +16,10 @@ describe('the home page data', () => {
     const t = committed.traders.find((x) => x.id === 'demo-moderate')!
     expect([t.letter, t.score.text, t.low.text, t.high.text]).toEqual(['A', '93.4', '92.5', '94.1'])
   })
+  it('the three parts of every day add up to its total, and the 31 totals to $52.08', () => {
+    for (const d of committed.days) if (d.usd !== null) expect(d.fees! + d.unfilled! + d.execution!, d.day).toBeCloseTo(d.usd, 6)
+    expect(committed.days.reduce((s, d) => s + (d.usd ?? 0), 0)).toBeCloseTo(52.08, 2)
+  })
   it('the ledger counts every order placed, as /demo does: 144, 245 and 311 (one of the 311 was not measured)', () => {
     expect(committed.traders.map((t) => t.orders)).toEqual(['144', '245', '311'])
   })

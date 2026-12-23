@@ -67,7 +67,9 @@ describe('controls', () => {
     expect(host.textContent).toContain('Matches the recorded hash.')
   })
   it('day chart: one slider; the keys name each day with its served figure', async () => {
-    await show(<DayChart days={data.days} axis={data.axis} start={3} />)
+    await show(<DayChart days={data.days} start={3} />)
+    expect(host.querySelector('.s-days-dates')!.lastElementChild!.getAttribute('style')).toBe('right: 0px;')   // the last date ends at the plot's edge
+    expect(host.querySelector('.s-days-split')!.textContent).toBe(`Fees ${data.days[3].feesText}Unfilled ${data.days[3].unfilledText}Execution ${data.days[3].executionText}`)
     const s = host.querySelector('[role="slider"]')!
     await press(s, 'Home')
     expect(s.getAttribute('aria-valuetext')).toContain(`${data.days[0].label}: ${data.days[0].text}`)

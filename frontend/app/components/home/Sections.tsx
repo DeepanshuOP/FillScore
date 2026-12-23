@@ -17,7 +17,7 @@ export function Bento() {
       <div className="s-bento">
         <article className="s-cell s-w7">
           <div className="s-cell-text"><h3>What each day cost</h3><p>Fees, unfilled orders and execution, added up for each UTC day.</p></div>
-          <div className="s-cell-body"><DayChart days={data.days} axis={data.axis} start={costliest} /></div>
+          <div className="s-cell-body"><DayChart days={data.days} start={costliest} /></div>
         </article>
         <article className="s-cell s-w5">
           <div className="s-cell-text"><h3>Where the cost came from</h3><p>Three parts that add up to {data.total.usd}, or {data.total.bps} of the value ordered.</p></div>

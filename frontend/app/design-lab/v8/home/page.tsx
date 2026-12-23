@@ -9,7 +9,8 @@ import { ProofStrip, type ProofItem } from '../../../ui/v8/ProofStrip'
 import { TradeInspector } from '../../../ui/v8/inspector/TradeInspector'
 import type { InspectorManifest } from '../../../ui/v8/inspector/inspectorModel'
 import '../../../ui/v8/inspector/inspector.css'
-import { HeroPoster } from '../../../components/home/HeroPoster'
+import { DayPoster } from '../../../components/home/DayPoster'
+import { loadDayLine } from '../../../lib/home/dayLine'
 import { Headline, SUBLINE } from '../../../components/home/Headline'
 import { loadSpark } from '../../../lib/home/sparkData'
 
@@ -59,7 +60,7 @@ export default async function HomeHero({ searchParams }: { searchParams: Promise
                 manifest={manifest}
                 tilesBase="/design-lab/v7/tiles"
                 still={still}
-                poster={<HeroPoster alt={`Still of the Trade Inspector: one ${manifest.figures.sideLabel} fill of ${manifest.figures.text.qty} BTC on a day of public Binance prints.`} />}
+                poster={<DayPoster day={loadDayLine(manifest)} alt={`Still of the Trade Inspector: one ${manifest.figures.sideLabel} fill of ${manifest.figures.text.qty} BTC on a day of public Binance prints.`} />}
               />
             </AppWindow>
           </Plate>

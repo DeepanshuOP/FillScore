@@ -9,13 +9,25 @@
 [data-v8] .v8-insp-readouts dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; }
 [data-v8] .v8-insp-readouts dd > span { font-size: 0.9375rem; font-weight: 600; color: var(--v8-ink); }
 [data-v8] .v8-insp-readouts dd > small { font-size: var(--v8-t-caption-size); color: var(--v8-muted); }
-@media (min-width: 900px) { [data-v8] .v8-insp-readouts { grid-template-columns: repeat(4, auto); justify-content: end; } }
+@media (min-width: 900px) { [data-v8] .v8-insp-readouts { grid-template-columns: repeat(2, auto); justify-content: end; gap: 8px 40px; } }
 
 /* the stage is a fixed-ratio box, so the still, the canvas and the messages never move the page */
 [data-v8] .v8-insp-stage { position: relative; aspect-ratio: 10 / 11; width: 100%; background: var(--v8-card); overflow: hidden; }
 @media (min-width: 720px) { [data-v8] .v8-insp-stage { aspect-ratio: 2.35 / 1; } }
 [data-v8] .v8-insp-poster, [data-v8] .v8-insp-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-[data-v8] .v8-insp-poster picture, [data-v8] .v8-insp-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* the server's first frame: the same margins as the canvas (62 14 12 28); labels the canvas leaves out in a small plot are hidden here too */
+[data-v8] .v8-insp-poster { container-type: size; }
+[data-v8] .s-day { position: absolute; inset: 12px 14px 28px 62px; border: 1px solid var(--v8-hairline); font: 500 12px/1 var(--v8-font-mono); color: var(--v8-muted); }
+[data-v8] .s-day svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+[data-v8] .s-day path { fill: none; stroke: var(--v8-ink); stroke-opacity: 0.82; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+[data-v8] .s-day-price { position: absolute; left: 0; right: 0; border-top: 1px solid var(--v8-hairline); }
+[data-v8] .s-day-time { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--v8-hairline); }
+[data-v8] .s-day small { position: absolute; font-size: inherit; white-space: nowrap; }
+[data-v8] .s-day-price small { right: calc(100% + 8px); top: 0; transform: translateY(-50%); }
+[data-v8] .s-day-time small { left: 0; top: calc(100% + 8px); transform: translateX(-50%); }
+[data-v8] .s-day > i { position: absolute; width: 13px; height: 13px; margin: -6.5px; border-radius: 50%; background: var(--v8-ink); box-shadow: 0 0 0 1.5px var(--v8-card); }
+@container (max-height: 403px) { [data-v8] .s-day-price[data-minor="true"] { display: none; } }
+@container (max-width: 1050px) { [data-v8] .s-day-time[data-minor="true"] { display: none; } }
 [data-v8] .v8-insp-poster[data-hidden="true"] { visibility: hidden; }
 [data-v8] .v8-insp-canvas { display: block; opacity: 0; touch-action: pan-y; cursor: crosshair; }
 [data-v8] .v8-insp-canvas[data-ready="true"] { opacity: 1; transition: opacity var(--v8-dur-base) var(--v8-ease-out); }
@@ -28,11 +40,21 @@
 :root[data-theme="dark"] [data-v8] .v8-poster-dark { display: block; }
 
 [data-v8] .v8-insp-foot { display: grid; gap: 8px 16px; padding: 10px 12px 12px; border-top: 1px solid var(--v8-hairline); }
-[data-v8] .v8-insp-readline { min-height: 2.6em; margin: 0; color: var(--v8-ink); line-height: 1.3; overflow-wrap: anywhere; }
+[data-v8] .v8-insp-later { display: grid; gap: 16px; padding-top: 10px; border-top: 1px solid var(--v8-hairline); }
+[data-v8] .v8-insp-later dl { display: grid; gap: 12px 32px; margin: 0; }
+[data-v8] .v8-insp-later dl > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; }
+[data-v8] .v8-insp-later dt { font-size: var(--v8-t-small-size); font-weight: 600; }
+[data-v8] .v8-insp-later dd { margin: 0; }
+[data-v8] .v8-insp-later dd > span { margin-right: 8px; font-size: 0.9375rem; font-weight: 600; }
+[data-v8] .v8-insp-later dd > small { font-size: var(--v8-t-caption-size); color: var(--v8-muted); }
+[data-v8] .v8-insp-later dd > p { margin: 2px 0 0; font-size: var(--v8-t-figure-size); line-height: 1.4; color: var(--v8-muted); }
+@media (min-width: 900px) { [data-v8] .v8-insp-later { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); gap: 16px 40px; align-items: center; } [data-v8] .v8-insp-later dl { grid-template-columns: 1fr 1fr; } }
+[data-v8] .v8-insp-readline { margin: 0; color: var(--v8-ink); line-height: 1.3; overflow-wrap: anywhere; }
 [data-v8] .v8-insp-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--v8-t-caption-size); font-weight: 500; color: var(--v8-muted); }
 [data-v8] .v8-insp-legend span { display: inline-flex; align-items: center; gap: 6px; }
 [data-v8] .v8-insp-horizon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-@media (min-width: 900px) { [data-v8] .v8-insp-foot { grid-template-columns: 1fr auto; } [data-v8] .v8-insp-readline { grid-column: 1 / -1; } }
+@media (min-width: 900px) { [data-v8] .v8-insp-foot { grid-template-columns: 1fr auto; } }
+@media (max-width: 899px) { [data-v8] .v8-insp-readline { min-height: 2.6em; } }
 
 /* ---------- home hero ---------- */
 /* top padding 112 px at 1440 (40 + 5vw), so the top of the product window shows above the fold at 1440 x 900 */

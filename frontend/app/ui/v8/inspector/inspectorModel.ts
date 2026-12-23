@@ -48,6 +48,18 @@ export function readoutsFor(m: InspectorManifest, horizon: string) {
   }
 }
 
+/**
+ * What the two later-mid figures mean, in plain words. They are signed by the side of the fill: impact is minus when the mid then
+ * moved against the direction of the fill, so for a sale a minus means the price rose and for a purchase that it fell.
+ */
+export function splitWords(sideLabel: string, name: string): { impact: string; realized: string } {
+  const sale = sideLabel === 'SELL'
+  return {
+    impact: `How far the mid had moved ${name} later. Minus means it ${sale ? 'rose' : 'fell'}.`,
+    realized: `The same ${sale ? 'sale' : 'purchase'} measured against that later mid.`,
+  }
+}
+
 export type Overlay = { field: 'density' | 'prints'; fill: boolean; mid: boolean; quotePrints: boolean; caliper: 'effective' | 'signed' | null }
 
 /** Density at the two wide levels, single prints from one minute down; the fill marker everywhere; the caliper at 1 s and +5 min only. */

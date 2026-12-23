@@ -12,241 +12,405 @@
    "label": "Jan 1",
    "orders": 7,
    "usd": 1.215887029404862,
-   "text": "$1.22"
+   "text": "$1.22",
+   "fees": 1.2541448776423147,
+   "unfilled": 0,
+   "execution": -0.03825784823745271,
+   "feesText": "$1.25",
+   "unfilledText": "$0.00",
+   "executionText": "−$0.04"
   },
   {
    "day": "2024-01-02",
    "label": "Jan 2",
    "orders": 3,
    "usd": 0.4495016370988903,
-   "text": "$0.45"
+   "text": "$0.45",
+   "fees": 0.45956992271493535,
+   "unfilled": 0,
+   "execution": -0.010068285616045058,
+   "feesText": "$0.46",
+   "unfilledText": "$0.00",
+   "executionText": "−$0.01"
   },
   {
    "day": "2024-01-03",
    "label": "Jan 3",
    "orders": 13,
    "usd": 2.6017047164217555,
-   "text": "$2.60"
+   "text": "$2.60",
+   "fees": 2.3392318055586263,
+   "unfilled": 0.31405138648176906,
+   "execution": -0.051578475618639874,
+   "feesText": "$2.34",
+   "unfilledText": "$0.31",
+   "executionText": "−$0.05"
   },
   {
    "day": "2024-01-04",
    "label": "Jan 4",
    "orders": 14,
    "usd": 4.100117370110826,
-   "text": "$4.10"
+   "text": "$4.10",
+   "fees": 2.28602451591008,
+   "unfilled": 1.8509251615176376,
+   "execution": -0.03683230731689102,
+   "feesText": "$2.29",
+   "unfilledText": "$1.85",
+   "executionText": "−$0.04"
   },
   {
    "day": "2024-01-05",
    "label": "Jan 5",
    "orders": 7,
    "usd": 1.2089657350293017,
-   "text": "$1.21"
+   "text": "$1.21",
+   "fees": 0.8807505923125507,
+   "unfilled": 0.3393259897956677,
+   "execution": -0.011110847078916686,
+   "feesText": "$0.88",
+   "unfilledText": "$0.34",
+   "executionText": "−$0.01"
   },
   {
    "day": "2024-01-06",
    "label": "Jan 6",
    "orders": 7,
    "usd": 2.0214411660590486,
-   "text": "$2.02"
+   "text": "$2.02",
+   "fees": 1.24479837500588,
+   "unfilled": 0.7933941593753728,
+   "execution": -0.016751368322204252,
+   "feesText": "$1.24",
+   "unfilledText": "$0.79",
+   "executionText": "−$0.02"
   },
   {
    "day": "2024-01-07",
    "label": "Jan 7",
    "orders": 6,
    "usd": 0.7476377633020034,
-   "text": "$0.75"
+   "text": "$0.75",
+   "fees": 0.738607542247707,
+   "unfilled": 0,
+   "execution": 0.009030221054296406,
+   "feesText": "$0.74",
+   "unfilledText": "$0.00",
+   "executionText": "$0.01"
   },
   {
    "day": "2024-01-08",
    "label": "Jan 8",
    "orders": 12,
    "usd": 2.479092822137479,
-   "text": "$2.48"
+   "text": "$2.48",
+   "fees": 2.528004125945181,
+   "unfilled": 0,
+   "execution": -0.04891130380770203,
+   "feesText": "$2.53",
+   "unfilledText": "$0.00",
+   "executionText": "−$0.05"
   },
   {
    "day": "2024-01-09",
    "label": "Jan 9",
    "orders": 4,
    "usd": 0.8408791367676921,
-   "text": "$0.84"
+   "text": "$0.84",
+   "fees": 0.8412476150690215,
+   "unfilled": 0,
+   "execution": -0.0003684783013293558,
+   "feesText": "$0.84",
+   "unfilledText": "$0.00",
+   "executionText": "<$0.01"
   },
   {
    "day": "2024-01-10",
    "label": "Jan 10",
    "orders": 11,
    "usd": 1.9804274110458915,
-   "text": "$1.98"
+   "text": "$1.98",
+   "fees": 1.9825205655767946,
+   "unfilled": 0,
+   "execution": -0.0020931545309030852,
+   "feesText": "$1.98",
+   "unfilledText": "$0.00",
+   "executionText": "<$0.01"
   },
   {
    "day": "2024-01-11",
    "label": "Jan 11",
    "orders": 14,
    "usd": 2.1896505929902506,
-   "text": "$2.19"
+   "text": "$2.19",
+   "fees": 2.2010327976551536,
+   "unfilled": 0,
+   "execution": -0.011382204664903028,
+   "feesText": "$2.20",
+   "unfilledText": "$0.00",
+   "executionText": "−$0.01"
   },
   {
    "day": "2024-01-12",
    "label": "Jan 12",
    "orders": 7,
    "usd": 1.8183210432905592,
-   "text": "$1.82"
+   "text": "$1.82",
+   "fees": 1.0154839958596755,
+   "unfilled": 0.8345963039307244,
+   "execution": -0.03175925649984068,
+   "feesText": "$1.02",
+   "unfilledText": "$0.83",
+   "executionText": "−$0.03"
   },
   {
    "day": "2024-01-13",
    "label": "Jan 13",
    "orders": 13,
    "usd": 3.4001784793307634,
-   "text": "$3.40"
+   "text": "$3.40",
+   "fees": 2.0370176797626565,
+   "unfilled": 1.4154615295099364,
+   "execution": -0.05230072994182944,
+   "feesText": "$2.04",
+   "unfilledText": "$1.42",
+   "executionText": "−$0.05"
   },
   {
    "day": "2024-01-14",
    "label": "Jan 14",
    "orders": 1,
    "usd": 0.18455821187828914,
-   "text": "$0.18"
+   "text": "$0.18",
+   "fees": 0.18455821187828914,
+   "unfilled": 0,
+   "execution": 0,
+   "feesText": "$0.18",
+   "unfilledText": "$0.00",
+   "executionText": "$0.00"
   },
   {
    "day": "2024-01-15",
    "label": "Jan 15",
    "orders": 10,
    "usd": 2.8521131288970882,
-   "text": "$2.85"
+   "text": "$2.85",
+   "fees": 1.5148552405369196,
+   "unfilled": 1.3565751551480394,
+   "execution": -0.019317266787870713,
+   "feesText": "$1.51",
+   "unfilledText": "$1.36",
+   "executionText": "−$0.02"
   },
   {
    "day": "2024-01-16",
    "label": "Jan 16",
    "orders": 9,
    "usd": 4.601252721614674,
-   "text": "$4.60"
+   "text": "$4.60",
+   "fees": 1.3408322947924018,
+   "unfilled": 3.3056525791422486,
+   "execution": -0.04523215231997613,
+   "feesText": "$1.34",
+   "unfilledText": "$3.31",
+   "executionText": "−$0.05"
   },
   {
    "day": "2024-01-17",
    "label": "Jan 17",
    "orders": 8,
    "usd": 1.1999153172261339,
-   "text": "$1.20"
+   "text": "$1.20",
+   "fees": 1.2446881653981832,
+   "unfilled": 0,
+   "execution": -0.044772848172049295,
+   "feesText": "$1.24",
+   "unfilledText": "$0.00",
+   "executionText": "−$0.04"
   },
   {
    "day": "2024-01-18",
    "label": "Jan 18",
    "orders": 7,
    "usd": 1.431886470981705,
-   "text": "$1.43"
+   "text": "$1.43",
+   "fees": 1.486381202021168,
+   "unfilled": 0,
+   "execution": -0.05449473103946301,
+   "feesText": "$1.49",
+   "unfilledText": "$0.00",
+   "executionText": "−$0.05"
   },
   {
    "day": "2024-01-19",
    "label": "Jan 19",
    "orders": 13,
    "usd": 2.219592913830026,
-   "text": "$2.22"
+   "text": "$2.22",
+   "fees": 2.2410906901271543,
+   "unfilled": 0,
+   "execution": -0.021497776297128457,
+   "feesText": "$2.24",
+   "unfilledText": "$0.00",
+   "executionText": "−$0.02"
   },
   {
    "day": "2024-01-20",
    "label": "Jan 20",
    "orders": 7,
    "usd": 1.0991237505687956,
-   "text": "$1.10"
+   "text": "$1.10",
+   "fees": 1.0942140820871449,
+   "unfilled": 0,
+   "execution": 0.004909668481650753,
+   "feesText": "$1.09",
+   "unfilledText": "$0.00",
+   "executionText": "<$0.01"
   },
   {
    "day": "2024-01-21",
    "label": "Jan 21",
    "orders": 7,
    "usd": 1.286516520352573,
-   "text": "$1.29"
+   "text": "$1.29",
+   "fees": 1.276774937008463,
+   "unfilled": 0,
+   "execution": 0.009741583344110127,
+   "feesText": "$1.28",
+   "unfilledText": "$0.00",
+   "executionText": "$0.01"
   },
   {
    "day": "2024-01-22",
    "label": "Jan 22",
    "orders": 5,
    "usd": 1.1278977777111594,
-   "text": "$1.13"
+   "text": "$1.13",
+   "fees": 1.161115278472756,
+   "unfilled": 0,
+   "execution": -0.033217500761596686,
+   "feesText": "$1.16",
+   "unfilledText": "$0.00",
+   "executionText": "−$0.03"
   },
   {
    "day": "2024-01-23",
    "label": "Jan 23",
    "orders": 3,
    "usd": 0.489967728188853,
-   "text": "$0.49"
+   "text": "$0.49",
+   "fees": 0.5165809128190306,
+   "unfilled": 0,
+   "execution": -0.026613184630177644,
+   "feesText": "$0.52",
+   "unfilledText": "$0.00",
+   "executionText": "−$0.03"
   },
   {
    "day": "2024-01-24",
    "label": "Jan 24",
    "orders": 10,
    "usd": 2.2289348259239063,
-   "text": "$2.23"
+   "text": "$2.23",
+   "fees": 2.2238656797613614,
+   "unfilled": 0,
+   "execution": 0.005069146162544946,
+   "feesText": "$2.22",
+   "unfilledText": "$0.00",
+   "executionText": "$0.01"
   },
   {
    "day": "2024-01-25",
    "label": "Jan 25",
    "orders": 7,
    "usd": 1.0315471072346742,
-   "text": "$1.03"
+   "text": "$1.03",
+   "fees": 1.0333820247943541,
+   "unfilled": 0,
+   "execution": -0.001834917559679905,
+   "feesText": "$1.03",
+   "unfilledText": "$0.00",
+   "executionText": "<$0.01"
   },
   {
    "day": "2024-01-26",
    "label": "Jan 26",
    "orders": 5,
    "usd": 1.0701549147813485,
-   "text": "$1.07"
+   "text": "$1.07",
+   "fees": 1.0804358723461454,
+   "unfilled": 0,
+   "execution": -0.010280957564796855,
+   "feesText": "$1.08",
+   "unfilledText": "$0.00",
+   "executionText": "−$0.01"
   },
   {
    "day": "2024-01-27",
    "label": "Jan 27",
    "orders": 5,
    "usd": 0.8189464556742498,
-   "text": "$0.82"
+   "text": "$0.82",
+   "fees": 0.6778653471692754,
+   "unfilled": 0.1356627418722718,
+   "execution": 0.005418366632702648,
+   "feesText": "$0.68",
+   "unfilledText": "$0.14",
+   "executionText": "$0.01"
   },
   {
    "day": "2024-01-28",
    "label": "Jan 28",
    "orders": 13,
    "usd": 2.751016013494839,
-   "text": "$2.75"
+   "text": "$2.75",
+   "fees": 2.7836545877879098,
+   "unfilled": 0,
+   "execution": -0.03263857429307082,
+   "feesText": "$2.78",
+   "unfilledText": "$0.00",
+   "executionText": "−$0.03"
   },
   {
    "day": "2024-01-29",
    "label": "Jan 29",
    "orders": 8,
    "usd": 0.890737776078659,
-   "text": "$0.89"
+   "text": "$0.89",
+   "fees": 0.8653081488250137,
+   "unfilled": 0,
+   "execution": 0.02542962725364528,
+   "feesText": "$0.87",
+   "unfilledText": "$0.00",
+   "executionText": "$0.03"
   },
   {
    "day": "2024-01-30",
    "label": "Jan 30",
    "orders": 5,
    "usd": 0.9597880273750404,
-   "text": "$0.96"
+   "text": "$0.96",
+   "fees": 0.943437861504984,
+   "unfilled": 0,
+   "execution": 0.016350165870056443,
+   "feesText": "$0.94",
+   "unfilledText": "$0.00",
+   "executionText": "$0.02"
   },
   {
    "day": "2024-01-31",
    "label": "Jan 31",
    "orders": 4,
    "usd": 0.7808059047620733,
-   "text": "$0.78"
+   "text": "$0.78",
+   "fees": 0.49882711805808383,
+   "unfilled": 0.28589100318950067,
+   "execution": -0.003912216485511155,
+   "feesText": "$0.50",
+   "unfilledText": "$0.29",
+   "executionText": "<$0.01"
   }
  ],
- "axis": {
-  "min": 0,
-  "max": 6,
-  "ticks": [
-   {
-    "usd": 0,
-    "text": "$0"
-   },
-   {
-    "usd": 2,
-    "text": "$2"
-   },
-   {
-    "usd": 4,
-    "text": "$4"
-   },
-   {
-    "usd": 6,
-    "text": "$6"
-   }
-  ]
- },
  "parts": [
   {
    "key": "execution",

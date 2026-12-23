@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockLabel, easeInOut, lerpView, makeScale, nearestIndex, niceStep, niceTimeStep, priceTicks, timeTicks } from './geometry'
+import { clockLabel, colourShare, easeInOut, fitPrices, highLow, lerpAround, lerpView, makeScale, nearestIndex, niceStep, niceTimeStep, priceTicks, tileAlphas, timeTicks, tourAt } from './geometry'
 
 describe('nearestIndex: binary search over ascending times', () => {
   const ts = [10, 20, 20, 35]
@@ -29,6 +29,88 @@ describe('lerpView: the zoom camera moves in log scale', () => {
     expect(m.t0).toBeCloseTo(75, 9); expect(m.t1).toBeCloseTo(275, 9)
     expect(m.pLo).toBeCloseTo(12.5, 9); expect(m.pHi).toBeCloseTo(32.5, 9)
   })
+})
+
+describe('lerpAround: a zoom that keeps the fill in sight', () => {
+  const a = { t0: 0, t1: 100, pLo: 0, pHi: 10 }
+  const b = { t0: 70, t1: 74, pLo: 4, pHi: 6.5 }
+  const focus = { t: 73, p: 5 }
+  it('u = 0 is a and u = 1 is b', () => {
+    expect(lerpAround(a, b, focus, 0)).toEqual(a)
+    expect(lerpAround(a, b, focus, 1)).toEqual(b)
+  })
+  it('u = 0.5: time span sqrt(100 x 4) = 20, the fill at (0.73 + 0.75) / 2 = 0.74 of it, so 73 - 14.8 = 58.2 to 78.2; price span sqrt(10 x 2.5) = 5, place (0.5 + 0.4) / 2 = 0.45, so 2.75 to 7.75', () => {
+    const m = lerpAround(a, b, focus, 0.5)
+    expect(m.t0).toBeCloseTo(58.2, 9); expect(m.t1).toBeCloseTo(78.2, 9)
+    expect(m.pLo).toBeCloseTo(2.75, 9); expect(m.pHi).toBeCloseTo(7.75, 9)
+  })
+  it('the fill is inside the window all the way (lerpView loses it: at 0.9 its span is 100^0.1 x 4^0.9 = 5.52 around 69.8, up to 72.56)', () => {
+    for (let u = 0; u <= 1; u += 0.05) {
+      const m = lerpAround(a, b, focus, u)
+      expect(m.t0).toBeLessThan(73); expect(m.t1).toBeGreaterThan(73)
+    }
+    expect(lerpView(a, b, 0.9).t1).toBeLessThan(73)
+  })
+})
+
+describe('tourAt: one camera through several views', () => {
+  // spans 1000, 100, 10: two parts of ln 10 each, so half way is the middle view and a quarter is the middle of the first part
+  const views = [{ t0: 0, t1: 1000, pLo: 0, pHi: 10 }, { t0: 450, t1: 550, pLo: 4, pHi: 6 }, { t0: 495, t1: 505, pLo: 4.9, pHi: 5.1 }]
+  const focus = { t: 500, p: 5 }
+  it('starts at the first view, passes the middle one, ends at the last', () => {
+    expect(tourAt(views, focus, 0)).toEqual({ i: 0, v: 0, view: views[0] })
+    const mid = tourAt(views, focus, 0.5)
+    expect(mid.view.t1 - mid.view.t0).toBeCloseTo(100, 6)
+    expect(tourAt(views, focus, 1).view).toEqual(views[2])
+  })
+  it('a quarter of the way: v = 0.5 of part 0, span sqrt(1000 x 100) = 316.23', () => {
+    const q = tourAt(views, focus, 0.25)
+    expect([q.i, +q.v.toFixed(9)]).toEqual([0, 0.5])
+    expect(q.view.t1 - q.view.t0).toBeCloseTo(316.2278, 3)
+  })
+})
+
+describe('tileAlphas', () => {
+  it('going in: only the wide tile up to 0.55, both at 0.8, only the narrow one at the end', () => {
+    expect(tileAlphas(0.5, false)).toEqual({ from: 1, to: 0 })
+    // 0.8: (0.8 - 0.55) / 0.3 = 0.8333, smooth = 0.6944 x (3 - 1.6667) = 0.9259
+    expect(tileAlphas(0.8, false).from).toBe(1); expect(tileAlphas(0.8, false).to).toBeCloseTo(0.9259, 3)
+    expect(tileAlphas(1, false)).toEqual({ from: 0, to: 1 })
+  })
+  it('going out is the same way backwards', () => {
+    expect(tileAlphas(0, true)).toEqual({ from: 1, to: 0 })
+    expect(tileAlphas(0.5, true)).toEqual({ from: 0, to: 1 })
+  })
+})
+
+describe('colourShare: the colours come in when the trades can be told apart', () => {
+  it('the minute (3,969 trades) on a desktop plot of 1,044 px is 3.8 a pixel: full colour; on a phone plot of 286 px it is 13.9: none', () => {
+    expect(colourShare(3969 / 1044)).toBe(1)
+    expect(colourShare(3969 / 286)).toBe(0)
+  })
+  it('ten seconds (637 trades) are coloured on both; five minutes (12,225) on neither: 11.7 a pixel at 1,044', () => {
+    expect([637 / 1044, 637 / 286].map(colourShare)).toEqual([1, 1])
+    expect([12225 / 1044, 12225 / 286].map(colourShare)).toEqual([0, 0])
+  })
+  it('half way in log scale between 4 and 9, sqrt(36) = 6, is 0.5', () => { expect(colourShare(6)).toBeCloseTo(0.5, 9) })
+})
+
+describe('fitPrices: the price window of a zoom follows the prices on screen', () => {
+  it('ends keep their own window; a step between is the geometric mean of its neighbours: above the fill 8, 2, 1 -> (8 x 2 x 1)^(1/3) = 2.5198', () => {
+    const f = fitPrices([{ lo: 96, hi: 108 }, { lo: 98, hi: 102 }, { lo: 99, hi: 101 }], 100, 1)
+    expect([f[0], f[2]].map((w) => [+w.lo.toFixed(9), +w.hi.toFixed(9)])).toEqual([[96, 108], [99, 101]])
+    expect(f[1].hi).toBeCloseTo(102.5198, 4)
+    expect(f[1].lo).toBeCloseTo(98, 9)   // below: 4, 2, 1 -> 8^(1/3) = 2
+  })
+})
+
+describe('highLow: one line through many marks', () => {
+  it('keeps the lowest and the highest of each bucket, the nearer one first', () => {
+    // bucket 0: y 5, 9, 2 -> 2 then 9 (the line starts at the lowest); bucket 1: y 3, 8 -> 9 is nearer to 8, so 8 then 3; bucket 2: one mark
+    const x = [0, 0, 0, 1, 1, 2], y = [5, 9, 2, 3, 8, 4]
+    expect(highLow(6, (i) => x[i], (i) => x[i], (i) => y[i])).toEqual([[0, 2], [0, 9], [1, 8], [1, 3], [2, 4]])
+  })
+  it('no marks, no line', () => { expect(highLow(0, () => 0, () => 0, () => 0)).toEqual([]) })
 })
 
 describe('easeInOut', () => {

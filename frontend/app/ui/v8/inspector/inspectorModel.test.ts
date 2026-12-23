@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { loadTile, TileError } from './loadTile'
-import { INSIGHT_LEVELS, cellReadout, levelFacts, overlayFor, printReadout, readoutsFor, signedRows, sparkMarker, sparkPoints, type InspectorManifest } from './inspectorModel'
+import { INSIGHT_LEVELS, cellReadout, levelFacts, overlayFor, printReadout, readoutsFor, signedRows, sparkMarker, sparkPoints, splitWords, type InspectorManifest } from './inspectorModel'
 
 // A small manifest with the same shape as the served one. Values are copied from the real manifest's strings, not computed.
 const M = {
@@ -33,6 +33,14 @@ describe('readoutsFor: every string is a served string', () => {
     expect(r.realized.main).toBe('insufficient data')
     expect(r.impact.main).toBe('insufficient data')
     expect(JSON.stringify(r.realized)).not.toMatch(/\b0\b/)
+  })
+})
+
+describe('splitWords: impact is signed by the side', () => {
+  it('the demo sale: the mid went from 42,555.415 to 42,687.165, so it rose and the impact is minus', () => {
+    expect(splitWords('SELL', '5 min').impact).toBe('How far the mid had moved 5 min later. Minus means it rose.')
+    expect(splitWords('BUY', '5 min').impact).toContain('Minus means it fell.')
+    expect(splitWords('SELL', '5 min').realized).toBe('The same sale measured against that later mid.')
   })
 })
 

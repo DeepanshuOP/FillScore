@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { glyphRadius, hexToRgb, mixRgb, plotRect, printGlyphs, rgba } from './draw'
+import { columnLevels, glyphRadius, hexToRgb,plotRect, printGlyphs, rgba } from './draw'
 
 describe('printGlyphs: prints at their true time and price', () => {
   // view: t 1000..2000 ms, price 100..200 ticks. Plot rectangle x 50, y 20, 400 wide, 200 high.
@@ -26,6 +26,13 @@ describe('glyphRadius', () => {
   it('shrinks in a wide window, never below 0.3 of the size: bucket 0 in 305 s is 1.2 x 0.3 = 0.36', () => { expect(glyphRadius(0, 305_000)).toBeCloseTo(0.36, 12) })
 })
 
+describe('columnLevels: the average price row of a time column', () => {
+  it('column 3 has 3 trades on row 10 and 1 on row 14: (30 + 14) / 4 = 11; column 4 has one row', () => {
+    const c = { ti: Int32Array.from([3, 3, 4]), pi: Int32Array.from([10, 14, 7]), buyN: Int32Array.from([1, 1, 2]), sellN: Int32Array.from([2, 0, 0]), buyVol: new Float64Array(3), sellVol: new Float64Array(3) }
+    expect([...columnLevels(c)]).toEqual([11, 11, 7])
+  })
+})
+
 describe('plotRect', () => {
   it('400 x 300 with no panel: x 62, y 12, width 400 - 62 - 14 = 324, height 300 - 12 - 28 = 260', () => {
     expect(plotRect(400, 300, 0)).toEqual({ x: 62, y: 12, w: 324, h: 260 })
@@ -34,10 +41,4 @@ describe('plotRect', () => {
 })
 
 describe('colour helpers', () => {
-  it('hex to rgb and rgba text', () => { expect(hexToRgb('#1F5FD6')).toEqual([31, 95, 214]); expect(rgba('#FFFFFF', 0.5)).toBe('rgba(255,255,255,0.500)') })
-  it('mixing buyer blue and seller orange by volume share: 0 is the first colour and 1 the second', () => {
-    expect(mixRgb('#000000', '#FFFFFF', 0)).toEqual([0, 0, 0])
-    expect(mixRgb('#000000', '#FFFFFF', 1)).toEqual([255, 255, 255])
-    expect(mixRgb('#000000', '#FFFFFF', 0.5)).toEqual([128, 128, 128])
-  })
-})
+  it('hex to rgb and rgba text', () => { expect(hexToRgb('#1F5FD6')).toEqual([31, 95, 214]); expect(rgba('#FFFFFF', 0.5)).toBe('rgba(255,255,255,0.500)') })})

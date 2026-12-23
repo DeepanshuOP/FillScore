@@ -5,8 +5,8 @@ import { SegmentedTabs, type TabItem } from '../SegmentedTabs'
 import { useReducedMotion } from '../useReducedMotion'
 import { decodeDensity, decodePrints, type Density, type Prints } from './decode'
 import { PANEL_MAX, drawInspector, plotRect, type CalloutState, type Cross, type Layer, type Palette } from './draw'
-import { easeInOut, lerpView, makeScale, nearestIndex, type View } from './geometry'
-import { INSIGHT_LEVELS, cellReadout, levelFacts, printReadout, readoutsFor, viewOf, type Horizon, type InspectorManifest, type LevelId } from './inspectorModel'
+import { easeInOut, fitPrices, makeScale, nearestIndex, tileAlphas, tourAt, type View } from './geometry'
+import { INSIGHT_LEVELS, cellReadout, levelFacts, printReadout, readoutsFor, splitWords, viewOf, type Horizon, type InspectorManifest, type LevelId } from './inspectorModel'
 import { TileError, loadTile } from './loadTile'
 
 const LEVEL_ITEMS: TabItem[] = [
@@ -17,10 +17,21 @@ const HORIZONS: TabItem[] = [{ id: '1', label: '1 s' }, { id: '15', label: '15 s
 const HORIZON_NAME: Record<string, string> = { '1': '1 s', '15': '15 s', '60': '1 min', '300': '5 min' }
 
 type Loaded =
-  | { kind: 'density'; cells: Density; grid: { t0Ms: number; dtMs: number; p0Ticks: number; dpTicks: number }; maxN: number; index: Map<number, number> }
+  | { kind: 'density'; cells: Density; grid: { t0Ms: number; dtMs: number; p0Ticks: number; dpTicks: number }; index: Map<number, number> }
   | { kind: 'prints'; prints: Prints }
 
-type Anim = { view: View; from: string; to: string; u: number; panel: number; raf: number }
+/** The camera: its window, the two tiles it is between (`u` of the way; `out` when the window grows) and the height of the lower panel. */
+type Anim = { view: View; from: string; to: string; u: number; out: boolean; panel: number; raf: number }
+/** A place the camera goes through. `at` is the offset of the fill's label card from the fill there. */
+type Stop = { level: LevelId; view: View; tile: string; panel: number; at: { dx: number; dy: number } | null }
+
+const ZOOM_MS = 700
+/** The opening zoom, from the day into the second of the sale: long enough to see each scale pass, eased at both ends. */
+const INTRO_MS = 5200
+const STEPS = 160
+const INTRO: LevelId[] = ['24h', '1h', '1m', '10s', '1s']
+const gentle = (u: number) => 0.5 - 0.5 * Math.cos(Math.PI * u)
+const wantsStill = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function readPalette(el: HTMLElement): Palette {
   const cs = getComputedStyle(el)
@@ -32,13 +43,18 @@ function readPalette(el: HTMLElement): Palette {
  * The Trade Inspector: one real fill, zoomed from a day to a second and then forward five minutes, drawn on a 2D canvas from the
  * v7 tiles. Tabs animate the camera (no scroll hijacking). A still image (`poster`) is in the page first and is the LCP element; the
  * canvas takes over when the first tile has loaded. If a tile does not load within the time limit, the still stays and the page says so.
+ *
+ * `intro`: the first time most of the chart is on screen, the camera goes once from the day into the second of the fill. Any touch, click
+ * or key stops it where it is. With reduced motion the chart opens on that last view instead.
  */
-export function TradeInspector({ manifest, tilesBase, poster, still = false }: { manifest: InspectorManifest; tilesBase: string; poster?: ReactNode; still?: boolean }) {
+export function TradeInspector({ manifest, tilesBase, poster, still = false, intro = false }: { manifest: InspectorManifest; tilesBase: string; poster?: ReactNode; still?: boolean; intro?: boolean }) {
   const uid = useId()
   const reduced = useReducedMotion()
   const [level, setLevel] = useState<LevelId>('24h')
   const [horizon, setHorizon] = useState<Horizon>('300')
   const [ready, setReady] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const [coloured, setColoured] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [readout, setReadout] = useState('')
   const box = useRef<HTMLDivElement>(null)
@@ -55,6 +71,8 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false }: {
   useEffect(() => { reducedRef.current = reduced }, [reduced])
 
   const readouts = useMemo(() => readoutsFor(manifest, horizon), [manifest, horizon])
+  const sale = manifest.figures.sideLabel === 'SELL' ? 'sale' : 'purchase'
+  const words = splitWords(manifest.figures.sideLabel, HORIZON_NAME[horizon])
   const facts = useMemo(() => levelFacts(manifest, level), [manifest, level])
 
   const layersNow = useCallback((): Layer[] => {
@@ -63,11 +81,12 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false }: {
     const mk = (name: string, alpha: number): Layer | null => {
       const t = tiles.current[name]
       if (!t) return null
-      return t.kind === 'density' ? { kind: 'density', alpha, cells: t.cells, grid: t.grid, maxN: t.maxN } : { kind: 'prints', alpha, prints: t.prints }
+      return t.kind === 'density' ? { kind: 'density', alpha, cells: t.cells, grid: t.grid } : { kind: 'prints', alpha, prints: t.prints }
     }
     if (a.from === a.to) return [mk(a.to, 1)].filter((x): x is Layer => x !== null)
-    const to = mk(a.to, a.u)
-    const from = mk(a.from, to ? 1 - a.u : 1)
+    const k = tileAlphas(a.u, a.out)
+    const to = mk(a.to, tiles.current[a.from] ? k.to : 1)
+    const from = mk(a.from, to ? k.from : 1)
     return [from, to].filter((x): x is Layer => x !== null)
   }, [])
 
@@ -83,7 +102,8 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false }: {
     const dpr = Math.min(3, window.devicePixelRatio || 1)
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr) }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    drawInspector({ state: callout.current, ctx, width: w, height: h, palette: palette.current, fonts: fonts.current, view: a.view, layers: layersNow(), level: levelRef.current, panelFrac: a.panel, manifest, horizon: horizonRef.current, cross: cross.current })
+    const drawn = drawInspector({ state: callout.current, ctx, width: w, height: h, palette: palette.current, fonts: fonts.current, view: a.view, layers: layersNow(), level: levelRef.current, panelFrac: a.panel, manifest, horizon: horizonRef.current, cross: cross.current })
+    setColoured(drawn.coloured)   // the legend names the colours only while the chart has them
   }, [layersNow, manifest])
 
   const loadOne = useCallback(async (name: string): Promise<boolean> => {
@@ -93,10 +113,9 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false }: {
       const buf = await loadTile(`${tilesBase}/${meta.file}`, { timeoutMs: 10_000 })
       if (meta.kind === 'density') {
         const cells = decodeDensity(buf)
-        let maxN = 1
         const index = new Map<number, number>()
-        for (let i = 0; i < cells.ti.length; i++) { maxN = Math.max(maxN, cells.buyN[i] + cells.sellN[i]); index.set(cells.ti[i] * meta.grid!.nP + cells.pi[i], i) }
-        tiles.current[name] = { kind: 'density', cells, grid: meta.grid!, maxN, index }
+        for (let i = 0; i < cells.ti.length; i++) index.set(cells.ti[i] * meta.grid!.nP + cells.pi[i], i)
+        tiles.current[name] = { kind: 'density', cells, grid: meta.grid!, index }
       } else {
         tiles.current[name] = { kind: 'prints', prints: decodePrints(buf, meta.t0Ms!, meta.refTicks!) }
       }
@@ -108,7 +127,7 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false }: {
     }
   }, [manifest, tilesBase])
 
-  // start: the 24 h tile first, then the others one by one so the tabs answer at once
+  // start: the first view's tile, then the others one by one so the tabs answer at once
   useEffect(() => {
     let dead = false
     const cv = canvas.current
@@ -116,19 +135,22 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false }: {
     palette.current = readPalette(box.current)
     const cs = getComputedStyle(box.current)
     fonts.current = { mono: cs.getPropertyValue('--v8-font-mono').trim() || fonts.current.mono, body: cs.getPropertyValue('--v8-font-body').trim() || fonts.current.body }
-    const first = viewOf(manifest, '24h')
-    anim.current = { view: first.view, from: first.tile, to: first.tile, u: 1, panel: 0, raf: 0 }
+    const firstLevel: LevelId = intro && wantsStill() ? '1s' : '24h'
+    const first = viewOf(manifest, firstLevel)
+    anim.current = { view: first.view, from: first.tile, to: first.tile, u: 1, out: false, panel: 0, raf: 0 }
     ;(async () => {
       if (!(await loadOne(first.tile)) || dead) return
       if (typeof document !== 'undefined' && document.fonts?.ready) await document.fonts.ready.catch(() => {})
       if (dead) return
+      if (levelRef.current === '24h') { levelRef.current = firstLevel; setLevel(firstLevel) }
       draw()
       setReady(true)
       ;(window as unknown as { __inspectorReady?: boolean }).__inspectorReady = true
       for (const id of INSIGHT_LEVELS) { if (dead) return; const lv = viewOf(manifest, id); if (await loadOne(lv.tile)) draw() }
+      if (!dead) setLoaded(true)
     })()
     return () => { dead = true; if (anim.current) cancelAnimationFrame(anim.current.raf) }
-  }, [manifest, loadOne, draw])
+  }, [manifest, loadOne, draw, intro])
 
   // size and theme
   useEffect(() => {
@@ -142,38 +164,150 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false }: {
   }, [draw])
 
   // zoom: a click on a tab moves the camera (700 ms, eased); reduced motion jumps
+  const showLevel = useCallback((id: LevelId) => {
+    levelRef.current = id
+    setLevel(id)
+    if (id === '5m') { horizonRef.current = '300'; setHorizon('300') }
+  }, [])
+
+  const fillAt = useCallback((view: View, panel: number) => {
+    const cv = canvas.current!
+    const sc = makeScale(view, plotRect(cv.clientWidth, cv.clientHeight, panel))
+    return { x: sc.x(manifest.figures.tsMs), y: sc.y(manifest.figures.avgPrice * 100) }
+  }, [manifest])
+
+  /** A level as a place on the camera's way. Its card position comes from drawing it once; the frame that follows covers that drawing. */
+  const stopOf = useCallback((id: LevelId): Stop => {
+    const { view, tile } = viewOf(manifest, id)
+    const panel = id === '5m' ? PANEL_MAX : 0
+    const cv = canvas.current
+    const ctx = cv?.getContext('2d')
+    const t = tiles.current[tile]
+    let at: Stop['at'] = null
+    if (cv && ctx && t && palette.current && cv.clientWidth > 0) {
+      const layer: Layer = t.kind === 'density' ? { kind: 'density', alpha: 1, cells: t.cells, grid: t.grid } : { kind: 'prints', alpha: 1, prints: t.prints }
+      const { callout: placed } = drawInspector({ ctx, width: cv.clientWidth, height: cv.clientHeight, palette: palette.current, fonts: fonts.current, view, layers: [layer], level: id, panelFrac: panel, manifest, horizon: horizonRef.current, cross: null })
+      const f = fillAt(view, panel)
+      if (placed) at = { dx: placed.card.x - f.x, dy: placed.card.y - f.y }
+    }
+    return { level: id, view, tile, panel, at }
+  }, [fillAt, manifest])
+
+  /** Where the camera is now, on the tile that covers the whole window: a stopped zoom rests here and the next one starts here. */
+  const rest = useCallback((a: Anim): Stop => {
+    cancelAnimationFrame(a.raf)
+    const tile = a.from === a.to || (a.out ? a.u > 0.2 : a.u > 0.8) ? a.to : a.from
+    const f = fillAt(a.view, a.panel)
+    const at = callout.current.at ?? (callout.current.card ? { dx: callout.current.card.x - f.x, dy: callout.current.card.y - f.y } : null)
+    a.from = tile; a.to = tile; a.u = 1
+    callout.current.at = null
+    return { level: levelRef.current, view: a.view, tile, panel: a.panel, at }
+  }, [fillAt])
+
+  /** The price window of each step of a long zoom, fitted to the trades on screen there (from the finest tile that covers the time window). */
+  const pricesAlong = useCallback((views: View[]) => {
+    const p = manifest.figures.avgPrice * 100
+    const focus = { t: manifest.figures.tsMs, p }
+    const need = Array.from({ length: STEPS + 1 }, (_, k) => {
+      if (k === 0 || k === STEPS) { const v = views[k ? views.length - 1 : 0]; return { lo: v.pLo, hi: v.pHi } }
+      const { t0, t1 } = tourAt(views, focus, k / STEPS).view
+      let lo = p, hi = p
+      const see = (ticks: number) => { if (ticks < lo) lo = ticks; if (ticks > hi) hi = ticks }
+      for (const name of ['prints10s', 'prints1min', 'hour2h', 'day24h']) {
+        const t = tiles.current[name]
+        if (t?.kind === 'prints') {
+          const { ts, ticks } = t.prints
+          if (ts[0] > t0 + 1000 || ts[ts.length - 1] < t1 - 1000) continue
+          for (let i = 0; i < ts.length; i++) if (ts[i] >= t0 && ts[i] <= t1) see(ticks[i])
+        } else if (t) {
+          const { grid: g, cells: c } = t
+          if (name !== 'day24h' && (g.t0Ms > t0 || g.t0Ms + (c.ti[c.ti.length - 1] + 1) * g.dtMs < t1)) continue
+          for (let i = 0; i < c.ti.length; i++) { const at = g.t0Ms + (c.ti[i] + 0.5) * g.dtMs; if (at >= t0 && at <= t1) see(g.p0Ticks + (c.pi[i] + 0.5) * g.dpTicks) }
+        }
+        break
+      }
+      const pad = Math.max(hi - lo, 400) * 0.1
+      return { lo: lo - pad, hi: hi + pad }
+    })
+    return fitPrices(need, p, 8)
+  }, [manifest])
+
+  const travel = useCallback((stops: Stop[], ms: number, ease: (u: number) => number, prices?: Array<{ lo: number; hi: number }>, done?: () => void) => {
+    const a = anim.current
+    if (!a) return
+    const views = stops.map((s) => s.view)
+    const focus = { t: manifest.figures.tsMs, p: manifest.figures.avgPrice * 100 }
+    const t0 = performance.now()
+    const tick = (now: number) => {
+      const raw = Math.min(1, Math.max(0, (now - t0) / ms))
+      const { i, v, view } = tourAt(views, focus, ease(raw))
+      if (prices) {
+        const k = ease(raw) * (prices.length - 1), a0 = prices[Math.floor(k)], a1 = prices[Math.ceil(k)], f = k % 1
+        view.pLo = a0.lo + (a1.lo - a0.lo) * f; view.pHi = a0.hi + (a1.hi - a0.hi) * f
+      }
+      const s = stops[i], n = stops[i + 1]
+      Object.assign(a, { view, from: s.tile, to: n.tile, u: v, out: n.view.t1 - n.view.t0 > s.view.t1 - s.view.t0, panel: s.panel + (n.panel - s.panel) * v })
+      callout.current.at = s.at && n.at ? { dx: s.at.dx + (n.at.dx - s.at.dx) * v, dy: s.at.dy + (n.at.dy - s.at.dy) * v } : n.at ?? s.at
+      if (v > 0.7 && levelRef.current !== n.level) showLevel(n.level)
+      if (raw < 1) { draw(); a.raf = requestAnimationFrame(tick); return }
+      a.from = a.to; a.u = 1
+      callout.current.at = null
+      draw()
+      done?.()
+    }
+    tick(t0)
+  }, [draw, manifest, showLevel])
+
   const goTo = useCallback((id: LevelId) => {
     const a = anim.current
-    if (!a) { setLevel(id); levelRef.current = id; return }
-    setLevel(id)
-    levelRef.current = id
+    showLevel(id)
+    if (!a || !canvas.current) return
     cross.current = null
     setReadout('')
-    if (id === '1s') { horizonRef.current = '1'; setHorizon('1') }
-    if (id === '5m') { horizonRef.current = '300'; setHorizon('300') }
-    const target = viewOf(manifest, id)
-    const targetPanel = id === '5m' ? PANEL_MAX : 0
-    void loadOne(target.tile).then(() => draw())
-    cancelAnimationFrame(a.raf)
-    if (reducedRef.current) { a.view = target.view; a.from = target.tile; a.to = target.tile; a.u = 1; a.panel = targetPanel; draw(); return }
-    const startView = a.view
-    const startPanel = a.panel
-    a.from = a.u >= 0.5 ? a.to : a.from
-    a.to = target.tile
-    const t0 = performance.now()
-    const dur = 700
-    const tick = (now: number) => {
-      const raw = Math.min(1, (now - t0) / dur)
-      const e = easeInOut(raw)
-      a.view = lerpView(startView, target.view, e)
-      a.u = a.from === a.to ? 1 : e
-      a.panel = startPanel + (targetPanel - startPanel) * e
-      draw()
-      if (raw < 1) a.raf = requestAnimationFrame(tick)
-      else { a.from = a.to; a.u = 1 }
+    const from = rest(a)
+    const to = stopOf(id)
+    void loadOne(to.tile).then(() => draw())
+    if (reducedRef.current) { Object.assign(a, { view: to.view, from: to.tile, to: to.tile, u: 1, panel: to.panel }); draw(); return }
+    travel([from, to], ZOOM_MS, easeInOut)
+  }, [draw, loadOne, rest, showLevel, stopOf, travel])
+
+  // the opening zoom: once, when every tile is here and most of the chart is on screen; any touch, click or key ends it
+  useEffect(() => {
+    const el = box.current
+    const stage = canvas.current?.parentElement
+    if (!intro || !loaded || !el || !stage || wantsStill() || el.dataset.intro) return
+    let seen = false, held = false, wait = 0
+    const inputs = ['pointerdown', 'touchstart', 'keydown'] as const
+    const end = (how?: 'done' | 'stopped' | 'taken') => {
+      if (how) el.dataset.intro = how
+      window.clearTimeout(wait)
+      io.disconnect()
+      for (const t of inputs) window.removeEventListener(t, onInput, true)
+      for (const t of ['touchend', 'touchcancel']) window.removeEventListener(t, onRelease, true)
     }
-    a.raf = requestAnimationFrame(tick)
-  }, [draw, loadOne, manifest])
+    const stop = () => { if (anim.current) { rest(anim.current); draw() } }
+    const onInput = (e: Event) => {
+      if (el.dataset.intro === 'playing') { end('stopped'); stop(); return }
+      // a finger may only be scrolling to the chart: wait until it lifts. A click or a key on the chart means the reader is already using it
+      if (e.type === 'touchstart' || (e as Event & { pointerType?: string }).pointerType === 'touch') { held = true; window.clearTimeout(wait) }
+      else if (e.target instanceof Node && el.contains(e.target)) end('taken')
+    }
+    const onRelease = () => { held = false; arm() }
+    const play = () => {
+      if (!seen || held || document.hidden || !anim.current) return
+      if (levelRef.current !== '24h') { end('taken'); return }
+      el.dataset.intro = 'playing'
+      io.disconnect()
+      const stops = INTRO.map(stopOf)
+      travel(stops, INTRO_MS, gentle, pricesAlong(stops.map((s) => s.view)), () => end('done'))
+    }
+    const arm = () => { window.clearTimeout(wait); if (seen && !held && !el.dataset.intro) wait = window.setTimeout(play, 500) }
+    const io = new IntersectionObserver((es) => { seen = es[es.length - 1].intersectionRatio >= 0.6; arm() }, { threshold: [0, 0.6] })
+    io.observe(stage)
+    for (const t of inputs) window.addEventListener(t, onInput, true)
+    for (const t of ['touchend', 'touchcancel']) window.addEventListener(t, onRelease, true)
+    return () => { if (el.dataset.intro === 'playing') { end('stopped'); stop() } else end() }
+  }, [draw, intro, loaded, pricesAlong, rest, stopOf, travel])
 
   useEffect(() => { horizonRef.current = horizon; draw() }, [horizon, draw])
   useEffect(() => { levelRef.current = level }, [level])
@@ -240,10 +374,8 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false }: {
       <div className="v8-insp-bar">
         <SegmentedTabs label="Zoom level" items={LEVEL_ITEMS} value={level} onChange={(id) => goTo(id as LevelId)} controls={`${uid}-stage`} />
         <dl className="v8-insp-readouts" aria-label="Figures of this fill">
-          <div><dt>Fee</dt><dd><span className="v8-figure">{readouts.fee.main}</span><small className="v8-figure">{readouts.fee.sub}</small></dd></div>
-          <div><dt>Effective cost</dt><dd><span className="v8-figure">{readouts.effective.main}</span><small className="v8-figure">{readouts.effective.sub}</small></dd></div>
-          <div><dt>Realized at {HORIZON_NAME[horizon]}</dt><dd><span className="v8-figure">{readouts.realized.main}</span><small className="v8-figure">{readouts.realized.sub}</small></dd></div>
-          <div><dt>Impact at {HORIZON_NAME[horizon]}</dt><dd><span className="v8-figure">{readouts.impact.main}</span><small className="v8-figure">{readouts.impact.sub}</small></dd></div>
+          <div><dt>This {sale} cost</dt><dd><span className="v8-figure">{readouts.effective.main}</span><small className="v8-figure">{readouts.effective.sub}</small></dd></div>
+          <div><dt>Exchange fee</dt><dd><span className="v8-figure">{readouts.fee.main}</span><small className="v8-figure">{readouts.fee.sub}</small></dd></div>
         </dl>
       </div>
 
@@ -259,16 +391,26 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false }: {
       <ul id={`${uid}-facts`} className="v8-sr-only">{facts.map((f) => <li key={f}>{f}</li>)}</ul>
 
       <div className="v8-insp-foot">
-        <p className="v8-insp-readline v8-figure" aria-live="polite">{readout || 'Move over the chart, or focus it and use the arrow keys, to read one print or cell.'}</p>
+        <p className="v8-insp-readline v8-figure" aria-live="polite">{readout || 'Point at the chart, or use the arrow keys, to read the trades.'}</p>
         <div className="v8-insp-legend" aria-label="Legend">
-          <span><i className="v8-key v8-key-buy" aria-hidden="true" />Buyer-initiated print</span>
-          <span><i className="v8-key v8-key-sell" aria-hidden="true" />Seller-initiated print</span>
-          <span><i className="v8-key v8-key-fill" aria-hidden="true" />The fill</span>
+          {coloured ? <>
+            <span><i className="v8-key v8-key-buy" aria-hidden="true" />Buyer-initiated</span>
+            <span><i className="v8-key v8-key-sell" aria-hidden="true" />Seller-initiated</span>
+          </> : <span><i className="v8-key v8-key-line" aria-hidden="true" />Public trades</span>}
+          <span><i className="v8-key v8-key-fill" aria-hidden="true" />This {sale}</span>
         </div>
-        <div className="v8-insp-horizon">
-          <span className="v8-caption v8-muted" id={`${uid}-h`}>Later mid after</span>
-          <SegmentedTabs label="Horizon" items={HORIZONS} value={horizon} onChange={(h) => setHorizon(h as Horizon)} size="sm" />
-        </div>
+        {level === '5m' ? (
+          <div className="v8-insp-later">
+            <div className="v8-insp-horizon">
+              <span className="v8-caption v8-muted">Compare with the mid after</span>
+              <SegmentedTabs label="Horizon" items={HORIZONS} value={horizon} onChange={(h) => setHorizon(h as Horizon)} size="sm" />
+            </div>
+            <dl aria-label="The same cost, split at a later mid">
+              <div><dt>Impact</dt><dd><span className="v8-figure">{readouts.impact.main}</span><small className="v8-figure">{readouts.impact.sub}</small><p>{words.impact}</p></dd></div>
+              <div><dt>Realized</dt><dd><span className="v8-figure">{readouts.realized.main}</span><small className="v8-figure">{readouts.realized.sub}</small><p>{words.realized}</p></dd></div>
+            </dl>
+          </div>
+        ) : null}
       </div>
     </div>
   )

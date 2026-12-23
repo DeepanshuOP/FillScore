@@ -27,7 +27,7 @@ export function buildHomeData() {
   const fx = json(at('fixtures', `${MODERATE}.json`))
   const days = costByDay(built(MODERATE, 'orders.json') as never, built(MODERATE, 'order_measurements.json') as never, null)
   const view = costByDayView({ available: true, window: null, days, axis: dayAxis(days.map((d) => d.totalUsd)) })
-  if (view.kind !== 'rows' || !view.axis) throw new Error('the daily costs of the demo did not build')
+  if (view.kind !== 'rows') throw new Error('the daily costs of the demo did not build')
   const strip = describeStrip(fx.ordersBody, true)
   const headline = describeHeadline(fx.ordersBody, true)
   if (!strip || !headline) throw new Error('the cost parts of the demo did not build')
@@ -42,8 +42,10 @@ export function buildHomeData() {
     source: 'Cut from the committed offline demo build by e2e-shots/home-data.ts. Synthetic traders, real Binance prices of January 2024.',
     account: MODERATE,
     total: { usd: money(headline.totalUsd) as string, bps: totalBpsLabel(headline) as string, orders: headline.orders.toLocaleString('en-US') },
-    days: view.rows.map((r) => ({ day: r.day, label: r.label, orders: r.orders, usd: r.total, text: r.totalText })),
-    axis: view.axis,
+    days: view.rows.map((r) => ({
+      day: r.day, label: r.label, orders: r.orders, usd: r.total, text: r.totalText, fees: r.fees, unfilled: r.unfilled, execution: r.execution,
+      feesText: r.feesText, unfilledText: r.unfilledText, executionText: r.executionText,
+    })),
     parts: strip.parts.map((p) => ({ key: p.key, label: p.label, amount: p.amount, width: p.width, drawn: p.drawn })),
     flagged: { checked: fx.explain.exceptions.checked as number, items: flagged.slice(0, 4).map((i) => ({ orderId: i.orderId, symbol: i.symbol, finding: i.finding, usd: money(i.usd) as string })) },
     ask: ask.runs.map((r) => ({ question: r.question, answer: r.result.answer, values: r.result.values.map((v) => v.shown) })),

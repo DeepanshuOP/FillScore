@@ -75,6 +75,26 @@ export class Occupancy {
 
 const dist = (fill: { x: number; y: number }, c: Box) => Math.hypot(Math.max(c.x - fill.x, 0, fill.x - (c.x + c.w)), Math.max(c.y - fill.y, 0, fill.y - (c.y + c.h)))
 
+/** The line from the card's edge to the marker, ending `reach` px before the marker's centre. */
+function leader(c: Box, fill: { x: number; y: number }, reach: number) {
+  const ax = Math.min(Math.max(fill.x, c.x), c.x + c.w)
+  const ay = Math.min(Math.max(fill.y, c.y), c.y + c.h)
+  const len = Math.hypot(fill.x - ax, fill.y - ay)
+  const k = len > reach ? (len - reach) / len : 0
+  return { x0: ax, y0: ay, x1: ax + (fill.x - ax) * k, y1: ay + (fill.y - ay) * k }
+}
+
+/** While the camera moves the card keeps a given offset from the fill, held inside the plot; it does not look for a free place each frame. */
+export function carryCallout(o: { region: Box; fill: { x: number; y: number }; size: { w: number; h: number }; at: { dx: number; dy: number }; reach?: number; edge?: number }): Placement {
+  const { region: r, fill, size, at, reach = 9, edge = 6 } = o
+  const card = {
+    x: Math.min(Math.max(fill.x + at.dx, r.x + edge), r.x + r.w - size.w - edge),
+    y: Math.min(Math.max(fill.y + at.dy, r.y + edge), r.y + r.h - size.h - edge),
+    ...size,
+  }
+  return { card, leader: leader(card, fill, reach), overlapCells: 0, leaderHits: 0 }
+}
+
 /**
  * The card's place. Every position on an 8 px grid inside the region is scored: covered cells weigh 1000 each, leader cells that cross a mark
  * 300 each, and the leader's length 1 per px. The previous place is kept while it is free and costs at most 60 more than the best one, so
@@ -83,13 +103,7 @@ const dist = (fill: { x: number; y: number }, c: Box) => Math.hypot(Math.max(c.x
 export function placeCallout(o: { region: Box; fill: { x: number; y: number }; size: { w: number; h: number }; occ: Occupancy; prev?: Box | null; reach?: number; edge?: number }): Placement | null {
   const { region, fill, size, occ, prev = null, reach = 9, edge = 6 } = o
   if (size.w > region.w - 2 * edge || size.h > region.h - 2 * edge) return null
-  const leaderOf = (c: Box) => {
-    const ax = Math.min(Math.max(fill.x, c.x), c.x + c.w)
-    const ay = Math.min(Math.max(fill.y, c.y), c.y + c.h)
-    const len = Math.hypot(fill.x - ax, fill.y - ay)
-    const k = len > reach ? (len - reach) / len : 0
-    return { x0: ax, y0: ay, x1: ax + (fill.x - ax) * k, y1: ay + (fill.y - ay) * k }
-  }
+  const leaderOf = (c: Box) => leader(c, fill, reach)
   const score = (c: Box): Placement & { cost: number } => {
     const overlapCells = occ.count(c)
     const leader = leaderOf(c)

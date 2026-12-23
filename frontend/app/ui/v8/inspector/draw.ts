@@ -3,14 +3,14 @@
  * string from the manifest. No WebGL: a 2D canvas draws the 12,000 prints of the longest window in one frame.
  */
 import type { Density, Prints } from './decode'
-import { Occupancy, placeCallout, type Box, type Placement } from './callout'
-import { clockLabel, makeScale, niceTimeStep, priceTicks, timeTicks, type Rect, type View } from './geometry'
+import { Occupancy, carryCallout, placeCallout, type Box, type Placement } from './callout'
+import { clockLabel, colourShare, highLow, makeScale, niceTimeStep, priceTicks, timeTicks, type Rect, type View } from './geometry'
 import { overlayFor, signedRows, type Horizon, type InspectorManifest, type LevelId } from './inspectorModel'
 
 export type Palette = { page: string; card: string; stage: string; ink: string; inkOn: string; muted: string; faint: string; hairline: string; buy: string; sell: string; focus: string }
 export type Fonts = { mono: string; body: string }
 
-export type DensityLayer = { kind: 'density'; alpha: number; cells: Density; grid: { t0Ms: number; dtMs: number; p0Ticks: number; dpTicks: number }; maxN: number }
+export type DensityLayer = { kind: 'density'; alpha: number; cells: Density; grid: { t0Ms: number; dtMs: number; p0Ticks: number; dpTicks: number } }
 export type PrintsLayer = { kind: 'prints'; alpha: number; prints: Prints }
 export type Layer = DensityLayer | PrintsLayer
 export type Cross = { t: number; ticks: number; kind: 'print' | 'cell'; index: number } | null
@@ -28,11 +28,6 @@ export function hexToRgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 export const rgba = (hex: string, a: number) => { const [r, g, b] = hexToRgb(hex); return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a)).toFixed(3)})` }
-export function mixRgb(a: string, b: string, t: number): [number, number, number] {
-  const [ar, ag, ab] = hexToRgb(a)
-  const [br, bg, bb] = hexToRgb(b)
-  return [Math.round(ar + (br - ar) * t), Math.round(ag + (bg - ag) * t), Math.round(ab + (bb - ab) * t)]
-}
 
 /** Glyph radius in CSS pixels from the size bucket and the window's span: the fewer the prints on screen, the larger each one is drawn. */
 export function glyphRadius(bucket: number, spanMs: number): number {
@@ -68,9 +63,37 @@ function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   ctx.fillText(text, x, y)
 }
 
+const LEVELS = new WeakMap<Density, Float64Array>()
+/** For each cell, the average price row of its time column, weighted by the number of trades. Kept per tile: it does not change. */
+export function columnLevels(c: Density): Float64Array {
+  const known = LEVELS.get(c)
+  if (known) return known
+  const out = new Float64Array(c.ti.length)
+  for (let a = 0; a < out.length;) {
+    let z = a, n = 0, sum = 0
+    for (; z < out.length && c.ti[z] === c.ti[a]; z++) { const k = c.buyN[z] + c.sellN[z]; n += k; sum += k * c.pi[z] }
+    out.fill(n ? sum / n : c.pi[a], a, z)
+    a = z
+  }
+  LEVELS.set(c, out)
+  return out
+}
+
+/** The price as one neutral line. In a wide window a pixel holds buyers and sellers together, so their two colours would only blur into a third. */
+function strokeLine(ctx: CanvasRenderingContext2D, pts: Array<[number, number]>, ink: string, alpha: number) {
+  if (pts.length < 2) return
+  ctx.lineWidth = 1.5
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = rgba(ink, 0.82 * alpha)
+  ctx.beginPath()
+  ctx.moveTo(pts[0][0], pts[0][1])
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1])
+  ctx.stroke()
+}
+
 /** What was placed, for the page (the card's place is kept between frames) and for tests. */
-export type DrawResult = { callout: Placement | null; occ: Occupancy }
-export type CalloutState = { card: Box | null }
+export type DrawResult = { callout: Placement | null; occ: Occupancy; /** the trades carry the buyer and seller colours in this frame */ coloured: boolean }
+export type CalloutState = { card: Box | null; /** set while the camera moves: the card's offset from the fill */ at?: { dx: number; dy: number } | null }
 
 export type DrawArgs = {
   state?: CalloutState
@@ -134,33 +157,36 @@ export function drawInspector(a: DrawArgs): DrawResult {
   ctx.beginPath()
   ctx.rect(rect.x, rect.y, rect.w, rect.h)
   ctx.clip()
+  let coloured = false
   for (const layer of layers) {
     if (layer.alpha <= 0.003) continue
     if (layer.kind === 'density') {
-      const { cells, grid, maxN } = layer
+      const { cells, grid } = layer
       const cw = Math.max(1.4, grid.dtMs * sc.kx)
-      const lnMax = Math.log1p(maxN)
-      for (let i = 0; i < cells.ti.length; i++) {
+      const half = grid.dpTicks / 2
+      const level = columnLevels(cells)
+      // a column of a pixel or two shows its extremes; magnified, the up and down strokes would read as steps, so the line closes in on the column's average price
+      const near = Math.min(1, Math.max(0, (cw - 1.5) / 4))
+      strokeLine(ctx, highLow(cells.ti.length, (i) => cells.ti[i], (i) => sc.x(grid.t0Ms + (cells.ti[i] + 0.5) * grid.dtMs),
+        (i) => sc.y(grid.p0Ticks + (cells.pi[i] + (level[i] - cells.pi[i]) * near) * grid.dpTicks + half)), P.ink, layer.alpha)
+      if (layer.alpha > 0.08) for (let i = 0; i < cells.ti.length; i++) {
         const t = grid.t0Ms + cells.ti[i] * grid.dtMs
         if (t + grid.dtMs < view.t0 || t > view.t1) continue
         const lo = grid.p0Ticks + cells.pi[i] * grid.dpTicks
         const ch = Math.max(1.4, grid.dpTicks * sc.ky)
         const y = sc.y(lo + grid.dpTicks)
         if (y > rect.y + rect.h || y + ch < rect.y) continue
-        const n = cells.buyN[i] + cells.sellN[i]
-        const vol = cells.buyVol[i] + cells.sellVol[i]
-        const share = vol > 0 ? cells.buyVol[i] / vol : 0.5
-        const [r, g, b] = mixRgb(P.sell, P.buy, share)
-        const dens = Math.min(1, Math.log1p(n) / lnMax)
-        ctx.fillStyle = `rgba(${r},${g},${b},${(layer.alpha * (0.22 + 0.78 * dens)).toFixed(3)})`
-        ctx.fillRect(sc.x(t), y, cw, ch)
-        if (layer.alpha > 0.08) occ.mark({ x: sc.x(t), y, w: cw, h: ch })
+        occ.mark({ x: sc.x(t), y, w: cw, h: ch })
       }
     } else {
       const glyphs = printGlyphs(layer.prints, view, rect)
-      ctx.globalAlpha = layer.alpha
-      for (const g of glyphs) {
-        if (layer.alpha > 0.08) markCircle(g.x, g.y, g.r)
+      const across = glyphs.length ? Math.max(1, Math.min(rect.w, glyphs[glyphs.length - 1].x - glyphs[0].x)) : rect.w
+      const colour = colourShare(glyphs.length / across)
+      if (layer.alpha > 0.5) coloured = colour >= 0.5
+      if (colour < 1) strokeLine(ctx, highLow(glyphs.length, (i) => Math.round(glyphs[i].x), (i) => glyphs[i].x, (i) => glyphs[i].y), P.ink, layer.alpha * (1 - colour))
+      if (layer.alpha > 0.08) for (const g of glyphs) markCircle(g.x, g.y, g.r)
+      ctx.globalAlpha = layer.alpha * colour
+      if (colour > 0) for (const g of glyphs) {
         ctx.beginPath()
         ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2)
         if (g.buy || g.r < 2.2) { ctx.fillStyle = rgba(g.buy ? P.buy : P.sell, 0.78); ctx.fill() }
@@ -190,15 +216,19 @@ export function drawInspector(a: DrawArgs): DrawResult {
   }
   if (ov.quotePrints) {
     mono(12, 600)
-    for (const [q, label, side] of [[f.quote.ask, `buyer-initiated print ${f.text.ask}`, 'up'], [f.quote.bid, `seller-initiated print ${f.text.bid}`, 'down']] as const) {
+    for (const [q, who, text, side] of [[f.quote.ask, 'buyer', f.text.ask, 'up'], [f.quote.bid, 'seller', f.text.bid, 'down']] as const) {
       const x = sc.x(q.tsMs)
       const y = sc.y(q.price * 100)
       ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2)
       ctx.lineWidth = 2; ctx.strokeStyle = P.ink; ctx.stroke()
       markCircle(x, y, 10)
-      ctx.textAlign = x > rect.x + rect.w * 0.6 ? 'right' : 'left'
-      const lx = x + (ctx.textAlign === 'right' ? -14 : 14)
-      const ly = y + (side === 'up' ? -10 : 18)
+      // the buyer's label stands above its ring; the seller's to the left and below, clear of the cost bracket on the right
+      ctx.textAlign = side === 'up' ? 'center' : 'right'
+      const long = `last ${who} ${text}`
+      const label = ctx.measureText(long).width + 24 < x - rect.x ? long : `${who} ${text}`
+      const half = ctx.measureText(label).width / 2 + 6
+      const lx = side === 'up' ? Math.min(Math.max(x, rect.x + half), rect.x + rect.w - half) : x - 14
+      const ly = y + (side === 'up' ? -16 : 20)
       halo(ctx, label, lx, ly, P.ink, P.card)
       markText(label, lx, ly)
     }
@@ -213,7 +243,8 @@ export function drawInspector(a: DrawArgs): DrawResult {
     occ.mark({ x: x - 6, y: Math.min(my, fy) - 1, w: 8, h: Math.abs(fy - my) + 2 })
     mono(13, 700)
     ctx.textAlign = 'left'
-    const cap = `${f.text.effective.bps} bps, ${f.text.effective.usd4}`
+    const both = `${f.text.effective.bps} bps, ${f.text.effective.usd4}`
+    const cap = x + 14 + ctx.measureText(both).width < rect.x + rect.w ? both : `${f.text.effective.bps} bps`
     halo(ctx, cap, x + 8, (my + fy) / 2 + 5, P.ink, P.card)
     markText(cap, x + 8, (my + fy) / 2 + 5, 13)
   }
@@ -254,7 +285,9 @@ export function drawInspector(a: DrawArgs): DrawResult {
       mono(12, 500)
       const w2 = ctx.measureText(l2).width
       const size = { w: Math.ceil(Math.max(w1, w2)) + 20, h: 44 }
-      const placed = placeCallout({ region: rect, fill: { x: fx, y: fy }, size, occ, prev: a.state?.card ?? null })
+      const placed = a.state?.at
+        ? carryCallout({ region: rect, fill: { x: fx, y: fy }, size, at: a.state.at })
+        : placeCallout({ region: rect, fill: { x: fx, y: fy }, size, occ, prev: a.state?.card ?? null })
       if (placed) {
         calloutPlaced = placed
         if (a.state) a.state.card = placed.card
@@ -304,7 +337,8 @@ export function drawInspector(a: DrawArgs): DrawResult {
       const eff = f.effective.bps
       const rows = signedRows(eff, fig.impactBps)
       const lim = Math.max(Math.abs(fig.impactBps), Math.abs(eff), Math.abs(fig.realizedBps)) * 1.12 || 1
-      const ax: Rect = { x: rect.x + 120, y: py, w: rect.w - 120 - 150, h: ph }
+      const [left, right] = rect.w < 480 ? [82, 94] : [120, 150]   // the columns of the names and of the figures; a phone keeps room for the bars
+      const ax: Rect = { x: rect.x + left, y: py, w: rect.w - left - right, h: ph }
       const X = (bps: number) => ax.x + ((bps + lim) / (2 * lim)) * ax.w
       const rowH = ph / 3.6
       const text = f.text.horizons[horizon]
@@ -334,13 +368,14 @@ export function drawInspector(a: DrawArgs): DrawResult {
       draw(2, 'effective', rows.effective.from, rows.effective.to, `${f.text.effective.bps} bps`, true)
       if (rows.splitOutside) {
         mono(12, 500); ctx.fillStyle = P.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
-        ctx.fillText('The split point lies outside the bracket: the two parts have opposite signs.', rect.x + 10, py + ph - 4)
+        const why = 'The split point lies outside the bracket: the two parts have opposite signs.'
+        ctx.fillText(ctx.measureText(why).width + 20 < rect.w ? why : 'The two parts have opposite signs.', rect.x + 10, py + ph - 4)
       }
     }
     ctx.restore()
   }
   ctx.restore()
-  return { callout: calloutPlaced, occ }
+  return { callout: calloutPlaced, occ, coloured }
 }
 
 export { usd as priceText }

@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { Occupancy, placeCallout, type Box } from './callout'
+import { Occupancy, carryCallout, placeCallout, type Box } from './callout'
 
 const REGION: Box = { x: 0, y: 0, w: 100, h: 60 } // 25 x 15 cells of 4 px
+
+describe('carryCallout: the card rides with the fill while the camera moves', () => {
+  it('keeps its offset: fill (30, 20) + (12, 10) = (42, 30); the leader ends 9 px before the marker', () => {
+    const p = carryCallout({ region: REGION, fill: { x: 30, y: 20 }, size: { w: 30, h: 16 }, at: { dx: 12, dy: 10 } })
+    expect(p.card).toEqual({ x: 42, y: 30, w: 30, h: 16 })
+    expect(Math.hypot(p.leader.x1 - 30, p.leader.y1 - 20)).toBeCloseTo(9, 6)
+  })
+  it('stays inside the plot: at most 100 - 30 - 6 = 64 across and 60 - 16 - 6 = 38 down', () => {
+    expect(carryCallout({ region: REGION, fill: { x: 90, y: 50 }, size: { w: 30, h: 16 }, at: { dx: 12, dy: 10 } }).card).toMatchObject({ x: 64, y: 38 })
+  })
+})
 
 describe('Occupancy: a coarse grid of what is drawn', () => {
   it('a mark covers the 4 px cells it touches, padded by the gap: a 10 x 10 box at (20, 20) with gap 0 covers x 20..30 -> cells 5..7 (3 columns) and the same rows: 9 cells', () => {

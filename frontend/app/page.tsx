@@ -3,13 +3,13 @@ import { join } from 'node:path'
 import Link from 'next/link'
 import SiteFooter from './components/SiteFooter'
 import { Headline, SUBLINE } from './components/home/Headline'
-import { HeroPoster } from './components/home/HeroPoster'
+import { DayPoster } from './components/home/DayPoster'
 import { Agents, Bento, Closing, Evidence, Traders } from './components/home/Sections'
 import { MarketingNav } from './components/marketing/MarketingNav'
 import { PlayOut } from './components/marketing/PlayOut'
+import { loadDayLine } from './lib/home/dayLine'
 import { loadPlay } from './lib/home/playData'
 import { loadSpark } from './lib/home/sparkData'
-import { AppWindow } from './ui/v8/AppWindow'
 import { Button } from './ui/v8/Button'
 import { Plate } from './ui/v8/Plate'
 import { ProofStrip, type ProofItem } from './ui/v8/ProofStrip'
@@ -53,11 +53,11 @@ export default function Home() {
           </div>
         </section>
         <section className="v8-container" aria-label="A real fill, from a day down to a second">
-          <Plate className="v8-hero-plate">
-            <AppWindow label="Trade Inspector" className="v8-hero-window" bodyClassName="v8-insp-body">
-              <TradeInspector manifest={manifest} tilesBase="/trade"
-                poster={<HeroPoster alt={`One ${manifest.figures.sideLabel} fill of ${t.qty} BTC on a day of public Binance prints.`} />} />
-            </AppWindow>
+          <Plate className="v8-hero-plate s-hero-plate">
+            <div role="group" aria-label="Trade Inspector" className="v8-window v8-hero-window">
+              <TradeInspector intro manifest={manifest} tilesBase="/trade"
+                poster={<DayPoster day={loadDayLine(manifest)} alt={`One ${manifest.figures.sideLabel} fill of ${t.qty} BTC on a day of public Binance prints.`} />} />
+            </div>
           </Plate>
           <p className="v8-prov">Synthetic trader, real Binance prices. The {manifest.source.prints.toLocaleString('en-US')} prints of 3 January 2024 come from <a href={manifest.source.url} rel="noopener noreferrer">Binance’s public file</a>, checked against its published checksum.</p>
           <div className="s-proof"><ProofStrip items={PROOF} /></div>
