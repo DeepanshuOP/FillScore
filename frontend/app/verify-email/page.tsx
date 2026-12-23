@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { apiBase } from '../lib/apiBase';
 import AuthLayout from '../components/AuthLayout';
+import { buttonClass } from '../ui/buttonClass';
 import { Banner } from '../ui/Banner';
 
 type Status = 'verifying' | 'success' | 'invalid';
@@ -34,7 +35,7 @@ function VerifyEmailContent() {
   return (
     <AuthLayout title={title} intro={intro}>
       {status === 'success' && (
-        <Link href="/app" className="text-ui-ink">Open the app</Link>
+        <Link href="/app" className={buttonClass('primary', 'md', 'h-11 w-full no-underline')}>Open the app</Link>
       )}
 
       {status === 'invalid' && (
@@ -42,7 +43,7 @@ function VerifyEmailContent() {
           <Banner kind="refused" title="The link did not verify">
             This verification link is invalid, already used, or has expired. Sign in and request a new one.
           </Banner>
-          <Link href="/login" className="text-ui-ink">Sign in</Link>
+          <Link href="/login" className={buttonClass('primary', 'md', 'h-11 no-underline')}>Sign in</Link>
         </div>
       )}
     </AuthLayout>

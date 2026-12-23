@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Calculator, Eye, History, LockKeyhole } from 'lucide-react';
+import { cn } from '../../lib/utils';
 import { Logo } from './shell/Logo';
 
 /** The four rules of the audit, stated beside every account form: what a key may do, what is read, who makes the numbers, how secrets are kept. */
@@ -27,9 +28,11 @@ export default function AuthLayout({ title, intro, children, footer }: {
       <main className="flex min-h-screen flex-col px-5 py-8 sm:px-8">
         <Link href="/" aria-label="FillScore home" className="inline-flex w-fit items-center no-underline pointer-coarse:min-h-11"><Logo /></Link>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          <h1 className="display-lg text-balance text-ui-ink">{title}</h1>
+          <h1 className="display-md text-balance text-ui-ink">{title}</h1>
           {intro ? <p className="mt-3 text-[15px] leading-6 text-ui-graphite">{intro}</p> : null}
-          <div className="mt-8">{children}</div>
+          {/* every control of an account form is 44 px high; a button that waits for its fields is a grey block, not a faded ink one */}
+          <div className={cn('mt-8 [&_input]:h-11 [&_[data-provider]]:h-11 [&_button[type=submit]]:h-11',
+            '[&_button[type=submit]:disabled:not([aria-busy])]:border-ui-rule [&_button[type=submit]:disabled:not([aria-busy])]:bg-ui-overlay [&_button[type=submit]:disabled:not([aria-busy])]:text-ui-graphite [&_button[type=submit]:disabled:not([aria-busy])]:opacity-100 [&_button[type=submit]:disabled:not([aria-busy])]:shadow-none')}>{children}</div>
           {footer ? <div className="mt-8 border-t border-ui-rule pt-4 text-[13px] text-ui-graphite">{footer}</div> : null}
         </div>
       </main>

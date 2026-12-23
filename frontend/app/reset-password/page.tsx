@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { mapOnboardingError } from '../utils/errorMapping';
 import { apiBase } from '../lib/apiBase';
 import AuthLayout from '../components/AuthLayout';
+import { buttonClass } from '../ui/buttonClass';
 import { Banner } from '../ui/Banner';
 import { Button } from '../ui/Button';
 import { Field } from '../ui/Field';
@@ -28,7 +29,7 @@ function ResetPasswordContent() {
           <Banner kind="refused" title="The link did not work">
             This reset link is invalid or has expired.
           </Banner>
-          <Link href="/forgot-password" className="text-ui-ink">Request a new reset link</Link>
+          <Link href="/forgot-password" className={buttonClass('primary', 'md', 'h-11 no-underline')}>Request a new reset link</Link>
         </div>
       </AuthLayout>
     );
@@ -76,7 +77,7 @@ function ResetPasswordContent() {
           <Banner kind="info" title="Password updated">
             You were signed out on all devices.
           </Banner>
-          <Link href="/login" className="text-ui-ink">Log in</Link>
+          <Link href="/login" className={buttonClass('primary', 'md', 'h-11 no-underline')}>Log in</Link>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -88,7 +89,7 @@ function ResetPasswordContent() {
             autoComplete="new-password" placeholder="Repeat your new password"
             error={confirmPassword.length > 0 && !doPasswordsMatch ? 'Passwords do not match.' : undefined}
             value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
-          <Button variant="quiet" className="self-start" aria-pressed={showPassword}
+          <Button variant="quiet" className="-ml-4 self-start" aria-pressed={showPassword}
             onClick={() => setShowPassword(!showPassword)}>
             {showPassword ? 'Hide passwords' : 'Show passwords'}
           </Button>
