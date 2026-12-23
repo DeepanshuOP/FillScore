@@ -2,12 +2,11 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// Design v5 order, step 3 (LCP). Every font file `next/font` declares is preloaded by every page, and the simulated slow 4G of the
-// Lighthouse method delivers them before the largest text paints. A measurement in Chromium (document.fonts, status "loaded") on
-// 18 pages (marketing, app, Settings, receipt open) showed Cabinet Grotesk 900 and 700, Geist, and Departure Mono load; Cabinet 400
-// and 500 never did. They are not declared, and every CSS rule that sets the display family sets only weight 700 or 900.
+// Every font file `next/font` declares is preloaded by the pages unless it says otherwise, so the list is kept short. Design v9 (2026-12-23):
+// production declares three faces, Geist Sans, Cal Sans and Geist Mono. Cabinet Grotesk and Departure Mono (v3 to v5) left production;
+// the design v3 lab still draws them through plain `@font-face` rules in its own stylesheet, so no production page loads them.
 const src = readFileSync(join(__dirname, 'fonts.ts'), 'utf8')
-const cabinetBlock = src.slice(src.indexOf('export const cabinet'), src.indexOf('export const geist'))
+const v8 = readFileSync(join(__dirname, 'ui', 'v8', 'fonts.ts'), 'utf8')
 
 function cssFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -17,24 +16,26 @@ function cssFiles(dir: string): string[] {
 }
 
 describe('fonts', () => {
-  it('Cabinet Grotesk declares only the weights the pages use: 700 and 900', () => {
-    const weights = [...cabinetBlock.matchAll(/weight: '(\d+)'/g)].map((m) => m[1])
-    expect(weights).toEqual(['700', '900'])
-    expect(cabinetBlock).not.toMatch(/cabinet-grotesk-(400|500)/)
+  it('production declares three faces and none of the faces it replaced', () => {
+    expect(src).toContain('${geist.variable} ${calSans.variable} ${geistMono.variable}')
+    expect(src + v8).not.toMatch(/cabinet-grotesk-\d+\.woff2|departure-mono\.woff2/)
+    expect([...(src + v8).matchAll(/= localFont\(/g)]).toHaveLength(3)
   })
-  it('Geist is the Latin subset (under 45 kB, the full variable file was 69.5 kB) and the licence text stays beside it', () => {
-    expect(src).toContain('./fonts/geist-sans-latin.woff2')
+  it('each file is a Latin subset (Geist under 45 kB, Cal Sans under 35 kB, Geist Mono under 25 kB) and the licence texts stay beside them', () => {
     expect(statSync(join(__dirname, 'fonts/geist-sans-latin.woff2')).size).toBeLessThan(45_000)
-    expect(statSync(join(__dirname, 'fonts/GEIST-OFL.txt')).size).toBeGreaterThan(1000)
+    expect(statSync(join(__dirname, 'fonts/calsans-display-latin.woff2')).size).toBeLessThan(35_000)
+    expect(statSync(join(__dirname, 'fonts/geist-mono-latin.woff2')).size).toBeLessThan(25_000)
+    for (const f of ['GEIST-OFL.txt', 'CALSANS-OFL.txt']) expect(statSync(join(__dirname, 'fonts', f)).size).toBeGreaterThan(1000)
   })
-  it('a rule that sets the display family sets weight 700 or 900 in the same rule', () => {
+  it('a rule that sets the display family sets a weight Cal Sans has (500 to 700) in the same rule', () => {
     let seen = 0
     for (const f of cssFiles(join(__dirname))) {
-      for (const m of readFileSync(f, 'utf8').matchAll(/\{[^{}]*font-family:\s*var\(--ui-display\)[^{}]*\}/g)) {
+      for (const m of readFileSync(f, 'utf8').matchAll(/\{[^{}]*font-family:\s*var\(--(?:ui-display|v8-font-display)\)[^{}]*\}/g)) {
         const w = /font-weight:\s*(\d+)/.exec(m[0])?.[1]
-        if (!w) continue   // .fs-stamp sets the family only; its children set 900 (checked below)
+        expect(w, `${f}: ${m[0].slice(0, 80)}`).toBeDefined()
         seen++
-        expect(['700', '900'], `${f}: ${m[0].slice(0, 80)}`).toContain(w)
+        expect(Number(w)).toBeGreaterThanOrEqual(500)
+        expect(Number(w), `${f}: ${m[0].slice(0, 80)}`).toBeLessThanOrEqual(700)
       }
     }
     expect(seen).toBeGreaterThan(8)

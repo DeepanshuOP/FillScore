@@ -58,7 +58,7 @@ function AccountSwitcher({ account, section, className, compact = false }: { acc
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger data-testid="account-switcher" aria-label={compact ? `Account: ${account.label}` : undefined}
-            className={cn('inline-flex min-h-9 min-w-0 max-w-full items-center gap-2 rounded-lg border border-ui-edge bg-ui-raised px-2.5 text-left text-[14px] font-medium text-ui-ink hover:bg-ui-overlay pointer-coarse:min-h-11', compact && 'size-11 justify-center px-0', className)}>
+            className={cn('inline-flex min-h-9 min-w-0 max-w-full items-center gap-2 rounded-[10px] border border-ui-rule bg-ui-raised shadow-ui px-2.5 text-left text-[14px] font-medium text-ui-ink hover:bg-ui-overlay pointer-coarse:min-h-11', compact && 'size-11 justify-center px-0', className)}>
             {compact ? <User aria-hidden="true" className="size-5" /> : (<>
               <span className="sr-only">Account: </span><span className="min-w-0 flex-1 truncate">{account.label}</span>
               <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-ui-graphite" />
@@ -283,11 +283,13 @@ export function AppFrame({ children }: { children: ReactNode }) {
         <Sidebar rail={rail} onToggleRail={() => setChoice({ narrow, rail: !rail })} onOpenPalette={palette.openIt} />
         <div className="flex min-h-dvh min-w-0 flex-col">
           <PhoneTopBar onOpenPalette={palette.openIt} />
-          <PageHeader />
-          <main id="main" key={pathname} className="fa-page w-full max-w-[1440px] flex-1 px-[var(--ui-gutter)] pt-2 pb-16">{children}</main>
-          <footer className="border-t border-ui-rule px-[var(--ui-gutter)] py-4 text-[13px] text-ui-graphite">
-            FillScore audits past execution. It is not financial advice.
-          </footer>
+          <div className="fa-sheet">
+            <PageHeader />
+            <main id="main" key={pathname} className="fa-page mx-auto w-full max-w-[1440px] flex-1 px-[var(--ui-gutter)] pt-2 pb-16">{children}</main>
+            <footer className="border-t border-ui-rule px-[var(--ui-gutter)] py-4 text-[13px] text-ui-graphite">
+              FillScore audits past execution. It is not financial advice.
+            </footer>
+          </div>
         </div>
         <PhoneBar />
         {palette.loaded ? <Suspense fallback={null}><Palette open={palette.open} onOpenChange={palette.setOpen} /></Suspense> : null}

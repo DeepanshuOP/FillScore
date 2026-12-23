@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: 'Metrics package — FillScore Docs' 
 
 /** From packages/fillscore-metrics/README.md (copied to app/docs/content/package.md; a test fails if the two differ). */
 export default function PackageDoc() {
-  return <Markdown source={readFileSync(join(process.cwd(), 'app/docs/content/package.md'), 'utf8')} />
+  return <div className="d-prose"><Markdown source={readFileSync(join(process.cwd(), 'app/docs/content/package.md'), 'utf8')} /></div>
 }

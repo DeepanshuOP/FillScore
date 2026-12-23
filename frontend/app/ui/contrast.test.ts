@@ -1,8 +1,6 @@
 /**
- * Contrast of the design tokens. Design v3 "Tape & Receipt" (2026-11-20): the themes are "paper" (default) and "carbon"
- * (Carbon copy), both in app/ui/tokens.css. Every rule of the v2 test is kept for both themes; the pen rules are new:
- * pen-ink is text (>= 4.5), the stamp is large text (>= 3), and the pen orange on paper is under 3:1, so there it may only
- * double a value that is also written in pen-ink (DESIGN.md, "Paper, ink and pen"). WCAG 2.x: L = 0.2126 R + 0.7152 G
+ * Contrast of the design tokens (app/ui/tokens.css). `paper` and `carbon` below are the names v3 gave the light and dark page palettes;
+ * design v9 (2026-12-23) changed their values to the v8 grammar and kept every contrast rule. WCAG 2.x: L = 0.2126 R + 0.7152 G
  * + 0.0722 B (linearised sRGB), ratio = (L1 + 0.05) / (L2 + 0.05). Required: >= 4.5 for text, >= 3 for the parts of a
  * control and for large text.
  *
@@ -19,6 +17,7 @@ import { describe, expect, it } from 'vitest'
 import { contrastRatio, mixHex } from './contrast'
 import { HUE_MIN_SHARE, hueShare, RULER_SHARES } from './hue'
 import { CHIP_TINT } from './GradeChip'
+import { V8_COLORS } from './v8/tokens'
 
 const CSS = readFileSync(resolve(__dirname, 'tokens.css'), 'utf8')
 
@@ -154,19 +153,29 @@ describe('v5 hand values', () => {
   })
 })
 
-describe('the pen orange', () => {
-  it('on paper it is under 3:1, so it only doubles a value already written in pen-ink; on carbon it passes as a mark', () => {
-    // #FF4F12 on #F3F2EE is 2.9:1 (WCAG 1.4.11 asks 3:1 of a meaningful mark). Every pen circle or bracket on paper sits
-    // beside the same value in pen-ink text; the orange alone never states anything.
-    expect(contrastRatio(THEMES.paper.pen, THEMES.paper.surface)).toBeLessThan(3)
-    expect(contrastRatio(THEMES.carbon.pen, THEMES.carbon.surface)).toBeGreaterThanOrEqual(3)
-    expect(contrastRatio(THEMES.carbon.pen, THEMES.carbon.raised)).toBeGreaterThanOrEqual(3)
-  })
-  it('no blue-black: every ground has red >= blue (warm paper, warm charcoal)', () => {
-    for (const t of Object.values(THEMES)) for (const k of ['surface', 'raised', 'overlay']) {
+// Design v9 (2026-12-23) retired the paper palette and its orange pen, so the two rules written for them (the pen under 3:1 on paper, warm
+// grounds) are replaced by the rules of the grammar that took their place: neutral grounds, marks in ink, one system for site and app.
+describe('design v9: one grammar', () => {
+  it('every ground is neutral: red, green and blue within 5 of each other', () => {
+    for (const t of [paper, carbon, app, appDark]) for (const k of ['surface', 'raised', 'overlay']) {
       const n = parseInt(t[k].slice(1), 16)
-      expect((n >> 16) & 255, k).toBeGreaterThanOrEqual(n & 255)
+      const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+      expect(Math.max(...ch) - Math.min(...ch), `${k} ${t[k]}`).toBeLessThanOrEqual(5)
     }
+  })
+  it('the auditor marks wear ink, never a hue: pen, pen-ink, stamp and all five grades equal the ink of their theme', () => {
+    for (const t of [paper, carbon]) for (const k of ['pen', 'pen-ink', 'stamp', 'grade-a', 'grade-b', 'grade-c', 'grade-d', 'grade-f']) expect(t[k], k).toBe(t.ink)
+  })
+  it('the values are the v8 values: ink, muted, hairline, edge, stage and focus are the same colours in both files', () => {
+    const v = (name: string, theme: 'light' | 'dark') => V8_COLORS.find((c) => c.name === name)![theme]
+    for (const [t, theme] of [[paper, 'light'], [carbon, 'dark']] as const) {
+      expect([t.surface, t.raised, t.overlay, t.ink, t.graphite, t.rule, t.edge, t.focus, t.danger])
+        .toEqual(['page', 'card', 'stage', 'ink', 'muted', 'hairline', 'edge', 'focus', 'warn'].map((n) => v(n, theme)))
+    }
+  })
+  it('graphite #5F6570 on white is 5.86 (hand value)', () => {
+    // linear 0.1144 0.1302 0.1620 -> L = 0.2126*0.1144 + 0.7152*0.1302 + 0.0722*0.1620 = 0.1291; 1.05 / 0.1791 = 5.86
+    expect(contrastRatio('#5F6570', '#FFFFFF')).toBeCloseTo(5.86, 1)
   })
 })
 

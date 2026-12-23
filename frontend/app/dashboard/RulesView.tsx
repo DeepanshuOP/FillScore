@@ -6,6 +6,7 @@ import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { Banner } from '../ui/Banner';
 import { describeQueue, nextStates, PANEL_COPY, queueMore, type QueueApi, type QueueItemApi } from './explainView';
+import { moveRowFocus } from '../lib/rowKeys';
 import { OrderReplay } from './OrderReplay';
 import { withParams } from './ordersTable';
 
@@ -21,10 +22,10 @@ interface Props {
 /** Review state as a mark and a word: open (filled square), reviewed (a tick), dismissed (dashed box). The word carries it. */
 function StateMark({ state, label }: { state: string; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ui-ink">
-      {state === 'open' ? <span aria-hidden="true" className="size-2 bg-ui-ink" />
+    <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-ui-rule bg-ui-raised px-2.5 text-[13px] font-medium text-ui-ink">
+      {state === 'open' ? <span aria-hidden="true" className="size-2 rounded-full bg-ui-ink" />
         : state === 'reviewed' ? <span aria-hidden="true" className="h-2 w-3 -translate-y-px -rotate-45 border-b-2 border-l-2 border-ui-ink" />
-          : <span aria-hidden="true" className="size-2.5 border border-dashed border-ui-graphite" />}
+          : <span aria-hidden="true" className="size-2.5 rounded-full border border-dashed border-ui-graphite" />}
       {label}
     </span>
   );
@@ -101,7 +102,7 @@ export default function RulesView({ query, readOnly, request }: Props) {
                   {q.items.map((i) => (
                     <li key={`${i.symbol}:${i.orderId}`} data-testid="explain-item" tabIndex={0}
                       onClick={() => pick(i.orderId, i.symbol)}
-                      onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(i.orderId, i.symbol); } }}
+                      onKeyDown={(e) => { if (moveRowFocus(e)) return; if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(i.orderId, i.symbol); } }}
                       className="grid cursor-pointer gap-x-6 gap-y-2 border-b border-ui-rule py-4 hover:bg-ui-overlay focus-visible:outline-2 focus-visible:-outline-offset-2 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto] md:items-start">
                       <div className="min-w-0 text-[13px]">
                         <p className="truncate font-ui-mono text-ui-ink">{i.orderId}</p>

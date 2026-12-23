@@ -385,7 +385,7 @@ export default function OnboardingPage() {
                 <div className="flex flex-col gap-1">
                   <label htmlFor="lookback" className="text-sm font-medium text-ui-ink">History to analyse</label>
                   <select id="lookback" value={lookbackDays} onChange={e => setLookbackDays(Number(e.target.value))}
-                    className="h-10 w-full rounded-[4px] bg-ui-raised px-3 text-sm text-ui-ink outline-none ring-1 ring-inset ring-ui-edge focus-visible:ring-2 focus-visible:ring-[var(--ui-focus)]">
+                    className="h-10 w-full rounded-[10px] bg-ui-raised px-3 text-sm text-ui-ink outline-none ring-1 ring-inset ring-ui-edge focus-visible:ring-2 focus-visible:ring-[var(--ui-focus)]">
                     <option value={30}>Last 30 days</option>
                     <option value={90}>Last 90 days</option>
                     <option value={365}>Last 365 days (default)</option>

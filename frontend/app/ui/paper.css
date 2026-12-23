@@ -1,192 +1,149 @@
 /*
- * Design v3 "Tape & Receipt": the printed objects, shared by the landing page and the app. Values come from the tokens
- * (app/ui/tokens.css), so Carbon copy restyles every object. DESIGN.md, sections "Receipt anatomy", "Stamp", "Tape".
- * Prefix fs-. Motion here is CSS only and every animation has a reduced-motion rule at the end of the file.
+ * The receipt and its marks (design v9, 2026-12-23), shared by the site and the app. The same objects as v3 to v5 (receipt, grade mark,
+ * word mark, sheet, note, toast), drawn in the one grammar: a white card, hairlines, Geist Mono figures, no torn edges, no tilt, no ink
+ * texture. Values come from app/ui/tokens.css. Prefix fs-. Motion is CSS only; every animation has a reduced-motion rule below.
+ * The classes no component used any more (envelope, cost strip, tape pen, lens, ruler, seg) were removed with this version.
  */
 
-/* ---------- edges: torn paper, perforation, sprocket holes ---------- */
-.fs-torn-bottom, .fs-torn-top { height: 12px; flex: none; }
-.fs-torn-bottom {
-  margin-top: -1px;
-  background: linear-gradient(135deg, var(--ui-raised) 50%, transparent 50%) 0 0 / 14px 12px repeat-x,
-    linear-gradient(225deg, var(--ui-raised) 50%, transparent 50%) 0 0 / 14px 12px repeat-x;
-  filter: drop-shadow(0 6px 6px rgb(18 18 16 / 0.12));
-}
-.fs-torn-top {
-  margin-bottom: -1px;
-  background: linear-gradient(45deg, var(--ui-raised) 50%, transparent 50%) 0 0 / 14px 12px repeat-x,
-    linear-gradient(-45deg, var(--ui-raised) 50%, transparent 50%) 0 0 / 14px 12px repeat-x;
-}
-.fs-perf { height: 10px; background: radial-gradient(circle, var(--ui-surface) 3px, transparent 3.6px) 6px 50% / 14px 10px repeat-x; }
+/* ---------- edges the earlier design drew as torn paper: the elements stay in the markup (aria-hidden) and take no room ---------- */
+.fs-torn-bottom, .fs-torn-top { display: none; }
+.fs-perf { height: 0; border-top: 1px solid var(--ui-rule); }
 .fs-sprockets { position: relative; }
-.fs-sprockets::before, .fs-sprockets::after {
-  content: ''; position: absolute; left: 0; right: 0; height: 8px; pointer-events: none; z-index: 1;
-  background: radial-gradient(circle at 50% 50%, var(--ui-surface) 2.3px, transparent 2.9px) 0 0 / 14px 8px repeat-x;
-}
-.fs-sprockets::before { top: 4px; }
-.fs-sprockets::after { bottom: 4px; }
 
-/* ---------- the thermal receipt ---------- */
+/* ---------- the receipt ---------- */
 .fs-receipt {
   position: relative; background: var(--ui-raised); color: var(--ui-ink); font-family: var(--ui-mono);
-  font-size: 14px; line-height: 1.45; padding: 28px 26px 18px;
+  font-size: 13px; line-height: 1.55; padding: 24px 24px 20px; border: 1px solid var(--ui-rule); border-radius: 18px;
 }
-/* design v5: 14 px lines on a desktop; 13 px minimum on phones (PROPOSAL §5) */
-@media (max-width: 767px) { .fs-receipt { font-size: 13px; } }
-@media (max-width: 480px) { .fs-receipt { padding: 22px 16px 16px; } .fs-receipt .fs-perf { margin: 8px -16px; } }
-.fs-receipt .fs-r-title { font-family: var(--ui-display); font-weight: 900; font-size: 30px; letter-spacing: -0.04em; margin: 0 auto; width: fit-content; line-height: 1; text-align: center; }
-.fs-receipt .c { text-align: center; }
+@media (max-width: 480px) { .fs-receipt { padding: 20px 16px 16px; } .fs-receipt .fs-perf { margin: 12px -16px; } }
+.fs-receipt .fs-r-title { font-family: var(--ui-display); font-weight: 700; font-size: 22px; letter-spacing: -0.01em; margin: 0; line-height: 1.15; }
+.fs-receipt .c { text-align: left; }
 .fs-receipt .g { color: var(--ui-graphite); }
-.fs-receipt .p { color: var(--ui-pen-ink); }
-.fs-receipt hr { border: 0; border-top: 1px dashed var(--ui-ink); margin: 9px 0; }
-.fs-receipt .sec { text-align: center; margin: 12px 0 4px; letter-spacing: 0.08em; }
-.fs-receipt .kv { display: grid; grid-template-columns: 9ch minmax(0, 1fr); gap: 0 10px; margin: 0; }
+.fs-receipt .p { color: var(--ui-ink); }
+.fs-receipt hr { border: 0; border-top: 1px solid var(--ui-rule); margin: 14px 0; }
+.fs-receipt .sec { font-family: var(--ui-font); font-size: 13px; font-weight: 600; margin: 20px 0 6px; }
+.fs-receipt .kv { display: grid; grid-template-columns: 9ch minmax(0, 1fr); gap: 2px 12px; margin: 0; }
 .fs-receipt .kv dd { margin: 0; overflow-wrap: anywhere; }
-.fs-receipt .fs-perf { margin: 8px -26px; }
-.fs-lines { display: grid; grid-template-columns: 3ch minmax(min-content, 1fr) auto auto; gap: 2px 10px; align-items: baseline; }
-/* a long label wraps onto a second line and the dotted leader fills what is left of its last line, so no label is cut at
+.fs-receipt .fs-perf { margin: 16px -24px; }
+.fs-lines { display: grid; grid-template-columns: 3ch minmax(min-content, 1fr) auto auto; gap: 6px 10px; align-items: baseline; }
+/* a long label wraps onto a second line; its leader is a hairline that fills what is left of the last line, so no label is cut at
    320 or 390 px (fifth order of 2026-11-22, step 0b; e2e-shots/receipt-lines.ts) */
 .fs-lines .lab { display: flex; align-items: flex-end; min-width: 0; }
 .fs-lines .lab .t { min-width: 0; }
 .fs-lines .lab.sub { padding-left: 2ch; }
-.fs-lines .lab::after {
-  content: ' ........................................................................'; color: var(--ui-rule);
-  flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap;
-  contain: inline-size;   /* the dots add no intrinsic width: the label column's floor is its longest word */
-}
+.fs-lines .lab::after { content: ''; flex: 1 1 0; min-width: 0; margin: 0 0 0.4em 8px; border-bottom: 1px solid var(--ui-rule); }
 .fs-lines .num, .fs-fills .num { text-align: right; white-space: nowrap; }
 /* on a narrow phone the bps figure may break before its unit, which leaves the label column room for a whole word */
 @media (max-width: 400px) { .fs-lines .num.g { white-space: normal; } }
-.fs-fills { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 10px; }
-/* flex with wrap: when the dollars do not fit beside TOTAL and bps they move under them, right-aligned (step 0b) */
-.fs-totalline { display: flex; flex-wrap: wrap; column-gap: 12px; align-items: baseline; font-family: var(--ui-display); font-weight: 900; }
-.fs-totalline .k { flex: 1 0 auto; }
+.fs-fills { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; }
+/* flex with wrap: when the dollars do not fit beside the total and its bps they move under them, right-aligned (step 0b) */
+.fs-totalline { display: flex; flex-wrap: wrap; column-gap: 12px; align-items: baseline; }
+.fs-totalline .k { flex: 1 0 auto; font-family: var(--ui-font); font-size: 14px; font-weight: 600; }
 .fs-totalline .u, .fs-totalline .nc { margin-left: auto; }
-.fs-totalline .k { font-size: 18px; letter-spacing: 0.02em; }
-.fs-totalline .b { font-size: 18px; color: var(--ui-graphite); font-weight: 700; }
-.fs-totalline .u { font-size: 40px; letter-spacing: -0.04em; line-height: 1; }
-/* a total that was not computed is printed words at label size, never a display-size figure (break-ui, 2026-11-21) */
-.fs-totalline .nc { grid-column: 2 / -1; font-family: var(--ui-mono); font-weight: 400; font-size: 13px; color: var(--ui-graphite); text-align: right; }
-.fs-bars { display: block; width: 100%; height: 38px; margin-top: 6px; }
+.fs-totalline .b { font-size: 14px; color: var(--ui-graphite); }
+.fs-totalline .u { font-size: 30px; font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+/* a total that was not computed is words at label size, never a display-size figure (break-ui, 2026-11-21) */
+.fs-totalline .nc { grid-column: 2 / -1; font-size: 13px; color: var(--ui-graphite); text-align: right; }
+.fs-bars { display: block; width: 100%; height: 26px; margin-top: 6px; }
 .fs-bars rect { fill: var(--ui-ink); }
 
-/* the receipt drawer: on a desktop it prints down out of a slot at the top of the screen (Radix Dialog); on a phone it
-   is a Vaul drawer with its torn edge on top. Motion is transform only; reduced motion fades. */
-.fs-r-overlay { position: fixed; inset: 0; background: rgb(18 18 16 / 0.24); z-index: 70; }
+/* ---------- the receipt sheet ---------- */
+.fs-r-overlay { position: fixed; inset: 0; background: rgb(15 20 30 / 0.28); z-index: 70; }
 .fs-r-overlay[data-state='open'] { animation: fs-fade-in 200ms ease both; }
 .fs-r-overlay[data-state='closed'] { animation: fs-fade-out 160ms ease both; }
 @keyframes fs-fade-in { from { opacity: 0; } }
 @keyframes fs-fade-out { to { opacity: 0; } }
-/* design v5 (2026-11-26, step 2): the receipt is a sheet. Desktop: a side sheet from the right, wide enough for the printed receipt and
-   the chart side by side, with a title bar (no black slot). Phone: the same sheet, full screen, the chart under the receipt. 200 ms in
-   (transform and opacity), 150 ms out; no motion under reduced motion. */
+/* A sheet from the right, inset 8 px from the window's edges on a desktop, wide enough for the receipt and the chart side by side. A
+   phone shows it full screen, the chart under the receipt. 260 ms in, 160 ms out (transform and opacity); none with reduced motion. */
 .fs-sheet { position: fixed; z-index: 71; top: 0; right: 0; bottom: 0; width: min(1080px, 100vw); display: flex; flex-direction: column; background: var(--ui-surface);
-  color: var(--ui-ink); box-shadow: var(--ui-shadow-float); outline: none; }
-.fs-sheet[data-state='open'] { animation: fs-sheet-in 200ms var(--ui-ease-drawer) both; }
-.fs-sheet[data-state='closed'] { animation: fs-sheet-out 150ms var(--ui-ease-out) both; }
-@keyframes fs-sheet-in { from { transform: translateX(32px); opacity: 0; } }
+  color: var(--ui-ink); box-shadow: var(--ui-shadow-float); outline: none; overflow: hidden; }
+@media (min-width: 768px) { .fs-sheet { top: 8px; right: 8px; bottom: 8px; width: min(1080px, calc(100vw - 16px)); border-radius: 18px; } }
+.fs-sheet[data-state='open'] { animation: fs-sheet-in 260ms var(--ui-ease-drawer) both; }
+.fs-sheet[data-state='closed'] { animation: fs-sheet-out 160ms var(--ui-ease-out) both; }
+@keyframes fs-sheet-in { from { transform: translateX(48px); opacity: 0; } }
 @keyframes fs-sheet-out { to { transform: translateX(32px); opacity: 0; } }
 .fs-sheet-inner { display: flex; flex-direction: column; min-height: 0; height: 100%; }
 .fs-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--ui-rule); background: var(--ui-raised); }
-.fs-sheet-x { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: var(--ui-ink); cursor: pointer; }
+.fs-sheet-x { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: var(--ui-ink); cursor: pointer; }
 .fs-sheet-x:hover { background: var(--ui-overlay); }
-.fs-sheet-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; scrollbar-width: thin; scrollbar-color: var(--ui-rule) transparent; }
-.fs-sheet-cols { display: grid; gap: 20px; align-items: start; grid-template-columns: minmax(0, 1fr); }
+.fs-sheet-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; scrollbar-width: thin; scrollbar-color: var(--ui-rule) transparent; }
+.fs-sheet-cols { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr); }
 .fs-sheet-cols[data-chart='no'] { max-width: 480px; margin: 0 auto; }
 @media (min-width: 768px) { .fs-sheet-cols[data-chart='yes'] { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); } }
-.fs-sheet-paper .fs-receipt { box-shadow: var(--ui-shadow); }
-.fs-sheet-chart { min-width: 0; padding: 16px; border: 1px solid var(--ui-rule); border-radius: 12px; background: var(--ui-raised); }
-@keyframes fs-line-print { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.fs-r-fold { display: inline-flex; gap: 6px; align-items: center; background: none; border: 0; padding: 4px 0; font-family: var(--ui-mono); font-size: 12px; letter-spacing: 0.04em; color: var(--ui-ink); text-decoration: underline dashed; text-underline-offset: 4px; cursor: pointer; }
+.fs-sheet-chart { min-width: 0; padding: 20px; border: 1px solid var(--ui-rule); border-radius: 18px; background: var(--ui-raised); }
+.fs-r-fold { display: inline-flex; gap: 6px; align-items: center; background: none; border: 0; padding: 4px 0; font-family: var(--ui-font); font-size: 13px; font-weight: 500; color: var(--ui-ink); cursor: pointer; }
+.fs-r-fold:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (pointer: coarse) { .fs-r-fold { min-height: 44px; } }
-.fs-r-actions { display: flex; gap: 14px; justify-content: center; margin-top: 12px; }
-.fs-r-actions button, .fs-r-actions a { background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; font-family: var(--ui-mono); font-size: 12px; padding: 4px; color: var(--ui-ink); }
-/* touch: the receipt's small printed controls still give a 44 px target */
+.fs-r-actions { display: flex; gap: 14px; justify-content: flex-end; margin-top: 8px; }
+.fs-r-actions button, .fs-r-actions a { background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ui-edge); font-family: var(--ui-font); font-size: 13px; padding: 4px; color: var(--ui-ink); cursor: pointer; }
+/* touch: the receipt's small controls still give a 44 px target */
 @media (pointer: coarse) {
   .fs-r-actions button, .fs-r-actions a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
 }
 .fs-vaul { position: fixed; left: 0; right: 0; bottom: 0; z-index: 71; outline: none; max-height: 92dvh; display: flex; flex-direction: column; }
-.fs-vaul .fs-receipt { overflow-y: auto; padding: 14px 16px 28px; flex: 1; }
+.fs-vaul .fs-receipt { overflow-y: auto; padding: 14px 16px 28px; flex: 1; border-radius: 18px 18px 0 0; }
 .fs-vaul .grip { width: 44px; height: 4px; border-radius: 4px; background: var(--ui-edge); margin: 0 auto 12px; }
 @media (prefers-reduced-motion: reduce) {
   .fs-sheet[data-state] { animation: none !important; }
 }
 
-/* ---------- stamps ---------- */
+/* ---------- the grade mark: the letter and the score between two rules, in ink. It presses in once, on first view ---------- */
 .fs-stamp {
-  --rot: -7deg; color: var(--ui-stamp); border: 4px solid currentColor; outline: 1.5px solid currentColor; outline-offset: 4px;
-  border-radius: 18px; padding: 12px 22px 14px; transform: rotate(var(--rot)); text-align: center; position: relative; display: inline-block;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.4 3.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.4 3.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  mask-size: 300px 300px;
+  color: var(--ui-stamp); font-family: var(--ui-display); font-weight: 700; display: inline-flex; flex-direction: column; gap: 10px;
+  position: relative; min-width: 200px; padding: 18px 22px; border: 1px solid var(--ui-rule); border-radius: 18px; background: var(--ui-raised);
+  box-shadow: 0 0 0 6px var(--ui-overlay);
 }
-/* the stamp's small lines are body-size text: pen-ink (>= 4.5:1); only the large letter and score wear the stamp ink */
-.fs-stamp .top, .fs-stamp .bot { font-family: var(--ui-mono); font-size: 13px; letter-spacing: 0.04em; line-height: 1.3; color: var(--ui-pen-ink); }
-/* the stamp keeps its own type and ink inside a receipt (whose .g class means graphite) */
-.fs-stamp { font-family: var(--ui-display); }
+.fs-stamp .top, .fs-stamp .bot { font-family: var(--ui-font); font-weight: 500; font-size: 13px; line-height: 1.4; color: var(--ui-graphite); }
+.fs-stamp .mid { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; line-height: 0.85; }
 .fs-stamp .mid .g, .fs-stamp .mid .s { color: var(--ui-stamp); }
-.fs-stamp .mid { display: flex; align-items: baseline; justify-content: center; gap: 12px; line-height: 0.8; margin: 6px 0 4px; }
-.fs-stamp .g { font-weight: 900; font-size: 132px; letter-spacing: -0.06em; }
-.fs-stamp .s { font-weight: 900; font-size: 64px; letter-spacing: -0.04em; }
-.fs-stamp[data-size='sm'] { border-width: 3px; border-radius: 12px; padding: 8px 14px 10px; outline-offset: 3px; }
-.fs-stamp[data-size='sm'] .g { font-size: 64px; }
-.fs-stamp[data-size='sm'] .s { font-size: 32px; }
-.fs-stamp[data-size='sm'] .top, .fs-stamp[data-size='sm'] .bot { font-size: 12px; }
+.fs-stamp .g { font-weight: 700; font-size: 104px; letter-spacing: -0.04em; }
+.fs-stamp .s { font-family: var(--ui-mono); font-weight: 500; font-size: 34px; letter-spacing: -0.05em; }
+.fs-stamp[data-size='sm'] { min-width: 168px; padding: 12px 16px; gap: 8px; border-radius: 14px; box-shadow: 0 0 0 4px var(--ui-overlay); }
+.fs-stamp[data-size='sm'] .g { font-size: 56px; }
+.fs-stamp[data-size='sm'] .s { font-size: 22px; }
 .fs-stamp[data-in='true'] { animation: fs-stamp-in 420ms var(--ui-ease-out) both; }
-@keyframes fs-stamp-in {
-  0% { opacity: 0; transform: rotate(-2deg) scale(1.45); filter: blur(3px); }
-  55% { opacity: 1; transform: rotate(var(--rot)) scale(0.97); filter: blur(0); }
-  100% { opacity: 1; transform: rotate(var(--rot)) scale(1); }
-}
-/* the small word stamp: SIGNED, VERIFIED, RETURNED, NOT DISTINGUISHABLE */
+@keyframes fs-stamp-in { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: scale(1); } }
+
+/* ---------- the word mark: SIGNED, VALID, NOT SIGNED ---------- */
 .fs-word-stamp {
-  display: inline-block; color: var(--ui-stamp); border: 2.5px solid currentColor; border-radius: 8px; padding: 4px 12px 5px;
-  transform: rotate(-4deg); text-decoration: none; font-family: var(--ui-display); font-weight: 900; font-size: 20px;
-  letter-spacing: 0.06em; line-height: 1.1; text-align: center;
+  display: inline-flex; flex-direction: column; color: var(--ui-ink); border: 1px solid var(--ui-edge); border-radius: 12px; padding: 8px 14px;
+  text-decoration: none; font-family: var(--ui-font); font-weight: 600; font-size: 14px; line-height: 1.25; text-align: left; background: var(--ui-raised);
 }
-.fs-word-stamp small { display: block; font-family: var(--ui-mono); font-weight: 400; font-size: 12px; letter-spacing: 0.02em; color: var(--ui-pen-ink); }
-.fs-word-stamp[data-tone='ink'] small { color: var(--ui-ink); }
+.fs-word-stamp small { display: block; font-weight: 400; font-size: 12px; color: var(--ui-graphite); }
 .fs-word-stamp[data-tone='danger'], .fs-word-stamp[data-tone='danger'] small { color: var(--ui-danger); }
-.fs-word-stamp[data-tone='dashed'] { color: var(--ui-ink); border-style: dashed; }
-.fs-word-stamp[data-tone='dashed'] small { color: var(--ui-ink); }
-.fs-word-stamp[data-tone='ink'] { color: var(--ui-ink); }
-.fs-word-stamp[data-in='true'] { animation: fs-word-in 360ms var(--ui-ease-out) both; }
-@keyframes fs-word-in { 0% { opacity: 0; transform: rotate(0deg) scale(1.5); } 60% { opacity: 1; transform: rotate(-4deg) scale(0.96); } 100% { transform: rotate(-4deg) scale(1); } }
+.fs-word-stamp[data-tone='danger'] { border-color: var(--ui-danger); }
+.fs-word-stamp[data-tone='dashed'] { border-style: dashed; }
+.fs-word-stamp[data-in='true'] { animation: fs-word-in 320ms var(--ui-ease-out) both; }
+@keyframes fs-word-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
 
-/* ---------- the ticker tape (strip) ---------- */
-.fs-strip { position: relative; background: var(--ui-raised); box-shadow: 0 1px 0 var(--ui-rule), 0 18px 30px -22px rgb(18 18 16 / 0.35); }
+/* ---------- a strip of public trades ---------- */
+.fs-strip { position: relative; background: var(--ui-raised); border: 1px solid var(--ui-rule); border-radius: 14px; }
 
-/* ---------- the pen ---------- */
-.fs-pen { overflow: visible; pointer-events: none; }
-.fs-pen path { fill: none; stroke: var(--ui-pen); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.fs-note { font-family: var(--ui-font); font-weight: 700; color: var(--ui-pen-ink); line-height: 1.15; letter-spacing: -0.01em; }
-.fs-dbl { text-decoration: underline double var(--ui-pen); text-decoration-thickness: 2px; text-underline-offset: 0.28em; }
-
-/* ---------- the envelope (evidence packs, "check it yourself") ---------- */
-.fs-envelope { position: relative; background: var(--ui-raised); box-shadow: var(--ui-shadow); padding: 56px 22px 20px; }
-/* the flap: two hairlines meeting under the top edge, drawn, not a picture */
-.fs-envelope::before {
-  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 44px; pointer-events: none;
-  background: linear-gradient(to bottom right, transparent calc(50% - 0.6px), var(--ui-rule) 50%, transparent calc(50% + 0.6px)) left / 50% 100% no-repeat,
-    linear-gradient(to bottom left, transparent calc(50% - 0.6px), var(--ui-rule) 50%, transparent calc(50% + 0.6px)) right / 50% 100% no-repeat;
+/* ---------- notes ---------- */
+.fs-note-mark { cursor: pointer; transition: transform 140ms var(--ui-ease-out); }
+.fs-note-mark:active { transform: scale(0.94); }
+.fs-note-mark:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
+/* touch: the 24 px mark still gives a 44 px target */
+@media (pointer: coarse) { .fs-note-mark { position: relative; } .fs-note-mark::after { content: ''; position: absolute; inset: -10px; } }
+.fs-note {
+  z-index: 60; max-width: min(340px, calc(100vw - 32px)); background: var(--ui-raised); color: var(--ui-ink); font-family: var(--ui-font);
+  padding: 14px 16px; border: 1px solid var(--ui-rule); border-radius: 14px; box-shadow: var(--ui-shadow-float);
+  transform-origin: var(--radix-popover-content-transform-origin);
 }
-.fs-envelope .fs-env-stamp { position: absolute; top: 14px; right: 16px; }
+.fs-note-body { font-family: var(--ui-font); font-size: 14px; line-height: 1.5; color: var(--ui-ink); }
+.fs-note-body p + p { margin-top: 6px; }
+.fs-note[data-state='open'] { animation: fs-note-in 160ms var(--ui-ease-out) both; }
+.fs-note[data-state='closed'] { animation: fs-note-out 110ms var(--ui-ease-out) both; }
+@keyframes fs-note-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes fs-note-out { to { opacity: 0; transform: translateY(-2px); } }
 
-/* ---------- printed slip (Sonner) ---------- */
+/* ---------- toast (Sonner) ---------- */
 .fs-slip {
-  position: relative; background: var(--ui-raised); color: var(--ui-ink); font-family: var(--ui-mono); font-size: 12.5px; line-height: 1.45;
-  padding: 12px 16px 14px; width: var(--width, 340px); box-shadow: var(--ui-shadow-float);
-}
-.fs-slip::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px;
-  background: linear-gradient(135deg, var(--ui-raised) 50%, transparent 50%) 0 0 / 10px 8px repeat-x,
-    linear-gradient(225deg, var(--ui-raised) 50%, transparent 50%) 0 0 / 10px 8px repeat-x;
+  position: relative; background: var(--ui-raised); color: var(--ui-ink); font-family: var(--ui-font); font-size: 13.5px; line-height: 1.45;
+  padding: 12px 14px; width: var(--width, 340px); border-radius: 14px; box-shadow: var(--ui-shadow-float);
 }
 
-/* ---------- keyboard key, as printed ---------- */
-.fs-kbd { font-family: var(--ui-mono); font-size: 12px; border: 1px solid var(--ui-edge); border-radius: 3px; padding: 0 4px; line-height: 16px; color: var(--ui-graphite); }
-
-/* ---------- ticking manifest lines (verify, check it yourself) ---------- */
+/* ---------- lines that are checked one by one (verify) ---------- */
 .fs-tick { display: inline-block; width: 1.4em; color: var(--ui-graphite); }
 .fs-tick[data-ok='true'] { color: var(--ui-ink); }
 .fs-tick[data-ok='false'] { color: var(--ui-danger); }
@@ -195,68 +152,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fs-stamp[data-in='true'], .fs-word-stamp[data-in='true'], .fs-tick[data-in='true'] { animation: none !important; }
-  /* design v5 step 4: the receipt's and the notes' fades also stop (the proposal's "reduced motion: fade 0 ms") */
-  .fs-r-overlay[data-state='open'], .fs-r-shell[data-state='open'], .fs-r-shell[data-enter='flip'] .fs-r-paper[data-flip='run'] .fs-receipt > *,
-  .fs-tape-pen[data-play='true'] text, .fs-note[data-state='open'] { animation: none !important; }
-}
-
-/* ---------- design v3.1: the stamp's border drawn on first entry (the overview), the ruler's bracket ---------- */
-.fs-stamp[data-drawing='true'] { border-color: transparent; outline-color: transparent; }
-.fs-stamp-ink { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); overflow: visible; pointer-events: none; }
-
-/* ---------- design v3.1: the month tape's time loupe and the pen circle on its largest order ---------- */
-.fs-lens { background: var(--ui-raised); border: 1px solid var(--ui-edge); border-radius: 10px; box-shadow: var(--ui-shadow-float); overflow: hidden; }
-.fs-tape-pen[data-play='true'] path { stroke-dasharray: 1; animation: fs-draw 560ms var(--ui-ease-out) 200ms both; }
-.fs-tape-pen[data-play='true'] text { animation: fs-fade-in 200ms var(--ui-ease-out) 700ms both; }
-@media (prefers-reduced-motion: reduce) { .fs-tape-pen[data-play='true'] path, .fs-tape-pen[data-play='true'] text { animation: none; } }
-
-/* ---------- design v3.1: the overview's torn cost strip (chapter 3) ---------- */
-.fs-cost-strip { position: relative; }
-.fs-cost-strip-paper {
-  display: flex; height: 64px; padding: 10px 14px; gap: 3px; background: var(--ui-raised); box-shadow: var(--ui-shadow);
-  /* torn ends: a zigzag on the left and right edges */
-  -webkit-mask: conic-gradient(from -45deg at left, #0000 25%, #000 0) left / 8px 10px repeat-y, conic-gradient(from 135deg at right, #0000 25%, #000 0) right / 8px 10px repeat-y, linear-gradient(#000 0 0) center / calc(100% - 14px) 100% no-repeat;
-  mask: conic-gradient(from -45deg at left, #0000 25%, #000 0) left / 8px 10px repeat-y, conic-gradient(from 135deg at right, #0000 25%, #000 0) right / 8px 10px repeat-y, linear-gradient(#000 0 0) center / calc(100% - 14px) 100% no-repeat;
-}
-.fs-seg, .fs-seg-key { display: block; background: var(--ui-ink); }
-.fs-seg { height: 100%; min-width: 3px; }
-.fs-seg[data-key='fees'], .fs-seg-key[data-key='fees'] { background: color-mix(in srgb, var(--ui-ink) 65%, var(--ui-raised)); }
-.fs-seg[data-key='missed'], .fs-seg-key[data-key='missed'] { background: color-mix(in srgb, var(--ui-ink) 32%, var(--ui-raised)); }
-/* an improvement hangs below the strip's line (F1); never a negative width inside it */
-.fs-seg-below { display: block; height: 8px; min-width: 3px; margin: 0 14px; background: var(--ui-ink); border-radius: 0 0 2px 2px; }
-.fs-seg-key[data-below='true'] { height: 8px; margin-top: 10px; border-radius: 0 0 2px 2px; }
-.fs-seg[data-dashed='true'], .fs-seg-key[data-dashed='true'] {
-  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ui-ink) 55%, transparent) 0 1.5px, transparent 1.5px 7px);
-  outline: 1.5px dashed var(--ui-ink); outline-offset: -1.5px;
-}
-.fs-seg-key { width: 14px; height: 14px; flex: none; }
-.fs-cost-strip[data-play='true'] .fs-cost-strip-paper { animation: fs-strip-feed 640ms var(--ui-ease-out) both; }
-@keyframes fs-strip-feed { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@media (prefers-reduced-motion: reduce) { .fs-cost-strip[data-play='true'] .fs-cost-strip-paper { animation: none; } }
-.fs-stamp-ink rect { fill: none; stroke: currentColor; }
-.fs-ruler[data-draw='true'] .fs-pen { stroke-dasharray: 1; animation: fs-draw 520ms var(--ui-ease-out) 160ms both; }
-@keyframes fs-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .fs-ruler[data-draw='true'] .fs-pen { animation: none; } }
-
-/* ---------- design v3.1: the pen margin note ---------- */
-.fs-note-mark { cursor: pointer; transition: transform 140ms var(--ui-ease-out); }
-.fs-note-mark:active { transform: translateY(3px) scale(0.92); }
-.fs-note-mark:focus-visible { outline: 2px solid var(--ui-pen-ink); outline-offset: 1px; }
-/* touch: the 24 px mark still gives a 44 px target */
-@media (pointer: coarse) { .fs-note-mark { position: relative; } .fs-note-mark::after { content: ''; position: absolute; inset: -10px; } }
-.fs-note {
-  z-index: 60; max-width: min(340px, calc(100vw - 32px)); background: var(--ui-raised); color: var(--ui-ink);
-  padding: 12px 14px 14px; border-top: 2px solid var(--ui-pen); box-shadow: var(--ui-shadow-float);
-  transform-origin: var(--radix-popover-content-transform-origin);
-}
-.fs-note-body { font-family: var(--ui-font); font-size: 14px; line-height: 1.45; color: var(--ui-ink); }
-.fs-note-body p + p { margin-top: 6px; }
-.fs-note-body .fs-note-field { margin-top: 8px; font-family: var(--ui-mono); font-size: 12px; color: var(--ui-graphite); overflow-wrap: anywhere; }
-.fs-note[data-state='open'] { animation: fs-note-in 160ms var(--ui-ease-out) both; }
-.fs-note[data-state='closed'] { animation: fs-note-out 110ms var(--ui-ease-out) both; }
-@keyframes fs-note-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
-@keyframes fs-note-out { to { opacity: 0; transform: translateY(-2px); } }
-@media (prefers-reduced-motion: reduce) {
-  .fs-note[data-state='open'] { animation: fs-fade-in 120ms linear both; }
-  .fs-note[data-state='closed'] { animation: fs-fade-out 90ms linear both; }
+  .fs-r-overlay[data-state='open'], .fs-r-overlay[data-state='closed'], .fs-note[data-state='open'], .fs-note[data-state='closed'] { animation: none !important; }
 }

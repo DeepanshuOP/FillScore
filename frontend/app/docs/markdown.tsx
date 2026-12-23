@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
+import { slug } from './slug'
 
 /**
  * A small, safe Markdown renderer for the docs pages (IA v4). It reads the subset the two documents use: headings, paragraphs,
@@ -55,7 +56,7 @@ export function Markdown({ source }: { source: string }) {
       const level = h[1].length
       const cls = level === 1 ? 'page-title text-[2rem] text-ui-ink' : level === 2 ? 'mt-12 border-t border-ui-rule pt-6 text-[1.5rem] leading-tight font-semibold tracking-[-0.015em] text-ui-ink' : 'mt-8 text-[1.125rem] font-semibold text-ui-ink'
       const Tag = (`h${level}`) as 'h1' | 'h2' | 'h3'
-      blocks.push(<Tag key={key} className={cls}>{inline(h[2], key)}</Tag>)
+      blocks.push(<Tag key={key} id={level > 1 ? slug(h[2]) : undefined} className={cls}>{inline(h[2], key)}</Tag>)
       i++
       continue
     }

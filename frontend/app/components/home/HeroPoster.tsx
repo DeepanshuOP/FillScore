@@ -3,7 +3,7 @@
  * replaces it when the first tile has loaded. Made from the canvas itself, so the two match: `.work/design-v8/poster.mjs`.
  * One picture per theme; the one that does not match the theme is `display: none` and lazy, so it is never fetched.
  */
-const BASE = '/design-lab/v8/poster'
+const BASE = '/trade'
 // the stills' pixel sizes: wide 1118 x 477 CSS px and tall 336 x 370 CSS px (the stage inside the plate), both at 2x (the stage ratios in inspector.css).
 // The light stills were regenerated for v8.1 (the fill label is a callout card now); the dark ones are from v8 and are regenerated later.
 const SIZES = { wide: [2236, 954], tall: [672, 740] } as const

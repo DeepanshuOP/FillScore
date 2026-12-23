@@ -54,7 +54,7 @@ export function AskMethod({ mlBaseUrl, accessToken, demoId, testId = 'ask-method
       <ul className="flex flex-wrap gap-2" aria-label="Suggested questions">
         {METHOD_CHIPS.map((q) => (
           <li key={q} className="max-w-full">
-            <button type="button" className="min-h-11 max-w-full rounded-full border border-ui-edge px-3.5 py-2 text-left text-[14px] text-ui-ink hover:bg-ui-overlay disabled:opacity-60" disabled={busy} onClick={() => { setQuestion(q); void send(q) }} data-testid="rag-chip">{q}</button>
+            <button type="button" className="min-h-11 max-w-full rounded-[10px] border border-ui-rule bg-ui-raised px-3.5 py-2 text-left text-[14px] font-medium text-ui-ink shadow-ui hover:bg-ui-overlay disabled:opacity-60" disabled={busy} onClick={() => { setQuestion(q); void send(q) }} data-testid="rag-chip">{q}</button>
           </li>
         ))}
       </ul>

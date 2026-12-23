@@ -1,5 +1,5 @@
-import { InlineChip } from '../../../ui/v8/InlineChip'
-import type { InspectorManifest } from '../../../ui/v8/inspector/inspectorModel'
+import { InlineChip } from '../../ui/v8/InlineChip'
+import type { InspectorManifest } from '../../ui/v8/inspector/inspectorModel'
 
 /**
  * The hero headline (v8.1: the former variant a; b and c are kept as history in docs/design/v8/REVIEW.md). Every figure in the chip is a

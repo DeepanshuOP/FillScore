@@ -10,6 +10,7 @@ import { Card } from '../ui/blocks';
 import { SavedViews } from '../components/SavedViews';
 import { viewParamsOf } from '../lib/savedViews';
 import { periodFromParams } from '../lib/period';
+import { moveRowFocus } from '../lib/rowKeys';
 import { Segmented } from '../ui/Segmented';
 import { Banner } from '../ui/Banner';
 import { EmptyState } from '../ui/EmptyState';
@@ -229,7 +230,7 @@ export default function OrdersView({ query, mode, request, openOrderId }: Props)
                           {visible.map((row) => (
                             <tr key={row.id} data-testid="orders-row" tabIndex={row.original.orderId ? 0 : undefined}
                               onClick={(e) => pick(row.original, e.currentTarget)}
-                              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(row.original); } }}
+                              onKeyDown={(e) => { if (moveRowFocus(e)) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(row.original); } }}
                               className={cn('h-11 border-t border-ui-rule focus-visible:outline-2 focus-visible:-outline-offset-2', row.original.orderId && 'cursor-pointer hover:bg-ui-overlay')}>
                               {row.getVisibleCells().map((cell) => (
                                 <td key={cell.id} className={cn('px-3 py-1.5 whitespace-nowrap tabular-nums', cell.column.columnDef.meta?.numeric ? NUM : 'text-left')}>

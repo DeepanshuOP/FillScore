@@ -67,7 +67,7 @@ export function SegmentedTabs({ items, value, onChange, label, controls, size = 
         const selected = it.id === value
         return (
           <button key={it.id} ref={(el) => { tabs.current[i] = el }} type="button" role="tab" id={`${uid}-${it.id}`} className="v8-tab"
-            aria-selected={selected} aria-label={it.ariaLabel} aria-controls={controls} tabIndex={selected ? 0 : -1}
+            aria-selected={selected} aria-label={it.ariaLabel ? `${it.label}, ${it.ariaLabel}` : undefined} aria-controls={controls} tabIndex={selected ? 0 : -1}
             onClick={() => onChange(it.id)} onKeyDown={(e) => move(e, i)}>{it.label}</button>
         )
       })}

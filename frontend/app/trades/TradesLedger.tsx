@@ -29,6 +29,7 @@ import { buildQuery } from '../utils/queryBuilder'
 import { apiBase } from '../lib/apiBase';
 import { SavedViews } from '../components/SavedViews';
 import { viewParamsOf } from '../lib/savedViews';
+import { moveRowFocus } from '../lib/rowKeys';
 import { showCsvExport } from '../utils/csvExport';
 import { NOT_COMPUTED } from '../utils/notComputed';
 import { formatUtc } from '../dashboard/ordersTable';
@@ -509,7 +510,7 @@ function TradesContent() {
                   return (
                     <tr key={trade._id} tabIndex={0} aria-selected={isSel} data-testid="fills-row"
                       onClick={() => { setSelectedTrade(trade); setDrawerOpen(true); }}
-                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTrade(trade); setDrawerOpen(true); } }}
+                      onKeyDown={e => { if (moveRowFocus(e)) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTrade(trade); setDrawerOpen(true); } }}
                       className={cn('h-11 cursor-pointer border-t border-ui-rule transition-colors hover:bg-ui-overlay focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--ui-focus)]', isSel && 'bg-ui-overlay')}>
                       <td className="px-3 py-1.5 whitespace-nowrap">
                         <span className="tabular-nums">{formatUtc(trade.executedAt)}</span>

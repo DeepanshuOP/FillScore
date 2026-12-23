@@ -963,3 +963,10 @@ Audit, references and features are in `docs/design/v5/AUDIT.md`, `REFERENCES.md`
 - **Measured, throttled mobile profile (Slow 4G, CPU 4x, 5 runs, localhost):** LCP median 1400, 1404 and 1416 ms and CLS 0.0005, 0 and 0.002 for A, B and C. The 16 ms spread is inside the run-to-run noise. Not measured: frame rate of the scrubbed sections, INP, other browsers, a real phone (`docs/design/v6/DIRECTIONS.md`).
 - **The word "saved" is rejected by the app's copy scan** (savings language); the stored-copy label says "Stored copy of 2026-12-17".
 
+## AW. Design v9, one grammar (order of 2026-12-23)
+
+- **One fill shows why a split must name its horizon.** The demo sell of 0.004241 BTC at 42,552.18 (2024-01-03 13:01:46.901 UTC, mid 42,555.415) cost +0.76 bps effective. Realized and impact read −2.39 and +3.15 bps after 1 s, −9.64 and +10.40 after 15 s, +24.64 and −23.88 after 60 s, +31.72 and −30.96 after 300 s. The sum never changes; the sign of each part does. The home plays this out, with the time axis stretched near the fill.
+- **A waterfall misreads signed parts.** Drawn as brackets, a negative realized part pointed the same way as a positive one. Both parts are now drawn from zero, with the effective cost below them.
+- **Comparisons chart, two defects found by looking.** With a negative median the value was printed over the order count, and a row with a wider count had a zero line of its own (8 px off at 1440), because each row sized its last column by its content. All rows and the axis now share fixed columns (`CompareBars.test.tsx`).
+- **A demo has two order counts.** `demo-aggressive` placed 311 orders and 310 could be measured. The home first printed 310 and `/demo` 311; both now print the orders placed.
+

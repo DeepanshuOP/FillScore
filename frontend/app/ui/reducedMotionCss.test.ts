@@ -9,10 +9,11 @@ const css = readFileSync(join(__dirname, 'paper.css'), 'utf8')
 const reduce = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce) {\n  .fs-stamp'))
 
 describe('paper.css reduced motion', () => {
-  it('each selector that animates with fs-fade-in is listed under reduce with animation: none', () => {
-    const users = [...css.matchAll(/^\s*([^{}\n@]+?)\s*\{[^}]*animation:\s*fs-fade-in/gm)].map((m) => m[1].trim())
-    // floor 5 became 3 on 2026-11-26: the v3 receipt drawer's three fs-fade-in users left with the slot paper (v5 sheet, step 2); the floor only guards that the regex still finds users
-    expect(users.length).toBeGreaterThanOrEqual(3)
+  // design v9 (2026-12-23): widened from the fs-fade-in keyframe to every fs- keyframe, so any new animated rule needs its reduced twin.
+  // The sheet has its own reduce block, asserted below.
+  it('each selector that runs an fs- keyframe is listed under reduce with animation: none', () => {
+    const users = [...css.matchAll(/^\s*([^{}\n@]+?)\s*\{[^}]*animation:\s*fs-/gm)].map((m) => m[1].trim()).filter((s) => !s.startsWith('.fs-sheet'))
+    expect(users.length).toBeGreaterThanOrEqual(7)
     for (const sel of users) expect(reduce, sel).toContain(sel)
     expect(reduce).toMatch(/animation: none !important/)
   })

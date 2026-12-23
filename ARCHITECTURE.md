@@ -249,8 +249,8 @@ analytics card.
 Design v5 (2026-11-24; rules in `DESIGN.md`; tokens in `app/ui/tokens.css`: themes Light, Dark and System through next-themes,
 data-theme `light` | `dark`, storage key `fs-theme-v5`; the roots are the paper tone for marketing, the receipt and the stamp, and
 `[data-app]` (set by `app/app/layout.tsx` and, for portals, `AppScope` on `<body>`) gives the app its neutral grey ground and white cards;
-fonts in `app/fonts.ts`: Geist Sans for UI text, Cabinet Grotesk for titles, KPI figures and the headline, Departure Mono for the receipt, stamp
-and ids; printed objects in `app/ui/paper.css`, the landing hero in `app/ui/landing.css`, the frame in `app/ui/appshell.css`). App screens render
+fonts in `app/fonts.ts`: Geist Sans for UI text and figures, Cal Sans for titles, Geist Mono for ids, hashes and code
+(design v9); printed objects in `app/ui/paper.css`, the frame in `app/ui/appshell.css`). App screens render
 inside `app/components/appshell/AppFrame.tsx` (the persistent frame in the layout of `app/app/(shell)/`: a left sidebar of nine nouns with lucide
 icons in three groups (Home, Costs, Orders, Fills; Review: Flagged orders, Comparisons, AI review; Tools: Reports, Check an exchange export), a rail
 from 1024 to 1279 px, a phone top bar, a bottom bar of four with a Vaul More sheet, the provenance banner (`ProvenanceBanner`), the page header with
@@ -269,16 +269,17 @@ RankPlot, `ticks.ts` for round axis ticks); shadcn/ui components in `components/
 removed (design v5 step 6). The order receipt is `app/dashboard/OrderReplay.tsx` (Radix Dialog on a desktop, Vaul on a phone). Performance (design v5 step 7): only the
 theme and sign-in providers are in the root layout; the tooltip provider and the toast mount are in `app/app/layout.tsx`; Sonner loads on the first toast; Sentry loads after the
 page is complete and idle (`lib/sentryLazy.ts`, early errors queued); the phone More sheet (Vaul) loads on first press; for a demo account the first figures are fetched on the
-server (`dashboard/demoInitial.ts`, `no-store`). The landing hero (`components/marketing/TapeHero.tsx`, geometry in
-`heroGeometry.ts`, data in `app/lib/landing/heroData.ts` over `app/lib/landing/fixtures/`) renders its finished frame on
-the server; GSAP (ScrollTrigger, DrawSVG, SplitText) and Lenis load on the landing page only, by dynamic import
-(`components/marketing/v3/pinnedStory.ts`, `LandingMotion.tsx`). Motion is used only by the AI review (`MotionConfig` inside it); the Sonner toaster
+server (`dashboard/demoInitial.ts`, `no-store`). The public pages (design v9) use the v8 system
+(`app/ui/v8/v8.css`, scoped to `[data-v8]`) with their sections in `app/ui/v8/site.css`; the home's pieces are in `components/home/` and
+`components/marketing/PlayOut.tsx`, the one component that loads GSAP ScrollTrigger (dynamic import; the server sends the finished frame). The order
+of `/how-it-works` is `app/lib/landing/heroData.ts` over `app/lib/landing/fixtures/`. Motion is used only by the AI review (`MotionConfig` inside it); the Sonner toaster
 (`app/ThemedToaster.tsx`) mounts on the first toast. Visual QA: `e2e-shots/audit5.ts` (23 pages by 5 viewports by light and dark: text size, caps runs, axe, phone tap targets, CLS;
 iPhone 15 in real WebKit), `e2e-shots/lighthouse5.mjs` (Lighthouse mobile, medians of 3), `e2e-shots/mock-server.ts` (the offline fixtures as an HTTP server), `scripts/first-load-js.mjs`
 (First Load JS per route); older scripts (`qa3.ts`, `look.ts`, `keys.ts`) are kept for reference.
 
-| `/` | Landing page: the tape hero of one real demo order (a printed label with the order's date, pen nib on a fine pointer, pinned story, pen annotations), the giant total, demo receipts, check it yourself, close |
-| `/how-it-works` | The three printed objects (the tape, the receipt, the stamp), the landing's former pinned section |
+| `/` | Home (design v9): the Trade Inspector on one real fill, "Five minutes after one fill" (scrolling is time), four working pieces of a demo account, the hash check, the MCP and API tabs, the three finished audits. It calls no API: figures come from `app/lib/home/home-data.json` (made by `e2e-shots/home-data.ts` from the offline demo build) and `public/trade/manifest.json` |
+| `/how-it-works` | One order in three steps: the public prints around it (`OrderPlot`), its receipt, the served demo grade |
+| `/llms.txt` | A static index of the documents for language models |
 | `/demo` | The choice of trader: three cards (name, line, total cost, orders, period, the synthetic line, an Open button) |
 | `/docs`, `/docs/mcp`, `/docs/package` | Docs hub; the MCP client runbook and the metrics package README, rendered from copies in `app/docs/content/` (drift-tested) |
 | `/evals` | Public, read-only (D1, 2026-12-05): what the offline evaluation of the AI review measured. It renders the three result files in `app/evals/results/` (copies of `ml-service/evals/results/*.json`, made by `python -m evals.export_results`; CI runs it with `--check`), each with its command, source files, date and caveats. The page computes nothing: a test scans its printed numbers against the files, and a drift test compares the copies with their source |

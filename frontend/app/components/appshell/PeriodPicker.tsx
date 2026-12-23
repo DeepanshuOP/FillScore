@@ -67,7 +67,7 @@ export function PeriodPicker({ whole }: { whole: string | null }) {
   const trigger = (
     <button type="button" data-testid="header-period" aria-haspopup="dialog" aria-expanded={open}
       onClick={phone ? () => setOpen(true) : undefined}
-      className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-ui-edge bg-ui-raised px-3 text-sm font-medium text-ui-ink hover:bg-ui-overlay pointer-coarse:min-h-11">
+      className="inline-flex min-h-9 items-center gap-2 rounded-[10px] border border-ui-rule bg-ui-raised shadow-ui px-3 text-sm font-medium text-ui-ink hover:bg-ui-overlay pointer-coarse:min-h-11">
       <CalendarDays aria-hidden="true" className="size-4" />
       <span><span className="sr-only">Period: </span>{label}{value.compare ? <span className="text-ui-graphite">, compared</span> : null}</span>
     </button>

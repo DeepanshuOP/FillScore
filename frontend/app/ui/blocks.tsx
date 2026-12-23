@@ -11,12 +11,18 @@ import type { StripView } from '../dashboard/costStrip'
  * Presentation only: every value a block prints is passed in, already formatted by a view model or `app/lib/format.ts`.
  */
 
+/** A dollar figure with its sign and symbol a step lighter than the digits. The text is the served string, unchanged. */
+function lightSymbol(value: ReactNode): ReactNode {
+  const m = typeof value === 'string' ? /^([−-]?\$)(\d.*)$/.exec(value) : null
+  return m ? <><span className="font-normal text-ui-graphite">{m[1]}</span>{m[2]}</> : value
+}
+
 /** KPI tile: a 13 px label, a 28 px tabular figure, one sub-line. A tile that cannot show a figure says so in words in `value`. */
 export function Tile({ label, value, sub, testid, className, info }: { label: string; value: ReactNode; sub?: ReactNode; testid?: string; className?: string; info?: string }) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-1 rounded-xl border border-ui-rule bg-ui-raised p-4 shadow-ui', className)} data-testid={testid}>
       <p className="flex items-center gap-1 text-[13px] font-medium text-ui-graphite">{label}{info && typeof label === 'string' ? <span className="-my-2"><InfoTip label={label} text={info} /></span> : null}</p>
-      <p className="kpi-figure text-[24px] text-ui-ink [overflow-wrap:anywhere] sm:text-[28px]">{value}</p>
+      <p className="kpi-figure text-[24px] text-ui-ink [overflow-wrap:anywhere] sm:text-[28px]">{lightSymbol(value)}</p>
       {sub ? <p className="text-[14px] leading-snug text-ui-graphite">{sub}</p> : null}
     </div>
   )

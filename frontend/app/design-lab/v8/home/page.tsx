@@ -9,9 +9,9 @@ import { ProofStrip, type ProofItem } from '../../../ui/v8/ProofStrip'
 import { TradeInspector } from '../../../ui/v8/inspector/TradeInspector'
 import type { InspectorManifest } from '../../../ui/v8/inspector/inspectorModel'
 import '../../../ui/v8/inspector/inspector.css'
-import { HeroPoster } from './HeroPoster'
-import { Headline, SUBLINE } from './headlines'
-import { loadSpark } from './sparkData'
+import { HeroPoster } from '../../../components/home/HeroPoster'
+import { Headline, SUBLINE } from '../../../components/home/Headline'
+import { loadSpark } from '../../../lib/home/sparkData'
 
 export const dynamic = 'force-dynamic'
 

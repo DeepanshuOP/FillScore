@@ -14,27 +14,30 @@ export const FOOTER_COLUMNS: ReadonlyArray<{ title: string; links: ReadonlyArray
 /** Site footer of the marketing and reading pages. The app has its own line under its sidebar. */
 export default function SiteFooter() {
   return (
-    <footer className="border-t border-ui-rule bg-ui-surface" data-testid="site-footer">
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-10 px-5 py-12 sm:px-8 lg:flex-row lg:items-start lg:justify-between">
-        <div className="max-w-sm">
-          <Logo />
-          <p className="mt-3 text-[13px] leading-5 text-ui-graphite" title={`build ${frontendCommit().slice(0, 7)}`}>
-            FillScore audits past execution. It is not financial advice, and it never predicts or signals.
-          </p>
-          <ThemeToggle className="-ml-1 mt-2 min-w-0 justify-start" />
+    <footer data-v8 className="s-foot" data-testid="site-footer">
+      <div className="s-foot-block">
+        <div className="s-foot-in">
+          <div className="max-w-sm">
+            <Logo />
+            <p className="mt-4 text-[14px] leading-6 text-ui-graphite" title={`build ${frontendCommit().slice(0, 7)}`}>
+              FillScore audits past execution. It is not financial advice, and it never predicts or signals.
+            </p>
+            <ThemeToggle className="-ml-2.5 mt-3 min-w-0 justify-start" />
+          </div>
+          <nav aria-label="Footer" className="s-foot-cols">
+            {FOOTER_COLUMNS.map((c) => (
+              <div key={c.title}>
+                <p>{c.title}</p>
+                <ul>
+                  {c.links.map(([href, label]) => (
+                    <li key={`${c.title}-${label}`}><Link href={href}>{label}</Link></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-8 sm:grid-cols-4">
-          {FOOTER_COLUMNS.map((c) => (
-            <div key={c.title}>
-              <p className="font-mono text-[12px] tracking-[0.08em] text-ui-graphite uppercase">{c.title}</p>
-              <ul className="mt-3 flex flex-col gap-2 text-[14px]">
-                {c.links.map(([href, label]) => (
-                  <li key={`${c.title}-${label}`}><Link href={href} className="text-ui-graphite no-underline hover:text-ui-ink">{label}</Link></li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
+        <span className="s-foot-name" aria-hidden="true">FillScore</span>
       </div>
     </footer>
   );

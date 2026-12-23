@@ -1,11 +1,11 @@
 /**
- * Grade colours as hex, for surfaces that cannot read CSS variables (the Open Graph image is a raster printed on the
- * paper ground). Design v3: every grade is stamped in the paper theme's pen-ink (app/ui/tokens.css, --ui-grade-a ...
- * --ui-grade-f); a test keeps the two equal. The stamp is the auditor's mark, never a good/bad colour.
+ * Grade colours as hex, for surfaces that cannot read CSS variables (the Open Graph image is a raster). Every grade wears the light
+ * theme's ink (app/ui/tokens.css, --ui-grade-a ... --ui-grade-f); a test keeps the two equal. The mark is the auditor's, never a
+ * good/bad colour.
  */
-const PEN_INK = '#C2380A'
-const GRADE: Record<string, string> = { A: PEN_INK, B: PEN_INK, C: PEN_INK, D: PEN_INK, F: PEN_INK }
+const INK = '#242424'
+const GRADE: Record<string, string> = { A: INK, B: INK, C: INK, D: INK, F: INK }
 
 export function getGradeColor(grade: string): string {
-  return GRADE[grade] ?? '#6B6A66'   // unknown grade: the paper theme's graphite
+  return GRADE[grade] ?? '#5F6570'   // unknown grade: the light theme's graphite
 }

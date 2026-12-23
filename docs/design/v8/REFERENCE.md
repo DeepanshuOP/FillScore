@@ -1,4 +1,21 @@
-# Design v8: reference measurements (a public SaaS home page, captured 2026-12-18)
+# Design v8 and v9: references
+
+## Who owns which surface (design v9, 2026-12-23)
+
+One reference per surface, from the guide in Deepanshu's order of 2026-12-23. Do not mix a second one in. Patterns only, never assets, copy
+or code. The secondary sites of the guide were not measured: only cal.com was captured (below). The others are named for their known patterns.
+
+| Surface | Owner | What is taken | Where |
+|---|---|---|---|
+| Public shell and hero | cal.com | the tray, dark and white buttons, the hero window, chips inside the headline | `ui/v8/v8.css`, `MarketingNav`, `SiteFooter` |
+| Home sections | attio.com | structural hairlines; working pieces of the product as proof | `components/home/`, `.s-*` in `ui/v8/site.css` |
+| App pages, figures, charts | mercury.com | title above the figure, currency symbol lighter than the digits, calm charts | `ui/blocks.tsx`, `ui/appshell.css` |
+| Tables, filters, receipts | stripe.com, with linear.app for keys | tabular ledger, colour for state only, detail beside its list, arrow keys between rows, one-colour state pills | `OrdersView`, `TradesLedger`, `RulesView`, `lib/rowKeys.ts` |
+| Docs, API, MCP | mintlify.com | three columns, tabbed code card, copy as Markdown, `llms.txt` | `app/docs/` |
+
+The report check (`/verify`) uses the shared grammar with a step timeline. The rest of this file is the measurement record of design v8.
+
+# Reference measurements (a public SaaS home page, captured 2026-12-18)
 
 Deepanshu rejected the v7 storyboard because it read like a research paper. The order of 2026-12-19 asks for the whole product to use the
 design language of cal.com, with FillScore's real-data zoom as the live product inside the hero. This file records what was measured on

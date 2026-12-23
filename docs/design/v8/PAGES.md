@@ -1,4 +1,7 @@
-# Design v8: page inventory and build order (plan only; nothing here is built)
+# Design v8: page inventory and build order
+
+**Note of 2026-12-23:** design v9 built the public pages (home, how it works, demo, docs, verify, 404) and the account pages, and moved the app to the same
+colours, type and radii without rebuilding its screens in `AppShell`. What follows is the plan as written before that.
 
 Written 2026-12-19 for step 6 of the v8 order. Every page, its sections in the v8 system (components in `frontend/app/ui/v8/`, rules in
 SYSTEM.md), what data it needs, and the order I would build them in. Phase 1 (the hero and the app Home) is built in the lab. Phases 2 and 3

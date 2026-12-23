@@ -20,12 +20,12 @@ const NAMES: Record<string, string> = {
 
 // Design v3: long reading text is ink on the paper; ids, versions and hashes are printed in the mono, in a dashed box.
 const P = 'mb-4 text-[16px] leading-[1.7] text-ui-ink';
-const CHIP = 'border border-dashed border-ui-edge px-1.5 py-0.5 font-mono text-[0.8125rem] text-ui-ink';
+const CHIP = 'rounded-md bg-ui-overlay px-1.5 py-0.5 font-mono text-[0.8125rem] text-ui-ink';
 
 /** A heading with an id anchor and a "#" link icon that shows on hover or focus. */
 function Anchor({ id, level, children, label }: { id: string; level: 2 | 3; children: ReactNode; label: string }) {
   const H = level === 2 ? 'h2' : 'h3';
-  const size = level === 2 ? 'mt-14 mb-4 border-t border-ui-ink pt-4 text-[1.75rem] font-black tracking-[-0.03em]' : 'mt-8 mb-2 text-[17px] font-bold tracking-[-0.01em]';
+  const size = level === 2 ? 'mt-14 mb-4 border-t border-ui-rule pt-8 font-display text-[1.75rem] font-bold' : 'mt-8 mb-2 text-[17px] font-bold tracking-[-0.01em]';
   return (
     <H id={id} className={`group scroll-mt-24 text-ui-ink ${size}`}>
       {children}
@@ -70,7 +70,7 @@ export default function MethodologyPage() {
             <Toc items={toc} />
             <article className="max-w-[68ch]">
               <section aria-labelledby="ask-method" className="mb-10" data-testid="methodology-ask">
-                <h2 id="ask-method" className="mb-3 text-[1.25rem] font-black tracking-[-0.02em] text-ui-ink">Ask the method</h2>
+                <h2 id="ask-method" className="mb-3 font-display text-[1.5rem] font-bold text-ui-ink">Ask the method</h2>
                 <AskMethod mlBaseUrl={process.env.NEXT_PUBLIC_ML_URL ?? 'http://localhost:8000'} demoId="demo-moderate" />
               </section>
               <Anchor id="two-scores" level={2} label="two scores">Two scores, side by side</Anchor>

@@ -1,128 +1,120 @@
 /*
- * FillScore design tokens, design v3 "Tape & Receipt" (chosen by Deepanshu 2026-11-20). Printed paper and ink, with one
- * hot signal, the fill-orange auditor's pen. Two themes: "paper" (default) and "carbon" (Carbon copy: warm charcoal,
- * the same orange). next-themes sets data-theme on <html> (app/providers.tsx). DESIGN.md is the rulebook.
+ * FillScore design tokens, design v9 "One grammar" (2026-12-23). White pages, grey stages, ink type, hairlines, one shadow for the one
+ * object that floats. The values are the v8 lab's (app/ui/v8/v8.css, REFERENCE.md), given to the role names (`--ui-*`) that every
+ * production component already reads, so the site and the app wear one system. It replaces the paper and carbon palettes of v3 to v5.
  *
- * The contrast test (app/ui/contrast.test.ts) parses the two blocks below by their [data-theme="..."] selector, so the
- * file the browser reads is the file under test. Do not move a value into TypeScript.
+ * The contrast test (app/ui/contrast.test.ts) parses the blocks below by their [data-theme="..."] selector, so the file the browser
+ * reads is the file under test. Do not move a value into TypeScript.
  *
  * Roles (the same names in both themes):
- *   surface   the paper (page ground)            raised   receipt white (a sheet on the paper)   overlay  menus, hover
- *   ink       text and the ink of every mark      graphite secondary text (>= 4.5:1)            rule     separator only (< 3:1)
- *   edge      border of a control (>= 3:1)        measured a measured value and its marks: ink (data is printed, not coloured)
- *   action    primary actions: an ink fill        focus    the pen, in its text-safe shade
- *   pen       fill orange: strokes, circles, the dot in the wordmark. On paper it is 2.9:1, so it NEVER carries meaning
- *             alone there: every circled or marked value is also written in pen-ink (>= 4.5:1).
- *   pen-ink   orange text                         stamp    the grade stamp's large letters (>= 3:1, large text only)
+ *   surface   the page ground                     raised   a card or window        overlay  the grey stage, menus, hover
+ *   ink       text and the ink of every mark      graphite secondary text (>= 4.5:1)      rule  hairline, decoration only (< 3:1)
+ *   edge      border of a control (>= 3:1)        measured a measured value and its marks: ink
+ *   action    primary actions: an ink fill        focus    the keyboard ring (blue, used for nothing else that is text)
+ *   pen, pen-ink, stamp, grade-*   the auditor's mark: ink. A grade is never a traffic light, so every letter has one colour.
  *   insufficient  "insufficient data" (ochre; always with its dashed line and the words)
  *   danger    destructive actions and refusals
- * Money is never coloured good or bad. Grades are stamped in pen-ink whatever the letter: the stamp is the auditor's
- * mark, not a traffic light.
+ * Money is never coloured good or bad. Colour appears only in a chart mark, a state, or the focus ring.
  */
 :root, [data-theme="light"], [data-app] .fs-paper, [data-app] .fs-receipt {
   color-scheme: light;
-  --ui-surface: #F3F2EE;
-  --ui-raised: #FBFBF8;
-  --ui-overlay: #EFEDE7;
-  --ui-ink: #121210;
-  --ui-graphite: #6B6A66;
-  --ui-rule: #D8D6CF;
-  --ui-edge: #8A8882;
-  --ui-measured: #121210;
-  --ui-on-measured: #F3F2EE;
-  --ui-action: #121210;
-  --ui-on-action: #F3F2EE;
-  --ui-pen: #FF4F12;
-  --ui-pen-ink: #C2380A;
-  --ui-stamp: #DE3F0B;
+  --ui-surface: #FFFFFF;
+  --ui-raised: #FFFFFF;
+  --ui-overlay: #F3F4F6;
+  --ui-ink: #242424;
+  --ui-graphite: #5F6570;
+  --ui-rule: #E5E7EB;
+  --ui-edge: #737985;
+  --ui-measured: #242424;
+  --ui-on-measured: #FFFFFF;
+  --ui-action: #242424;
+  --ui-on-action: #FFFFFF;
+  --ui-pen: #242424;
+  --ui-pen-ink: #242424;
+  --ui-stamp: #242424;
   --ui-insufficient: #8C6510;
   --ui-insufficient-text: #7A5608;
-  --ui-danger: #A3221A;
-  --ui-on-danger: #FBFBF8;
-  --ui-focus: #C2380A;
-  --ui-grade-a: #C2380A;
-  --ui-grade-b: #C2380A;
-  --ui-grade-c: #C2380A;
-  --ui-grade-d: #C2380A;
-  --ui-grade-f: #C2380A;
-  --ui-shadow: 0 1px 0 rgb(18 18 16 / 0.06), 0 14px 26px -22px rgb(18 18 16 / 0.35);
-  --ui-shadow-float: 0 1px 0 rgb(18 18 16 / 0.08), 0 30px 50px -28px rgb(18 18 16 / 0.45);
-  --ui-grain-blend: multiply;
-  --ui-grain-opacity: 0.32;
+  --ui-danger: #B42318;
+  --ui-on-danger: #FFFFFF;
+  --ui-focus: #2563EB;
+  --ui-grade-a: #242424;
+  --ui-grade-b: #242424;
+  --ui-grade-c: #242424;
+  --ui-grade-d: #242424;
+  --ui-grade-f: #242424;
+  --ui-series-1: #2563EB;
+  --ui-series-2: #D9661F;
+  --ui-series-3: #0E9F6E;
+  --ui-grid: #ECEEF1;
+  --ui-axis: #C9CDD4;
+  --ui-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  --ui-shadow-float: 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.06), 0 24px 60px -10px rgb(15 30 50 / 0.28);
+  --ui-shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 [data-theme="dark"], [data-theme="dark"] [data-app] .fs-paper, [data-theme="dark"] [data-app] .fs-receipt {
   color-scheme: dark;
-  --ui-surface: #1C1B19;
-  --ui-raised: #262522;
-  --ui-overlay: #2F2D2A;
-  --ui-ink: #EEECE6;
-  --ui-graphite: #A6A39B;
-  --ui-rule: #36342F;
-  --ui-edge: #7A776F;
-  --ui-measured: #EEECE6;
-  --ui-on-measured: #1C1B19;
-  --ui-action: #EEECE6;
-  --ui-on-action: #1C1B19;
-  --ui-pen: #FF5A1F;
-  --ui-pen-ink: #FF7E4A;
-  --ui-stamp: #FF6A2E;
+  --ui-surface: #0C0C0D;
+  --ui-raised: #131315;
+  --ui-overlay: #1A1A1D;
+  --ui-ink: #F4F4F5;
+  --ui-graphite: #A1A1AA;
+  --ui-rule: #2A2A2E;
+  --ui-edge: #6B6B75;
+  --ui-measured: #F4F4F5;
+  --ui-on-measured: #111113;
+  --ui-action: #F4F4F5;
+  --ui-on-action: #111113;
+  --ui-pen: #F4F4F5;
+  --ui-pen-ink: #F4F4F5;
+  --ui-stamp: #F4F4F5;
   --ui-insufficient: #D9A441;
   --ui-insufficient-text: #D9A441;
-  --ui-danger: #F2685E;
-  --ui-on-danger: #1C1B19;
-  --ui-focus: #FF5A1F;
-  --ui-grade-a: #FF7E4A;
-  --ui-grade-b: #FF7E4A;
-  --ui-grade-c: #FF7E4A;
-  --ui-grade-d: #FF7E4A;
-  --ui-grade-f: #FF7E4A;
-  --ui-shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 14px 26px -20px rgb(0 0 0 / 0.7);
-  --ui-shadow-float: 0 1px 0 rgb(0 0 0 / 0.35), 0 30px 50px -26px rgb(0 0 0 / 0.8);
-  --ui-grain-blend: screen;
-  --ui-grain-opacity: 0.5;
+  --ui-danger: #FF8A7A;
+  --ui-on-danger: #111113;
+  --ui-focus: #7DB0FF;
+  --ui-grade-a: #F4F4F5;
+  --ui-grade-b: #F4F4F5;
+  --ui-grade-c: #F4F4F5;
+  --ui-grade-d: #F4F4F5;
+  --ui-grade-f: #F4F4F5;
+  --ui-series-1: #4C8DFF;
+  --ui-series-2: #D9661F;
+  --ui-series-3: #199E70;
+  --ui-grid: #232327;
+  --ui-axis: #44444C;
+  --ui-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  --ui-shadow-float: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 60px -10px rgb(0 0 0 / 0.6);
+  --ui-shadow-button: inset 0 1px 0 rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.3);
 }
 
 /*
- * Design v5 (orders of 2026-11-24; decisions D3 and D5). The two themes are named Light and Dark; next-themes sets
- * data-theme="light" | "dark" on <html> from the user's choice (Light, Dark or System, default System; app/providers.tsx).
- * The roots above stay the paper tone: the marketing site, the receipt and the grade stamp wear them. Inside the app
- * (`data-app`, set by app/app/layout.tsx and by every portal that opens from the app) the same role names are given the
- * app palette: a neutral grey ground with white cards. A printed object inside the app (`.fs-paper`) takes the paper
- * values back (the grouped selectors above). Text colours meet AA on their surfaces; the chart series are the dataviz
- * reference palette, validated for light and dark (the prototype's run; aqua is under 3:1 on light, so a segment that
- * wears it also carries a direct label). app/ui/contrast.test.ts parses every block below.
- *   series-1..3  chart marks (blue, orange, green)    grid, axis  chart gridlines and the axis line (decoration, < 3:1)
- *   banner       the provenance banner (text >= 4.5)  accent-soft the halo and the tint of a selected row
+ * The app (`data-app`, set by app/app/layout.tsx and by every portal that opens from the app). The ground is the grey stage, the page
+ * is one white sheet on it (appshell.css), and cards are hairline boxes on that sheet. A receipt inside the app (`.fs-paper`) takes the
+ * page values back through the grouped selectors above.
+ *   series-1..3  chart marks (blue, orange, green), validated for both grounds with the dataviz checks (2026-12-23: every check passes)
+ *   grid, axis   chart gridlines and the axis line (decoration, < 3:1)
+ *   banner       the provenance banner (text >= 4.5)       accent-soft  the tint of a selected row
  */
 [data-app] {
   color-scheme: light;
-  --ui-surface: #F4F4F2;
+  --ui-surface: #F3F4F6;
   --ui-raised: #FFFFFF;
-  --ui-overlay: #F0F0ED;
-  --ui-ink: #0B0B0B;
-  --ui-graphite: #5F5E59;
-  --ui-rule: #E2E1DC;
-  --ui-edge: #8A8882;
-  --ui-measured: #0B0B0B;
-  --ui-on-measured: #FFFFFF;
-  --ui-action: #111110;
-  --ui-on-action: #FFFFFF;
-  --ui-pen: #B93C12;
-  --ui-pen-ink: #B93C12;
-  --ui-stamp: #B93C12;
-  --ui-focus: #2A78D6;
-  --ui-series-1: #2A78D6;
-  --ui-series-2: #EB6834;
-  --ui-series-3: #1BAF7A;
-  --ui-grid: #E1E0D9;
-  --ui-axis: #C3C2B7;
-  --ui-banner: #FFF7E6;
-  --ui-banner-border: #F0D9A8;
-  --ui-banner-text: #5A4210;
-  --ui-accent-soft: #FBEEE8;
-  --ui-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.03);
-  --ui-shadow-float: 0 8px 24px -8px rgb(0 0 0 / 0.18), 0 1px 2px rgb(0 0 0 / 0.06);
+  --ui-overlay: #EFF1F4;
+  --ui-ink: #242424;
+  --ui-graphite: #5F6570;
+  --ui-rule: #E5E7EB;
+  --ui-edge: #737985;
+  --ui-focus: #2563EB;
+  --ui-series-1: #2563EB;
+  --ui-series-2: #D9661F;
+  --ui-series-3: #0E9F6E;
+  --ui-grid: #ECEEF1;
+  --ui-axis: #C9CDD4;
+  --ui-banner: #F3F4F6;
+  --ui-banner-border: #E5E7EB;
+  --ui-banner-text: #242424;
+  --ui-accent-soft: #EEF3FE;
   background: var(--ui-surface);
   color: var(--ui-ink);
   font-size: 14px;
@@ -130,43 +122,34 @@
 
 [data-theme="dark"] [data-app] {
   color-scheme: dark;
-  --ui-surface: #0E0E0D;
-  --ui-raised: #1A1A19;
-  --ui-overlay: #212120;
-  --ui-ink: #F0EFEC;
-  --ui-graphite: #AAA9A0;
-  --ui-rule: #2E2E2B;
-  --ui-edge: #7A776F;
-  --ui-measured: #F0EFEC;
-  --ui-on-measured: #111110;
-  --ui-action: #F0EFEC;
-  --ui-on-action: #111110;
-  --ui-pen: #F6844F;
-  --ui-pen-ink: #F6844F;
-  --ui-stamp: #F6844F;
-  --ui-focus: #6DA7EC;
-  --ui-series-1: #3987E5;
-  --ui-series-2: #D95926;
+  --ui-surface: #0C0C0D;
+  --ui-raised: #131315;
+  --ui-overlay: #1C1C1F;
+  --ui-ink: #F4F4F5;
+  --ui-graphite: #A1A1AA;
+  --ui-rule: #2A2A2E;
+  --ui-edge: #6F6F79;
+  --ui-focus: #7DB0FF;
+  --ui-series-1: #4C8DFF;
+  --ui-series-2: #D9661F;
   --ui-series-3: #199E70;
-  --ui-grid: #2C2C2A;
-  --ui-axis: #44443F;
-  --ui-banner: #2A2312;
-  --ui-banner-border: #4A3D1C;
-  --ui-banner-text: #F3DFAE;
-  --ui-accent-soft: #2C1D16;
-  --ui-shadow: none;
-  --ui-shadow-float: 0 8px 24px -8px rgb(0 0 0 / 0.6), 0 1px 2px rgb(0 0 0 / 0.4);
+  --ui-grid: #232327;
+  --ui-axis: #44444C;
+  --ui-banner: #1C1C1F;
+  --ui-banner-border: #2A2A2E;
+  --ui-banner-text: #F4F4F5;
+  --ui-accent-soft: #17233A;
 }
 
-/* Type (D2 b): Geist Sans for all UI, body, table, label and axis text; Cabinet Grotesk (--ui-display) only for page titles,
-   KPI figures and the marketing headline; Departure Mono only for the receipt, the stamp, ids and hashes. */
+/* Type: Cal Sans (--ui-display) for headlines, page titles and card titles; Geist Sans for all UI and body text; Geist Mono (--ui-mono)
+   for figures, ids, hashes and code. Loaded in app/fonts.ts. */
 :root {
   --ui-font: var(--f-geist), ui-sans-serif, system-ui, sans-serif;
-  --ui-display: var(--f-cabinet), ui-sans-serif, system-ui, sans-serif;
-  --ui-mono: var(--f-departure), ui-monospace, monospace;
-  --ui-radius-sm: 4px;
-  --ui-radius: 6px;
-  --ui-radius-lg: 8px;
+  --ui-display: var(--f-calsans), var(--f-geist), ui-sans-serif, system-ui, sans-serif;
+  --ui-mono: var(--f-geistmono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --ui-radius-sm: 8px;
+  --ui-radius: 10px;
+  --ui-radius-lg: 14px;
   --ui-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ui-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ui-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -187,22 +170,14 @@ body {
   overflow-x: clip;
 }
 
-/* Printed stock: one fixed, static grain over the page (multiply on paper, screen on carbon). Never animated. */
-body::before {
-  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: var(--ui-grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: var(--ui-grain-blend);
-}
-@media print { body::before { display: none; } }
-
 /* The parts the browser draws, themed from the palette. */
-::selection { background: var(--ui-pen); color: var(--ui-surface); }
-input, textarea { caret-color: var(--ui-pen); }
+::selection { background: color-mix(in srgb, var(--ui-focus) 24%, transparent); }
+input, textarea { caret-color: var(--ui-focus); }
 input::placeholder, textarea::placeholder { color: var(--ui-graphite); opacity: 1; }
-:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; border-radius: 2px; }
+:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; border-radius: 6px; }
 * { scrollbar-color: var(--ui-edge) transparent; scrollbar-width: thin; }
 @layer base {
-  a { text-decoration-line: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+  a { text-decoration-line: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
   a:hover { text-decoration-color: currentColor; }
 }
 
@@ -243,11 +218,12 @@ input::placeholder, textarea::placeholder { color: var(--ui-graphite); opacity: 
   --color-ui-banner-text: var(--ui-banner-text);
   --color-ui-accent-soft: var(--ui-accent-soft);
   --font-ui-mono: var(--ui-mono);
-  --radius-ui-sm: 4px;
-  --radius-ui: 6px;
-  --radius-ui-lg: 8px;
+  --radius-ui-sm: 8px;
+  --radius-ui: 10px;
+  --radius-ui-lg: 14px;
   --shadow-ui: var(--ui-shadow);
   --shadow-ui-float: var(--ui-shadow-float);
+  --shadow-ui-button: var(--ui-shadow-button);
   --ease-ui-out: var(--ui-ease-out);
 }
 

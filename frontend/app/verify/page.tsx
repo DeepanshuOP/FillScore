@@ -2,26 +2,29 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { Check, Minus, Upload, X } from 'lucide-react';
 import { MarketingNav } from '../components/marketing/MarketingNav';
 import SiteFooter from '../components/SiteFooter';
 import { buttonClass } from '../ui/buttonClass';
-import { Upload } from 'lucide-react';
-import { cn } from '../../lib/utils';
 import { verifyEvidencePack, type VerifyResult } from '../lib/evidenceVerify';
+import { checkSteps, type StepState } from './steps';
 
 /** The fingerprint of FillScore's evidence signing key (public). Also written in the repository, docs/research/LOG.md §T. */
 const PUBLISHED_FINGERPRINT = 'ba11aa53c4961be4';
 
-const MONO = 'font-mono text-[0.8125rem] text-ui-ink';
-/** The three outcomes (and the unreadable file), each with its own stamp line style and words; colour only repeats them. */
-const VERDICT: Record<VerifyResult['status'], { tone: 'pen' | 'dashed' | 'danger'; line: string }> = {
-  valid: { tone: 'pen', line: 'Signed by the trusted key' },
-  consistent: { tone: 'dashed', line: 'Consistent with its own key, origin not shown' },
-  invalid: { tone: 'danger', line: 'At least one check failed' },
-  unreadable: { tone: 'danger', line: 'The file could not be read as a pack' },
+/** The three outcomes (and the unreadable file), each with its own words; the mark and the colour only repeat them. */
+const VERDICT: Record<VerifyResult['status'], string> = {
+  valid: 'Signed by the trusted key',
+  consistent: 'Consistent with its own key, origin not shown',
+  invalid: 'At least one check failed',
+  unreadable: 'The file could not be read as a pack',
 };
+const MARK: Record<StepState, React.ReactNode> = {
+  wait: null, ok: <Check aria-hidden="true" />, fail: <X aria-hidden="true" />, open: <Minus aria-hidden="true" />,
+};
+const SAID: Record<StepState, string> = { wait: '', ok: 'Passed: ', fail: 'Failed: ', open: 'Not shown: ' };
 
-/** The manifest rows (name, size, SHA-256 as listed) of a parsed pack, read defensively. Only used for display. */
+/** The manifest rows (name, SHA-256 as listed) of a parsed pack, read defensively. Only used for display. */
 function manifestRows(parsed: unknown): Array<{ name: string; sha256: string }> {
   const files = (parsed as { pack?: { manifest?: { files?: unknown } } } | null)?.pack?.manifest?.files;
   if (!Array.isArray(files)) return [];
@@ -29,16 +32,15 @@ function manifestRows(parsed: unknown): Array<{ name: string; sha256: string }> 
 }
 
 /**
- * Check an evidence pack in this browser (design v3). The file is read here and never sent anywhere. The result prints as
- * a receipt: the manifest's lines tick OK or FAIL one by one as their hashes are compared, the signature line follows,
- * then the outcome is stamped (VALID, CONSISTENT, INVALID or UNREADABLE) with its line in words.
+ * Check a signed report in this browser (design v9). The file is read here and never sent anywhere. The page is one timeline of the four
+ * checks: it explains them before a file is chosen and shows how each one ended after. The outcome and the hash of every file follow.
  */
 export default function VerifyPage() {
   const [trusted, setTrusted] = useState('');
-  const [result, setResult] = useState<VerifyResult | null>(null);
+  // the result with the question it answers, so a step never speaks about a key that was typed after the check
+  const [done, setDone] = useState<{ result: VerifyResult; trusted: boolean; parsed: unknown } | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [over, setOver] = useState(false);
-  const [run, setRun] = useState(0);
   // The chosen file stays in memory in this tab (never sent), so changing the trusted key re-checks it at once.
   const [loaded, setLoaded] = useState<{ parsed: unknown } | null>(null);
 
@@ -53,122 +55,88 @@ export default function VerifyPage() {
   useEffect(() => {
     if (!loaded) return;
     let current = true;
-    verifyEvidencePack(loaded.parsed, { trustedKey: trusted }).then((r) => { if (current) { setResult(r); setRun((n) => n + 1); } });
+    verifyEvidencePack(loaded.parsed, { trustedKey: trusted }).then((result) => { if (current) setDone({ result, trusted: trusted.trim() !== '', parsed: loaded.parsed }); });
     return () => { current = false; };
   }, [loaded, trusted]);
 
-  const rows = loaded ? manifestRows(loaded.parsed) : [];
-  const verdict = result ? VERDICT[result.status] : null;
-  const sig = !result || result.status === 'unreadable' ? 'NOT READ' : result.problems.some((p) => p.startsWith('the signature')) ? 'DOES NOT MATCH' : result.signedBy ? 'MATCHES THE MANIFEST' : 'NOT READ';
-  const step = 180;   // ms between ticked lines (CSS animation delays; none with reduced motion)
+  const result = done?.result ?? null;
+  const rows = done ? manifestRows(done.parsed) : [];
+  const steps = checkSteps(result, done?.trusted ?? false);
 
   return (
     <>
       <MarketingNav />
-      <main className="min-h-screen bg-ui-surface pb-24">
-        <div className="px-[var(--ui-gutter)] pt-28">
-          <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,520px)] lg:gap-16">
-            <header className="max-w-[64ch]">
-              <h1 className="display-lg text-ui-ink">Check a signed report</h1>
-              <p className="mt-4 text-[17px] text-ui-ink">Checked in your browser. Nothing is uploaded.</p>
-              <p className="mt-6 text-[16px] leading-7 text-ui-graphite">
-                Choose the report file you downloaded. The signature and the SHA-256 of every file are recomputed here. The file is read on this device and is not sent to FillScore or to anyone else. The same check runs offline with <code className={MONO}>scripts/verify_evidence_pack.mjs</code> in the repository.
-              </p>
-              <p className="mt-4 max-w-[64ch] text-[16px] leading-7 text-ui-graphite">
-                The report lists measurements of past executions. It makes no statement about rules or regulation.{' '}
-                <Link href="/methodology" className="text-ui-ink">How the numbers are made</Link>.
-              </p>
-            </header>
+      <main id="main" data-v8>
+        <div className="s-rail">
+          <header className="s-page-head">
+            <h1 className="v8-display">Check a signed report</h1>
+            <p className="v8-lead">Checked in your browser. Nothing is uploaded.</p>
+          </header>
 
-            <div className="flex min-w-0 flex-col gap-6">
-              <div
+          <div className="s-sec s-verify">
+            <div className="s-verify-in">
+              <div className="s-drop" data-over={over}
                 onDragOver={(e) => { e.preventDefault(); setOver(true); }}
                 onDragLeave={() => setOver(false)}
-                onDrop={(e) => { e.preventDefault(); setOver(false); void onFile(e.dataTransfer.files?.[0]); }}
-                className={cn('flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-ui-edge bg-ui-raised px-6 py-10 text-center transition-colors', over && 'border-ui-ink bg-ui-overlay')}
-              >
-                <Upload aria-hidden="true" className="size-7 text-ui-graphite" />
-                <p className="text-[18px] font-semibold text-ui-ink">Drop a signed report here</p>
-                <p className="text-[14px] text-ui-graphite">or choose the file on your device</p>
-                {name ? <p className="text-[14px] text-ui-graphite"><span className={MONO}>{name}</span></p> : null}
-                {/* design v3 fixes A9: the real file input stays in the tab order (visually hidden), named by the label
-                    drawn as a pill button; its focus ring shows on the button */}
-                <span className="relative mt-2 inline-flex">
+                onDrop={(e) => { e.preventDefault(); setOver(false); void onFile(e.dataTransfer.files?.[0]); }}>
+                <Upload aria-hidden="true" />
+                <p>Drop a signed report here</p>
+                <small>{name ?? 'or choose the file on your device'}</small>
+                {/* the real file input stays in the tab order (visually hidden), named by the label drawn as a button; its focus ring shows on the button */}
+                <span className="relative mt-3 inline-flex">
                   <input id="pack" type="file" accept="application/json,.json" onChange={(e) => onFile(e.target.files?.[0])} className="peer sr-only" />
-                  <label htmlFor="pack" className={buttonClass('secondary', 'md', 'cursor-pointer pointer-coarse:h-11 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ui-ink')}>
+                  <label htmlFor="pack" className={buttonClass('primary', 'md', 'cursor-pointer pointer-coarse:h-11 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ui-ink')}>
                     {name ? 'Choose another report file' : 'Choose a report file'}
                   </label>
                 </span>
               </div>
 
-              <section aria-labelledby="trusted-t" className="rounded-xl border border-ui-rule bg-ui-raised p-4 shadow-ui">
-                <h2 id="trusted-t" className="text-[16px] font-semibold text-ui-ink">Trusted key (optional)</h2>
-                <p className="mt-1 text-[14px] leading-snug text-ui-graphite">
-                  A report carries its own public key, so a report made by anyone is consistent with its own key. To learn where a report came from, compare its key with one you trust: a 16-character fingerprint, or a PEM public key. FillScore&apos;s fingerprint is <code className={MONO}>{PUBLISHED_FINGERPRINT}</code>. It is also written in the repository (<code className={MONO}>docs/research/LOG.md</code>, section T). A fingerprint read on this page comes from the same site as this page, so check it against the repository as well.
+              <div className="s-trust">
+                <label htmlFor="trusted">Trusted key (optional)</label>
+                <p>
+                  A report carries its own public key, so a report made by anyone is consistent with its own key. To learn where a report came from, give a key you trust: a 16-character fingerprint, or a PEM public key.
                 </p>
-                <label htmlFor="trusted" className="sr-only">Trusted key</label>
-                <textarea id="trusted" rows={3} value={trusted} onChange={(e) => setTrusted(e.target.value)} spellCheck={false}
-                  placeholder={PUBLISHED_FINGERPRINT}
-                  className="mt-3 w-full rounded-lg border border-ui-edge bg-ui-surface px-3 py-2 font-mono text-[13px] text-ui-ink placeholder:text-ui-graphite" />
-                <button type="button" onClick={() => setTrusted(PUBLISHED_FINGERPRINT)} className={buttonClass('quiet', 'sm', 'mt-2 pointer-coarse:min-h-11')}>
+                <textarea id="trusted" rows={2} value={trusted} onChange={(e) => setTrusted(e.target.value)} spellCheck={false} placeholder={PUBLISHED_FINGERPRINT} />
+                <button type="button" onClick={() => setTrusted(PUBLISHED_FINGERPRINT)} className={buttonClass('secondary', 'sm', 'pointer-coarse:min-h-11')}>
                   Use FillScore&apos;s published fingerprint
                 </button>
-              </section>
-
-              {result && verdict && (
-                <section key={run} aria-live="polite" aria-label="Verification receipt">
-                  <div className="fs-receipt shadow-ui">
-                    <h2 className="fs-r-title !text-[1.5rem]">Verification receipt</h2>
-                    <p className="c g mt-1 truncate">{name ?? 'pack'}</p>
-                    <hr />
-                    {rows.length > 0 ? (
-                      <ul>
-                        {rows.map((r, i) => {
-                          const bad = result.problems.some((p) => p.startsWith(`${r.name}:`));
-                          return (
-                            <li key={r.name} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-2 border-b border-dashed border-ui-rule py-2">
-                              <span className="fs-tick" data-ok={!bad} data-in="true" style={{ animationDelay: `${i * step}ms` }}>{bad ? 'FAIL' : 'OK'}</span>
-                              <span className="min-w-0">
-                                <span className="block">{r.name}</span>
-                                <span className="g block break-all text-[12px] leading-4">{r.sha256}</span>
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : <p className="g">NO MANIFEST WAS READ</p>}
-                    <dl className="kv mt-3" style={{ gridTemplateColumns: '12ch minmax(0,1fr)' }}>
-                      <dt className="g">SIGNATURE</dt><dd>{sig}</dd>
-                      <dt className="g">KEY</dt><dd>{result.signedBy ?? 'NOT READ'}</dd>
-                      <dt className="g">FILES</dt><dd>{result.fileCount}</dd>
-                    </dl>
-                    <div className="fs-perf" aria-hidden="true" />
-                    <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                      <div className="min-w-0 max-w-[30ch]">
-                        <p className="font-ui text-[15px] font-bold text-ui-ink">{verdict.line}</p>
-                      </div>
-                      <span className="fs-word-stamp" data-tone={verdict.tone === 'pen' ? undefined : verdict.tone} data-in="true"
-                        style={{ animationDelay: `${rows.length * step + 120}ms` }}>
-                        {result.status.toUpperCase()}<small>{result.status === 'valid' ? 'trusted key' : result.status === 'consistent' ? 'its own key' : 'see below'}</small>
-                      </span>
-                    </div>
-                    <p className="mt-4 font-ui text-sm leading-6 text-ui-ink">{result.message}</p>
-                    {result.problems.length > 0 && (
-                      <ul className="mt-2 list-disc pl-5 font-ui text-sm leading-6 text-ui-graphite">
-                        {result.problems.map((p) => <li key={p}>{p}</li>)}
-                      </ul>
-                    )}
-                    {result.engine && (
-                      <p className="g mt-3 text-[12px]">
-                        SIGNATURE CHECKED WITH {result.engine === 'webcrypto' ? 'THE BROWSER’S WEBCRYPTO (ED25519)' : '@NOBLE/ED25519 3.2.0 (THIS BROWSER HAS NO ED25519 IN WEBCRYPTO)'}
-                      </p>
-                    )}
-                  </div>
-                  <div aria-hidden="true" className="fs-torn-bottom" />
-                </section>
-              )}
+                <p>
+                  FillScore&apos;s fingerprint is <code>{PUBLISHED_FINGERPRINT}</code>. It is also written in the repository (<code>docs/research/LOG.md</code>, section T). A fingerprint read on this page comes from the same site as this page, so check it against the repository as well.
+                </p>
+              </div>
             </div>
+
+            <section aria-live="polite" aria-label="The four checks" className="s-verify-out">
+              <ol className="s-checks">
+                {steps.map((s) => (
+                  <li key={s.title} data-state={s.state}>
+                    <i>{MARK[s.state]}</i>
+                    <div><h2>{s.title}</h2><p><span className="sr-only">{SAID[s.state]}</span>{s.line}</p></div>
+                  </li>
+                ))}
+              </ol>
+              {result ? (
+                <div className="s-verdict" data-status={result.status}>
+                  <p className="s-verdict-word">{result.status.toUpperCase()}</p>
+                  <p><strong>{VERDICT[result.status]}</strong></p>
+                  <p>{result.message}</p>
+                  {result.problems.length > 0 ? <ul>{result.problems.map((p) => <li key={p}>{p}</li>)}</ul> : null}
+                  {rows.length > 0 ? (
+                    <details>
+                      <summary>The SHA-256 of every file</summary>
+                      <dl>{rows.map((r) => <div key={r.name}><dt>{r.name}</dt><dd>{r.sha256}</dd></div>)}</dl>
+                    </details>
+                  ) : null}
+                  {result.engine ? <small>{result.engine === 'webcrypto' ? 'Signature checked with the browser’s own WebCrypto (Ed25519).' : 'Signature checked with @noble/ed25519 3.2.0. This browser has no Ed25519 in WebCrypto.'}</small> : null}
+                </div>
+              ) : null}
+            </section>
           </div>
+
+          <section className="s-sec s-verify-notes" aria-label="About this check">
+            <p>The signature and the SHA-256 of every file are recomputed here. The file is read on this device and is not sent to FillScore or to anyone else. The same check runs offline with <code>scripts/verify_evidence_pack.mjs</code> in the repository.</p>
+            <p>The report lists measurements of past executions. It makes no statement about rules or regulation. <Link href="/methodology">How the numbers are made</Link>.</p>
+          </section>
         </div>
       </main>
       <SiteFooter />

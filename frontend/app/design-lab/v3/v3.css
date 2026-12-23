@@ -8,7 +8,11 @@
 @font-face { font-family: 'Martian Mono'; font-weight: 100 800; font-display: swap; src: url('./fonts/martian-mono-var.woff2') format('woff2'); }
 @font-face { font-family: 'Fragment Mono'; font-weight: 400; font-display: swap; src: url('./fonts/fragment-mono-400.woff2') format('woff2'); }
 @font-face { font-family: 'Archivo'; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url('./fonts/archivo-var.woff2') format('woff2'); }
-.fs-v3-fonts { --f-clash: 'Clash Grotesk'; --f-martian: 'Martian Mono'; --f-fragment: 'Fragment Mono'; --f-archivo: 'Archivo'; }
+/* Cabinet Grotesk (ITF Free Font License) and Departure Mono (SIL OFL 1.1) left production with design v9; the lab draws them from here. */
+@font-face { font-family: 'Cabinet Grotesk'; font-weight: 700; font-display: swap; src: url('../../fonts/cabinet-grotesk-700.woff2') format('woff2'); }
+@font-face { font-family: 'Cabinet Grotesk'; font-weight: 900; font-display: swap; src: url('../../fonts/cabinet-grotesk-900.woff2') format('woff2'); }
+@font-face { font-family: 'Departure Mono'; font-weight: 400; font-display: swap; src: url('../../fonts/departure-mono.woff2') format('woff2'); }
+.fs-v3-fonts { --f-cabinet: 'Cabinet Grotesk'; --f-departure: 'Departure Mono'; --f-clash: 'Clash Grotesk'; --f-martian: 'Martian Mono'; --f-fragment: 'Fragment Mono'; --f-archivo: 'Archivo'; }
 
 [data-v3] {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

@@ -58,7 +58,7 @@ export function FindOrders({ mlBaseUrl, accessToken, demoId, testId = 'find-orde
         {PLAN_CHIPS.map((q) => (
           <li key={q} className="max-w-full">
             <button type="button" disabled={busy} onClick={() => { setQuestion(q); send(q) }} data-testid="plan-suggestion"
-              className="min-h-11 max-w-full rounded-full border border-ui-edge px-3.5 py-2 text-left text-[14px] text-ui-ink hover:bg-ui-overlay disabled:opacity-60">{q}</button>
+              className="min-h-11 max-w-full rounded-[10px] border border-ui-rule bg-ui-raised px-3.5 py-2 text-left text-[14px] font-medium text-ui-ink shadow-ui hover:bg-ui-overlay disabled:opacity-60">{q}</button>
           </li>
         ))}
       </ul>
@@ -91,13 +91,13 @@ export function FindOrders({ mlBaseUrl, accessToken, demoId, testId = 'find-orde
             <label className="flex flex-col gap-1">Sort
               <select data-testid="plan-sort" value={plan?.sort ? `${plan.sort.by}:${plan.sort.direction}` : 'time:desc'} disabled={busy}
                 onChange={(e) => { const [by, direction] = e.target.value.split(':'); edit({ kind: 'sort', by, direction: direction as 'asc' | 'desc' }) }}
-                className="h-10 rounded-[4px] bg-ui-raised px-2 ring-1 ring-inset ring-ui-edge pointer-coarse:h-11">
+                className="h-10 rounded-[10px] bg-ui-raised px-2 ring-1 ring-inset ring-ui-edge pointer-coarse:h-11">
                 {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1">Show at most
               <select data-testid="plan-limit" value={String(plan?.limit ?? 20)} disabled={busy} onChange={(e) => edit({ kind: 'limit', value: Number(e.target.value) })}
-                className="h-10 rounded-[4px] bg-ui-raised px-2 ring-1 ring-inset ring-ui-edge pointer-coarse:h-11">
+                className="h-10 rounded-[10px] bg-ui-raised px-2 ring-1 ring-inset ring-ui-edge pointer-coarse:h-11">
                 {LIMITS.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
             </label>

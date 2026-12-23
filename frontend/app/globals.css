@@ -4,7 +4,6 @@
    (receipt, ticker tape, stamp, slip, pen) in app/ui/paper.css. Rules: DESIGN.md. */
 @import "./ui/tokens.css";
 @import "./ui/paper.css";
-@import "./ui/landing.css";
 
 /* next-themes writes data-theme="light" | "dark" on <html> (design v5: Light, Dark, System). `dark:` is the Dark theme, for the shadcn primitives. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -34,7 +33,7 @@
   --chart-3: color-mix(in srgb, var(--ui-measured) 65%, var(--ui-surface));
   --chart-4: var(--ui-graphite);
   --chart-5: var(--ui-insufficient);
-  --radius: 0.375rem;
+  --radius: 0.625rem;
 }
 
 @theme inline {
@@ -75,9 +74,9 @@
   p { text-wrap: pretty; }
 }
 
-/* A section of the app: a ledger block on the paper, opened by one ink rule (no card, no radius, no shadow). */
+/* A section opened by one hairline (no card, no shadow). */
 @utility panel {
-  border-top: 1px solid var(--ui-ink);
+  border-top: 1px solid var(--ui-rule);
 }
 
 /* Design v3 fixes A4: the section tabs already end in an ink rule, so the section that opens a view (reached through
@@ -92,23 +91,24 @@
   padding-top: 0;
 }
 
-/* A sheet laid on the paper: receipt white, a paper lift, square corners. For the few things that are objects. */
+/* A white sheet with a hairline. For the few things that are objects. */
 @utility sheet {
   background: var(--ui-raised);
-  box-shadow: var(--ui-shadow);
+  border: 1px solid var(--ui-rule);
+  border-radius: 18px;
 }
 
-/* Printer type: Departure Mono at its pixel size (13 px and 11 px read cleanly; it never sets paragraphs). */
+/* Figures, ids and code: Geist Mono. */
 @utility mono { font-family: var(--ui-mono); letter-spacing: 0; }
 
-/* Display type: Cabinet Grotesk (D2 b: page titles, KPI figures, the marketing headline only), heavy, tight tracking that grows with size. */
-@utility display-xl { font-family: var(--ui-display); font-size: clamp(3.25rem, 9.4vw, 9.5rem); line-height: 0.86; letter-spacing: -0.045em; font-weight: 900; }
-@utility display-lg { font-family: var(--ui-display); font-size: clamp(2.5rem, 5.4vw, 4.75rem); line-height: 0.92; letter-spacing: -0.04em; font-weight: 900; }
-@utility display-md { font-family: var(--ui-display); font-size: clamp(1.875rem, 3vw, 2.75rem); line-height: 1; letter-spacing: -0.03em; font-weight: 900; }
-@utility title { font-family: var(--ui-display); font-size: 1.375rem; line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; }
-/* design v5: the app's page title (24 px) and KPI figure (28 px) */
-@utility page-title { font-family: var(--ui-display); font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; }
-@utility kpi-figure { font-family: var(--ui-display); font-size: 1.75rem; line-height: 1.1; letter-spacing: -0.02em; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Display type: Cal Sans. It is drawn wide and heavy, so its tracking stays near zero and its line height never goes under 1.05. */
+@utility display-xl { font-family: var(--ui-display); font-size: clamp(2.625rem, 1.2rem + 5vw, 5rem); line-height: 1.06; letter-spacing: -0.01em; font-weight: 700; }
+@utility display-lg { font-family: var(--ui-display); font-size: clamp(2.25rem, 1.4rem + 2.8vw, 3.75rem); line-height: 1.06; letter-spacing: -0.01em; font-weight: 700; }
+@utility display-md { font-family: var(--ui-display); font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.75rem); line-height: 1.1; letter-spacing: -0.01em; font-weight: 700; }
+@utility title { font-family: var(--ui-display); font-size: 1.25rem; line-height: 1.25; letter-spacing: 0; font-weight: 700; }
+/* the app's page title (24 px) and KPI figure (28 px): the title in Cal Sans, the figure in Geist with tabular digits (Mercury's restraint) */
+@utility page-title { font-family: var(--ui-display); font-size: 1.5rem; line-height: 1.2; letter-spacing: 0; font-weight: 700; }
+@utility kpi-figure { font-family: var(--ui-font); font-size: 1.75rem; line-height: 1.15; letter-spacing: -0.03em; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* design v5 step 7: small entrances with CSS, so no animation library is in a page for them. 200 ms ease-out; none with reduced motion. */
 @keyframes fs-disclose-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

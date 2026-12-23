@@ -82,7 +82,7 @@ export function DataTable<T>({ caption, columns, rows, rowId, defaultSort, maxHe
         <div className="mb-3 flex items-center gap-2">
           <label htmlFor={filterId} className="text-sm text-ui-graphite">{filterLabel}</label>
           <input id={filterId} value={filter} onChange={(e) => flip(() => setFilter(e.target.value))}
-            className="h-8 w-44 rounded-[4px] border border-ui-edge bg-ui-raised px-2 text-sm text-ui-ink" />
+            className="h-8 w-44 rounded-lg border border-ui-edge bg-ui-raised px-2 text-sm text-ui-ink" />
           <span aria-live="polite" className="text-sm text-ui-graphite tabular-nums">{view.length} of {rows.length} rows</span>
         </div>
       ) : null}

@@ -1,30 +1,12 @@
 import localFont from 'next/font/local'
+import { calSans, geistMono } from './ui/v8/fonts'
 
 /**
- * Design v3 "Tape & Receipt" type (chosen by Deepanshu 2026-11-20). Served from the app by next/font/local.
- *  - Cabinet Grotesk (Indian Type Foundry, Fontshare, ITF Free Font License; downloaded 2026-11-20): display and UI,
- *    400 to 900. Measured in the browser at 100 px: all ten digits set at one width with `tnum` on
- *    (docs/design/v3-proposal/README.md, "Checks"), so it carries tables and figures.
- *  - Departure Mono (Helena Zhang, SIL OFL 1.1, release 1.500): the thermal printer. Tape, receipts, ledger figures, ids,
- *    hashes and small labels; never paragraphs.
- * The variable names are shared with the design lab's CSS.
- */
-export const cabinet = localFont({
-  src: [
-    // 400 and 500 were declared in v3 and never loaded by any page in v5 (measured, app/fonts.test.ts): each declared file is preloaded
-    { path: './fonts/cabinet-grotesk-700.woff2', weight: '700' },
-    { path: './fonts/cabinet-grotesk-900.woff2', weight: '900' },
-  ],
-  variable: '--f-cabinet',
-  display: 'swap',
-  fallback: ['ui-sans-serif', 'system-ui', 'sans-serif'],
-})
-
-/**
- * Design v5 (decision D2 b, 2026-11-24): Geist Sans (Vercel, SIL OFL 1.1; the variable file of the `geist` 1.9.2 release,
- * licence text in fonts/GEIST-OFL.txt) carries all UI, body, table, label and axis text. Cabinet Grotesk stays only for page
- * titles, KPI figures and the marketing headline; Departure Mono only for the receipt, the stamp, ids and hashes. Reason: at 12
- * to 14 px Cabinet Grotesk broke letters in the prototype's images ("Unfil led", "Stat us").
+ * The three production faces (design v9, 2026-12-23), served from the app by next/font/local.
+ *  - Cal Sans (SIL OFL 1.1): headlines, page titles and card titles. Declared in app/ui/v8/fonts.ts with its subset recipe.
+ *  - Geist Sans (Vercel, SIL OFL 1.1): all UI, body, table, label and axis text.
+ *  - Geist Mono (Vercel, SIL OFL 1.1): figures, ids, hashes and code. Declared in app/ui/v8/fonts.ts.
+ * Cabinet Grotesk and Departure Mono (v3 to v5) are declared only by the design v3 lab now (app/design-lab/v3/fonts.ts).
  */
 export const geist = localFont({
   // Design v5 step 3 (LCP): the variable file of the `geist` 1.9.2 release cut to Latin (Basic Latin, Latin-1, Latin Extended-A, the
@@ -37,11 +19,4 @@ export const geist = localFont({
   fallback: ['ui-sans-serif', 'system-ui', 'sans-serif'],
 })
 
-export const departure = localFont({
-  src: './fonts/departure-mono.woff2',
-  variable: '--f-departure',
-  display: 'swap',
-  fallback: ['ui-monospace', 'monospace'],
-})
-
-export const fontVariables = `${geist.variable} ${cabinet.variable} ${departure.variable}`
+export const fontVariables = `${geist.variable} ${calSans.variable} ${geistMono.variable}`

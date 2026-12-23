@@ -1,24 +1,33 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { BookOpen, Boxes, FlaskConical, Plug, Ruler, TerminalSquare, Webhook, type LucideIcon } from 'lucide-react'
 import { DOCS } from './docsList'
 
 export const metadata: Metadata = { title: 'Docs — FillScore', description: 'The documents of FillScore: the MCP client, the metrics package and the methodology.' }
 
+const ICONS: Record<string, LucideIcon> = {
+  '/docs/quickstart': TerminalSquare, '/docs/api': BookOpen, '/docs/webhooks': Webhook, '/docs/mcp': Plug, '/docs/package': Boxes, '/evals': FlaskConical, '/methodology': Ruler,
+}
+
 export default function DocsHub() {
   return (
-    <>
-      <h1 className="display-md text-ui-ink">Docs</h1>
-      <p className="mt-3 max-w-[60ch] text-[16px] text-ui-graphite">What you can read, run and check yourself. FillScore audits past execution; none of these documents predicts or advises.</p>
-      <ul className="mt-10 flex flex-col">
-        {DOCS.map((d) => (
-          <li key={d.href} className="border-t border-ui-rule py-5 last:border-b">
-            <Link href={d.href} className="block no-underline">
-              <span className="block text-[20px] font-bold tracking-[-0.015em] text-ui-ink">{d.title}</span>
-              <span className="mt-1 block text-[15px] text-ui-graphite">{d.line}</span>
-            </Link>
-          </li>
-        ))}
+    <div className="d-prose">
+      <h1>Docs</h1>
+      <p>What you can read, run and check yourself. FillScore audits past execution; none of these documents predicts or advises.</p>
+      <ul className="d-cards">
+        {DOCS.map((d) => {
+          const Icon = ICONS[d.href]
+          return (
+            <li key={d.href}>
+              <Link href={d.href}>
+                {Icon ? <Icon aria-hidden="true" /> : null}
+                <strong>{d.title}</strong>
+                <span>{d.line}</span>
+              </Link>
+            </li>
+          )
+        })}
       </ul>
-    </>
+    </div>
   )
 }

@@ -11,6 +11,6 @@ const token = (g: string) => paper.match(new RegExp(`--ui-grade-${g}:\\s*(#[0-9A
 
 describe('getGradeColor', () => {
   it.each(['A', 'B', 'C', 'D', 'F'])('grade %s equals the paper token', (g) => expect(getGradeColor(g)).toBe(token(g.toLowerCase())));
-  it('pins the values: one stamp ink for every grade', () => expect(['A', 'B', 'C', 'D', 'F'].map(getGradeColor)).toEqual(Array(5).fill('#C2380A')));
-  it('an unknown grade reads the secondary text colour', () => expect(getGradeColor('X')).toBe('#6B6A66'));
+  it('pins the values: one stamp ink for every grade', () => expect(['A', 'B', 'C', 'D', 'F'].map(getGradeColor)).toEqual(Array(5).fill('#242424')));   // design v9: ink
+  it('an unknown grade reads the secondary text colour', () => expect(getGradeColor('X')).toBe('#5F6570'));
 });

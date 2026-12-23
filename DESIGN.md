@@ -4,8 +4,13 @@ Approved by Deepanshu on 2026-11-24 from the proposal in `docs/design/v5/` (audi
 replaces the app chrome of design v3 "Tape & Receipt" and IA v4: the app is now a conventional product (a sidebar of nouns with
 icons, a page header with a title, one sentence, the period and one primary action, white cards on a neutral grey ground). The
 receipt, the grade stamp and the marketing site keep the paper-and-ink story. Values live in `frontend/app/ui/tokens.css` (contrast-
-tested by `app/ui/contrast.test.ts`, both themes); the printed objects in `app/ui/paper.css`; the landing page in `app/ui/landing.css`;
-the app frame in `app/ui/appshell.css`. Every UI file follows this file.
+tested by `app/ui/contrast.test.ts`, both themes); the printed objects in `app/ui/paper.css`; the public pages in `app/ui/v8/v8.css` and
+`app/ui/v8/site.css`; the app frame in `app/ui/appshell.css`. Every UI file follows this file.
+
+**Design v9, "one grammar" (built 2026-12-23, waiting for Deepanshu's review).** The public site and the app share one look: white cards with
+a hairline on a grey ground, Cal Sans for titles, no paper tone, no tilt, no stamp frame, no black rules. Where a later section speaks of the
+paper story, the tape hero or the old title font, v9 replaces it; the invariants in section 2 are unchanged. One bold moment per page: on the
+home it is "Five minutes after one fill". Which reference owns which surface: `docs/design/v8/REFERENCE.md`.
 
 ## 1. Thesis
 

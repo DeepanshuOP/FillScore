@@ -3,20 +3,19 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { cn } from '../../../lib/utils'
 import dynamic from 'next/dynamic'
-
-const MarketingMenu = dynamic(() => import('./MarketingMenu'), { ssr: false })
+import { Menu } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { buttonClass } from '../../ui/Button'
+import { Button } from '../../ui/v8/Button'
 import { Logo } from '../shell/Logo'
-
 import { DEMO_ENTRY, SITE_ITEMS } from './siteItems'
 
+const MarketingMenu = dynamic(() => import('./MarketingMenu'), { ssr: false })
+
 /**
- * The marketing top bar (IA v4): four items, then Log in and "Open the demo". Transparent over the landing hero, an inked rule
- * once the page scrolls. A phone shows the wordmark, "Open the demo" and Menu (a receipt sheet). Signed in, "Open the app" takes
- * the place of the two account actions.
+ * The marketing bar (design v9): a floating grey tray, 8 px from the window's edge, on every public page. Four items, then Log in and
+ * "Try the demo"; signed in, "Open the app" takes the place of the two. It gains a hairline and a shadow once the page scrolls. A phone
+ * shows the wordmark, the demo button and a menu button that opens a sheet.
  */
 export function MarketingNav() {
   const { accessToken } = useAuth()
@@ -31,30 +30,27 @@ export function MarketingNav() {
     return () => window.removeEventListener('scroll', on)
   }, [])
   return (
-    <header className={cn('fixed inset-x-0 top-0 z-40 transition-[background-color,border-color] duration-300',
-      scrolled ? 'border-b border-ui-ink bg-ui-surface' : 'border-b border-transparent')} data-testid="site-bar">
-      <div className="flex h-16 items-center gap-6 px-[var(--ui-gutter)] max-sm:h-14 max-sm:gap-3">
-        <Link href="/" className="inline-flex items-center no-underline pointer-coarse:min-h-11" aria-label="FillScore home"><Logo /></Link>
-        <nav aria-label="Site" className="hidden items-center gap-1 md:flex">
-          {SITE_ITEMS.map(([href, label]) => (
-            <Link key={href} href={href} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined}
-              className="px-3 py-1.5 text-[15px] font-medium text-ui-graphite no-underline transition-colors hover:text-ui-ink aria-[current=page]:font-bold aria-[current=page]:text-ui-ink">{label}</Link>
-          ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-2">
-          {accessToken ? (
-            <Link href="/app" className={buttonClass('primary', 'sm', 'no-underline')}>Open the app</Link>
-          ) : (
-            <>
-              <Link href="/login" className="hidden rounded-md px-3 py-1.5 text-[14px] text-ui-graphite no-underline hover:text-ui-ink md:inline-block">Log in</Link>
-              <Link href={DEMO_ENTRY} className={buttonClass('primary', 'sm', 'no-underline max-sm:min-h-11')}>Try the demo</Link>
-            </>
-          )}
-          <button type="button" onClick={() => { setMenuEver(true); setMenuOpen(true) }} aria-haspopup="dialog"
-            className="min-h-11 px-2 text-[14px] text-ui-ink underline underline-offset-2 md:hidden">Menu</button>
+    <div data-v8 className="s-bar-host">
+      <header className="s-nav" data-scrolled={scrolled} data-testid="site-bar">
+        <div className="v8-nav-tray">
+          <Link href="/" className="v8-brand" aria-label="FillScore home"><Logo /></Link>
+          <nav aria-label="Site" className="v8-nav-links">
+            {SITE_ITEMS.map(([href, label]) => (
+              <Link key={href} href={href} className="v8-navlink" aria-current={pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined}>{label}</Link>
+            ))}
+          </nav>
+          <div className="v8-nav-right">
+            {accessToken ? <Button href="/app" size="sm">Open the app</Button> : (
+              <>
+                <Link href="/login" className="v8-navlink v8-nav-signin">Log in</Link>
+                <Button href={DEMO_ENTRY} size="sm">Try the demo</Button>
+              </>
+            )}
+            <button type="button" onClick={() => { setMenuEver(true); setMenuOpen(true) }} aria-haspopup="dialog" aria-label="Menu" className="v8-iconbtn v8-nav-menu"><Menu aria-hidden="true" className="size-5" /></button>
+          </div>
         </div>
-      </div>
+      </header>
       {menuEver ? <MarketingMenu open={menuOpen} onOpenChange={setMenuOpen} signedIn={!!accessToken} /> : null}
-    </header>
+    </div>
   )
 }

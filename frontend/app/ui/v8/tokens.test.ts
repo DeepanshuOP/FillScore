@@ -89,7 +89,7 @@ describe('v8 tokens: rules', () => {
   })
 
   it('the stylesheet is scoped: every rule starts with [data-v8] or a .v8- class', () => {
-    const body = (css + readFileSync(join(__dirname, 'inspector', 'inspector.css'), 'utf8') + readFileSync(join(__dirname, 'home', 'home.css'), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '')
+    const body = (css + readFileSync(join(__dirname, 'inspector', 'inspector.css'), 'utf8') + readFileSync(join(__dirname, 'home', 'home.css'), 'utf8') + readFileSync(join(__dirname, 'site.css'), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '')
     const selectors = [...body.matchAll(/(^|\})\s*([^{}@]+)\{/g)].map((m) => m[2].trim()).filter((s) => !/^(from|to|\d+%)/.test(s))
     for (const sel of selectors) {
       for (const part of sel.split(',').map((p) => p.trim())) expect(part, part).toMatch(/\[data-v8\]|\.v8-|^:root\[data-theme="dark"\] \[data-v8\]/)

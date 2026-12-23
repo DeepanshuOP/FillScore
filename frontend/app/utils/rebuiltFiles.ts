@@ -2,8 +2,10 @@
 export const REBUILT_FILES = [
   // design v2 core: landing, shell, marketing, tape, charts, primitives (Headline, CostPanels and OrdersPanel were replaced by Overview)
   'app/page.tsx', 'app/providers.tsx', 'app/components/appshell/AppFrame.tsx', 'app/components/appshell/SettingsShell.tsx', 'app/components/shell/CommandMenu.tsx', 'app/components/shell/Logo.tsx',
-  'app/components/shell/ThemeToggle.tsx', 'app/components/marketing/MarketingNav.tsx', 'app/components/marketing/ReceiptHero.tsx', 'app/components/marketing/LandingSteps.tsx',
-  'app/components/marketing/DemoCards.tsx',
+  'app/components/shell/ThemeToggle.tsx', 'app/components/marketing/MarketingNav.tsx', 'app/components/marketing/HowItReads.tsx', 'app/components/marketing/PlayOut.tsx',
+  // design v9 (2026-12-23): the home, the docs pieces and the report check
+  'app/components/home/Headline.tsx', 'app/components/home/Sections.tsx', 'app/components/home/AskDemo.tsx', 'app/components/home/DayChart.tsx', 'app/components/home/HashPanel.tsx', 'app/components/home/OrderPlot.tsx',
+  'app/docs/CodeCard.tsx', 'app/docs/CopyButton.tsx', 'app/docs/OnThisPage.tsx', 'app/docs/quickstart/page.tsx', 'app/verify/steps.ts',
   'app/components/marketing/DemoChoice.tsx', 'app/components/marketing/MarketingMenu.tsx', 'app/demo/page.tsx', 'app/how-it-works/page.tsx',
   'app/docs/layout.tsx', 'app/docs/page.tsx', 'app/docs/markdown.tsx',
   'app/ui/charts/RankPlot.tsx', 'app/ui/GradeChip.tsx', 'app/ui/GradeBadge.tsx',

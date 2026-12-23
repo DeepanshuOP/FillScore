@@ -57,7 +57,7 @@ export function MoreMenu({ items }: { items: MoreAction[] }) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" data-testid="header-more" aria-label="More actions"
-          className="inline-flex size-9 items-center justify-center rounded-lg border border-ui-edge text-ui-ink hover:bg-ui-overlay pointer-coarse:size-11">
+          className="inline-flex size-9 items-center justify-center rounded-[10px] border border-ui-rule bg-ui-raised text-ui-ink shadow-ui hover:bg-ui-overlay pointer-coarse:size-11">
           <Ellipsis aria-hidden="true" className="size-4" />
         </button>
       </DropdownMenuTrigger>

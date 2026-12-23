@@ -1,10 +1,19 @@
 import React from 'react';
 import Link from 'next/link';
+import { Calculator, Eye, History, LockKeyhole } from 'lucide-react';
 import { Logo } from './shell/Logo';
+
+/** The four rules of the audit, stated beside every account form: what a key may do, what is read, who makes the numbers, how secrets are kept. */
+const RULES = [
+  [Eye, 'Read-only keys only', 'A key that can trade or withdraw is refused.'],
+  [History, 'Past orders only', 'No prediction and no advice.'],
+  [Calculator, 'Numbers come from code', 'A language model never writes one.'],
+  [LockKeyhole, 'Secrets stay secret', 'Encrypted at rest and never shown again.'],
+] as const;
 
 /**
  * The one layout of the five account pages (log in, sign up, forgot password, reset password, verify email).
- * A split screen on lg: the form column on the left, a quiet panel on the right; one column on phones.
+ * The form on the left, a grey plate with the rules of the audit on the right; one column on phones.
  * The page that uses it supplies the content; nothing here decides what the account page says.
  */
 export default function AuthLayout({ title, intro, children, footer }: {
@@ -24,22 +33,14 @@ export default function AuthLayout({ title, intro, children, footer }: {
           {footer ? <div className="mt-8 border-t border-ui-rule pt-4 text-[13px] text-ui-graphite">{footer}</div> : null}
         </div>
       </main>
-      {/* design v3: the side of the account pages is a receipt laid on the paper, stating the rules of the house */}
-      <aside aria-label="About FillScore" className="hidden items-center justify-center border-l border-ui-ink p-10 lg:flex">
-        <div className="w-full max-w-[400px] -rotate-[1.2deg]">
-          <div className="fs-receipt shadow-ui">
-            <p className="fs-r-title">FillScore</p>
-            <p className="c mt-1">TERMS OF THE AUDIT</p>
-            <hr />
-            <ol className="flex flex-col gap-1.5">
-              {['Read-only keys only. A key that can trade or withdraw is returned.', 'Past orders only. No prediction, no advice.', 'Every number comes from code, never from a language model.', 'Secrets are encrypted at rest and never shown again.'].map((t, i) => (
-                <li key={t} className="grid grid-cols-[3ch_minmax(0,1fr)] gap-x-2"><span className="g">{String(i + 1).padStart(2, '0')}</span><span>{t}</span></li>
-              ))}
-            </ol>
-            <div className="fs-perf" aria-hidden="true" />
-            <p className="font-ui text-[1.125rem] leading-snug font-bold text-ui-ink">FillScore grades how your past orders executed against the market around them.</p>
-          </div>
-          <div aria-hidden="true" className="fs-torn-bottom" />
+      <aside data-v8 aria-label="About FillScore" className="s-auth">
+        <div>
+          <p>FillScore grades how your past orders executed against the market around them.</p>
+          <ul>
+            {RULES.map(([Icon, name, line]) => (
+              <li key={name}><Icon aria-hidden="true" /><strong>{name}</strong><span>{line}</span></li>
+            ))}
+          </ul>
         </div>
       </aside>
     </div>
