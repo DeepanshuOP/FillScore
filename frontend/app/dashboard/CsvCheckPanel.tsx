@@ -1,10 +1,10 @@
 'use client';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, FileText, FileUp, Upload } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { authFetch } from '../lib/authFetch';
-import { Card, Tile } from '../ui/blocks';
+import { Card, Skeleton, Tile } from '../ui/blocks';
 import { Button } from '../ui/Button';
 import { Field } from '../ui/Field';
 import { Banner } from '../ui/Banner';
@@ -45,8 +45,15 @@ export default function CsvCheckPanel({ mlBaseUrl, accessToken, refreshAccessTok
   const [mapping, setMapping] = useState<MappingInputs>({ time_format: 'iso' });
   const [text, setText] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'file' | 'sample' | null>(null);
   const [view, setView] = useState<CsvCheckView | null>(null);
+  // the answer arrives under a tall drop zone: bring it into view, so a click never looks as if nothing happened
+  const answer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!view) return;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    answer.current?.scrollIntoView?.({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  }, [view]);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -60,7 +67,7 @@ export default function CsvCheckPanel({ mlBaseUrl, accessToken, refreshAccessTok
   const send = async () => {
     if (text === null || busy) return;
     if (fileIsTooLarge(text)) { setView(describeCsvCheck(413, null)); return; }     // the service would refuse it; do not send it
-    setBusy(true);
+    setBusy('file');
     setView(null);
     try {
       // authFetch adds the login token and, when it has expired, refreshes it once and repeats the call
@@ -73,14 +80,14 @@ export default function CsvCheckPanel({ mlBaseUrl, accessToken, refreshAccessTok
     } catch {
       setView(describeCsvCheck(0, null));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
   // A5: the committed sample file, for everyone (signed out and demo included). Nothing of the visitor's is sent; the server owns the file.
   const trySample = async () => {
     if (busy) return;
-    setBusy(true);
+    setBusy('sample');
     setView(null);
     try {
       const res = await fetch(`${apiBase()}/check/sample`, { method: 'POST' });
@@ -88,7 +95,7 @@ export default function CsvCheckPanel({ mlBaseUrl, accessToken, refreshAccessTok
     } catch {
       setView(describeSampleCheck(0, null));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -105,18 +112,18 @@ export default function CsvCheckPanel({ mlBaseUrl, accessToken, refreshAccessTok
         <Upload aria-hidden="true" className="size-7 text-ui-graphite" />
         <h2 className="text-[16px] font-semibold text-ui-ink">Drop an exchange export here</h2>
         <p className="max-w-[60ch] text-[14px] leading-snug text-ui-graphite">{CSV_COPY.hint}</p>
-        <input id="csv-file" ref={fileInput} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} aria-label="Trade history file" disabled={busy}
+        <input id="csv-file" ref={fileInput} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} aria-label="Trade history file" disabled={!!busy}
           onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
         <div className="flex flex-wrap items-center justify-center gap-2">
-          {text !== null ? <Button onClick={send} loading={busy}>{busy ? 'Checking…' : CSV_COPY.button}</Button> : null}
-          <Button variant={chooseVariant} onClick={() => fileInput.current?.click()} disabled={busy}><FileUp aria-hidden="true" />Choose a file</Button>
-          <Button variant={sampleVariant} onClick={trySample} disabled={busy} data-testid="try-sample"><FileText aria-hidden="true" />Try the sample file</Button>
+          {text !== null ? <Button onClick={send} loading={busy === 'file'} disabled={busy === 'sample'}>{busy === 'file' ? 'Checking…' : CSV_COPY.button}</Button> : null}
+          <Button variant={chooseVariant} onClick={() => fileInput.current?.click()} disabled={!!busy}><FileUp aria-hidden="true" />Choose a file</Button>
+          <Button variant={sampleVariant} onClick={trySample} loading={busy === 'sample'} disabled={busy === 'file'} data-testid="try-sample">{busy === 'sample' ? 'Checking the sample…' : <><FileText aria-hidden="true" />Try the sample file</>}</Button>
         </div>
         {fileName ? <p className="text-[14px] text-ui-ink" data-testid="csv-file-name">{fileName}</p> : null}
         <div className="flex items-center gap-2">
-          <label htmlFor="csv-format" className="text-[14px] text-ui-graphite">File format</label>
+          <label htmlFor="csv-format" className="shrink-0 text-[14px] text-ui-graphite max-sm:sr-only">File format</label>
           <div className="relative">
-            <select id="csv-format" value={format} onChange={(e) => setFormat(e.target.value as 'kraken' | 'mapped')} className={SELECT} disabled={busy}>
+            <select id="csv-format" value={format} onChange={(e) => setFormat(e.target.value as 'kraken' | 'mapped')} className={SELECT} disabled={!!busy}>
               <option value="kraken">Kraken: Trades export (CSV)</option>
               <option value="mapped">Another exchange: I map the columns</option>
             </select>
@@ -147,9 +154,14 @@ export default function CsvCheckPanel({ mlBaseUrl, accessToken, refreshAccessTok
         </Card>
       )}
 
-      {view?.error && <div data-testid="csv-error"><Banner kind="refused" title={view.error} /></div>}
+      {busy ? (
+        <div role="status" aria-label="Comparing each fill with the public price" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((n) => <Skeleton key={n} className="h-28" />)}
+        </div>
+      ) : null}
+      {view?.error && <div data-testid="csv-error" ref={answer} className="scroll-mt-20"><Banner kind="refused" title={view.error} /></div>}
       {view && !view.error && (
-        <div data-testid="csv-result" className="flex flex-col gap-4">
+        <div data-testid="csv-result" ref={answer} className="flex scroll-mt-20 flex-col gap-4">
           {view.sampleLabel ? <p data-testid="sample-label" className="inline-flex w-fit rounded-md bg-ui-banner px-3 py-1.5 text-[14px] font-medium text-ui-banner-text">{view.sampleLabel}</p> : null}
           <p className="text-[16px] font-medium text-ui-ink">{view.headline}</p>
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4" data-testid="csv-tiles">
