@@ -11,7 +11,7 @@
  * numbered groups by position (i + 1) and wrote status "too_few"; the backend always gives the lowest interval rank 1.
  */
 import { describe, expect, it } from 'vitest'
-import { describeRankPlot } from './rankingsView'
+import { describeRankPlot, rankAnswer } from './rankingsView'
 
 const body = {
   by: 'symbol', level: 0.9, minOrders: 20,
@@ -50,6 +50,26 @@ describe('describeRankPlot', () => {
   })
   it('no groups: says so', () => {
     expect(describeRankPlot({ ...body, groups: [] }).empty).toBe('Insufficient data: no measured orders.')
+  })
+})
+
+// App polish (2026-12-23): the page's answer in one sentence, picked from the served ranks and medians. Hand case above: A (1.0 bps, rank 1)
+// is the lowest and C (3.0 bps, rank 2) the highest, and their ranks differ, so they are told apart. A against B alone share rank 1.
+describe('rankAnswer', () => {
+  it('names the lowest and the highest group when their ranks differ', () => {
+    expect(rankAnswer(describeRankPlot(body))).toBe('A had the lowest median execution cost, 1.0 bps. C had the highest, 3.0 bps.')
+  })
+  it('says the groups could not be told apart when all share a rank', () => {
+    expect(rankAnswer(describeRankPlot({ ...body, groups: body.groups.slice(0, 2) }))).toBe('The intervals overlap, so no group could be told apart from the others.')
+  })
+  // By hour the demo's medians are e.g. -0.02 and 0.01: both print as 0.0 bps, so "lowest 0.0, highest 0.0" would say nothing.
+  it('when the lowest and the highest print as the same value, it says so once', () => {
+    const near = [{ ...body.groups[0], median: -0.02, low: -0.03, high: -0.01 }, { ...body.groups[2], median: 0.01, low: 0.005, high: 0.3 }]
+    expect(rankAnswer(describeRankPlot({ ...body, groups: near }))).toBe('Every median rounds to 0.0 bps, so the groups differed by very little.')
+  })
+  it('one ranked group is stated alone; none gives no sentence', () => {
+    expect(rankAnswer(describeRankPlot({ ...body, groups: [body.groups[0], body.groups[3]] }))).toBe('A is the only group with enough orders: its median execution cost was 1.0 bps.')
+    expect(rankAnswer(describeRankPlot({ ...body, groups: [body.groups[3]] }))).toBeNull()
   })
 })
 

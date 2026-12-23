@@ -3,6 +3,7 @@
  * (backend rankWithNoise: rank = 1 + the number of ranked groups whose interval lies entirely below this one's, so the
  * cheapest interval is always rank 1 and overlapping intervals share a rank). This file only orders and labels.
  */
+import { bps } from '../lib/format'
 import type { RankingsApi } from './explainView'
 
 export interface RankRow { key: string; n: number; median: number; low: number; high: number; rank: number; tie: string | null }
@@ -16,6 +17,19 @@ export interface RankPlotView {
   allZero: boolean
   level: number
   minOrders: number
+}
+
+/**
+ * The page's answer in one sentence: which group had the lowest and which the highest median. Only the served ranks decide whether two
+ * groups are told apart. Every tie is said as one; it claims no reason for a difference.
+ */
+export function rankAnswer(v: RankPlotView): string | null {
+  if (!v.ranked.length) return null
+  const low = v.ranked[0], high = v.ranked.reduce((m, r) => (r.rank > m.rank || (r.rank === m.rank && r.median > m.median) ? r : m))
+  if (v.ranked.length === 1) return `${low.key} is the only group with enough orders: its median execution cost was ${bps(low.median)}.`
+  if (v.ranked.every((r) => bps(r.median) === bps(low.median))) return `Every median rounds to ${bps(low.median)}, so the groups differed by very little.`
+  if (low.rank === high.rank) return 'The intervals overlap, so no group could be told apart from the others.'
+  return `${low.key} had the lowest median execution cost, ${bps(low.median)}. ${high.key} had the highest, ${bps(high.median)}.`
 }
 
 /** A value that prints as 0.0 bps at one decimal (a tiny negative included: the page never prints "-0.0"). */

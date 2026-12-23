@@ -1,14 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { cn } from '../../lib/utils';
-import { Card } from '../ui/blocks';
+import { useState } from 'react';
+import { Card, LoadError, Skeleton } from '../ui/blocks';
+import { Segmented } from '../ui/Segmented';
+import { useServed } from './useServed';
 import { Disclosure } from '../ui/Disclosure';
 import { EmptyState } from '../ui/EmptyState';
 import { RankTable } from '../ui/charts/RankPlot';
 import { CompareBars } from '../ui/charts/CompareBars';
-import { describeRankPlot } from './rankingsView';
+import { describeRankPlot, rankAnswer } from './rankingsView';
 import { RANK_LEVEL, RANK_MIN_ORDERS } from '../utils/rankConstants';
 import { describeRankings, type RankingsApi, type VenueApi } from './explainView';
 
@@ -25,18 +26,6 @@ const withParams = (path: string, query: string, extra: Record<string, string> =
   return s ? `${path}?${s}` : path;
 };
 
-function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void; label: string }) {
-  return (
-    <div role="group" aria-label={label} className="flex w-fit gap-0.5 rounded-lg border border-ui-rule bg-ui-overlay p-[3px] text-[14px]">
-      <span className="sr-only">{label}</span>
-      {options.map(([k, text]) => (
-        <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
-          className={cn('min-h-8 rounded-md px-3 font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11', value === k ? 'bg-ui-raised text-ui-ink shadow-ui' : 'text-ui-graphite hover:text-ui-ink')}>{text}</button>
-      ))}
-    </div>
-  );
-}
-
 /**
  * Comparisons (design v5; was Rankings): the median execution cost per group as horizontal bars with a 90% interval whisker and a
  * zero line, group names on the left. Groups under the order floor are not drawn: they are listed under "Too few orders to compare"
@@ -44,51 +33,38 @@ function Segmented<T extends string>({ value, options, onChange, label }: { valu
  */
 export default function RankingsView({ query, request }: Props) {
   const [by, setBy] = useState<'symbol' | 'hour'>('symbol');
-  const [res, setRes] = useState<{ by: string; json: Json } | null>(null);
-  const [venue, setVenue] = useState<Json | null>(null);
+  const [served, retry] = useServed(request, withParams('/audit/rankings', query, { by }));
+  const [venue] = useServed(request, withParams('/audit/venue-comparison', query));
+  const [held, setHeld] = useState<{ by: 'symbol' | 'hour'; body: unknown } | null>(null);
   const real = query === '';
 
-  useEffect(() => {
-    let live = true;
-    request(withParams('/audit/rankings', query, { by }))
-      .then((json) => { if (live) setRes({ by, json }); }).catch(() => { if (live) setRes({ by, json: { status: 500, body: null } }); });
-    return () => { live = false; };
-  }, [request, query, by]);
-  useEffect(() => {
-    let live = true;
-    request(withParams('/audit/venue-comparison', query))
-      .then((r) => { if (live) setVenue(r); }).catch(() => { if (live) setVenue({ status: 500, body: null }); });
-    return () => { live = false; };
-  }, [request, query]);
-
-  const current = res && res.by === by ? res.json : null;
-  const view = current && current.status === 200 ? describeRankPlot(current.body as RankingsApi) : null;
-  const venueBody = venue && venue.status === 200 ? (venue.body as VenueApi) : null;
+  // the grouping on screen stays, dimmed, until the new one's answer replaces it; its title says which grouping is drawn
+  if (served.state === 'ready' && held?.body !== served.body) setHeld({ by, body: served.body });
+  const drawn = served.state === 'ready' ? { by, body: served.body } : served.state === 'loading' ? held : null;
+  const view = drawn ? describeRankPlot(drawn.body as RankingsApi) : null;
+  const shownBy = drawn?.by ?? by;
+  const answer = view && !view.allZero ? rankAnswer(view) : null;
+  const venueBody = venue.state === 'ready' ? (venue.body as VenueApi) : null;
   const venueBuckets = venueBody?.buckets.filter((b) => !b.note || b.venues.length > 1) ?? [];
 
   return (
     <div data-testid="explain-panel" className="flex flex-col gap-4">
       <div data-testid="explain-rankings">
-        <Card title={`Median execution cost by ${by === 'symbol' ? 'symbol' : 'hour of the day'}`} id="compare"
-          sentence={`Each bar is a group's median. The whisker is its ${Math.round((view?.level ?? RANK_LEVEL) * 100)}% interval; groups whose intervals overlap share a rank.`}
-          info={`Rank 1 paid the least. A group needs at least ${view?.minOrders ?? RANK_MIN_ORDERS} measured orders to be compared; the others are listed below the chart with their counts.`}
-          source="Your orders, measured against Binance public trades.">
-          <Segmented label="Group by" value={by} onChange={setBy} options={[['symbol', 'Symbol'], ['hour', 'Hour']]} />
-          {!current ? <p className="text-[14px] text-ui-graphite">Loading the comparisons.</p>
-            : !view ? <p className="text-[14px] text-ui-graphite">The comparisons could not be loaded.</p>
+        <Card title={`Median execution cost by ${shownBy === 'symbol' ? 'symbol' : 'hour of the day'}`} id="compare"
+          info={`Execution cost is how far the fills were from the market price at arrival, without fees. Rank 1 paid the least; groups whose intervals overlap share a rank. A group needs at least ${view?.minOrders ?? RANK_MIN_ORDERS} measured orders to be compared.`}
+          source="Measured against Binance public trades. Execution cost excludes fees; a minus means better than the market price at arrival.">
+          <div className="w-fit"><Segmented label="Group by" value={by} onChange={setBy} options={[['symbol', 'Symbol'], ['hour', 'Hour']]} /></div>
+          {served.state === 'error' ? <LoadError what="The comparisons" onRetry={retry} />
+            : !view ? <div role="status" aria-label="Loading the comparisons" className="flex flex-col gap-3"><Skeleton className="h-7 w-full max-w-xl" />{[0, 1, 2, 3].map((n) => <Skeleton key={n} className="h-10" />)}</div>
               : view.empty ? <EmptyState title="No measured orders yet">Comparisons appear after the orders are synced and measured against public trades.</EmptyState>
                 : (
-                  <>
+                  <div key={shownBy} className="fa-refresh flex flex-col gap-4" data-stale={served.state === 'loading' || undefined}>
+                    {answer ? <p className="max-w-[60ch] text-[18px] leading-7 font-medium tracking-[-0.01em] text-ui-ink" data-testid="compare-answer">{answer}</p> : null}
                     {view.allZero ? (
                       <p className="text-[14px] text-ui-ink" data-testid="compare-all-zero">{ALL_ZERO_LINE}</p>
                     ) : view.ranked.length ? <CompareBars rows={view.ranked} level={view.level} /> : (
                       <p className="text-[14px] text-ui-ink" data-testid="compare-none">No group has {view.minOrders} measured orders yet, so none can be compared.</p>
                     )}
-                    {view.ranked.some((r) => r.tie) ? (
-                      <ul className="flex flex-col gap-0.5 text-[13px] text-ui-graphite">
-                        {view.ranked.filter((r) => r.tie).map((r) => <li key={r.key}>{r.key}: {r.tie}</li>)}
-                      </ul>
-                    ) : null}
                     {view.tooFew.length ? (
                       <div data-testid="compare-too-few">
                         <h3 className="text-[14px] font-semibold text-ui-ink">Too few orders to compare (fewer than {view.minOrders})</h3>
@@ -97,8 +73,18 @@ export default function RankingsView({ query, request }: Props) {
                         </ul>
                       </div>
                     ) : null}
-                    {view.ranked.length ? <Disclosure summary="Show the same values as a table"><RankTable view={view} /></Disclosure> : null}
-                  </>
+                    {view.ranked.length ? (
+                      <Disclosure summary="Show the same values as a table">
+                        <RankTable view={view} />
+                        {/* the table has a Note column from 768 px; below that the ties are listed under it */}
+                        {view.ranked.some((r) => r.tie) ? (
+                          <ul className="mt-3 flex flex-col gap-1 text-[13px] text-ui-graphite md:hidden">
+                            {view.ranked.filter((r) => r.tie).map((r) => <li key={r.key}>{r.key}: {r.tie}</li>)}
+                          </ul>
+                        ) : null}
+                      </Disclosure>
+                    ) : null}
+                  </div>
                 )}
         </Card>
       </div>

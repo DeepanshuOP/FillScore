@@ -79,10 +79,10 @@ export function RankPlot({ view }: { view: RankPlotView }) {
 export function RankTable({ view }: { view: RankPlotView }) {
   const pctLevel = Math.round(view.level * 100)
   return (
-    <table className="w-full font-mono text-[13px]">
+    <table className="w-full text-[14px] max-sm:text-[13px]">
       <caption className="sr-only">Rankings</caption>
-      <thead className="text-left text-[11px] text-ui-graphite">
-        <tr className="border-b border-ui-ink"><th scope="col" className="py-2 font-normal">RANK</th><th scope="col" className="font-normal">GROUP</th><th scope="col" className="text-right font-normal">MEDIAN</th><th scope="col" className="text-right font-normal">{pctLevel}% INTERVAL</th><th scope="col" className="text-right font-normal">ORDERS</th><th scope="col" className="hidden pl-4 font-normal md:table-cell">NOTE</th></tr>
+      <thead className="text-left text-[13px] text-ui-graphite">
+        <tr className="border-b border-ui-rule"><th scope="col" className="py-2 font-medium">Rank</th><th scope="col" className="font-medium">Group</th><th scope="col" className="text-right font-medium">Median</th><th scope="col" className="text-right font-medium">{pctLevel}% interval</th><th scope="col" className="text-right font-medium">Orders</th><th scope="col" className="hidden pl-4 font-medium md:table-cell">Note</th></tr>
       </thead>
       <tbody className="tabular-nums">
         {view.ranked.map((r) => (

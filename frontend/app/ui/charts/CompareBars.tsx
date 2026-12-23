@@ -27,7 +27,7 @@ export function CompareBars({ rows, level }: { rows: RankRow[]; level: number })
             <svg width="100%" height={ROW} style={{ overflow: 'visible' }} role="img" aria-label={`${r.key}: median ${bps(r.median)}, ${pct}% interval ${bps(r.low)} to ${bps(r.high)}${r.tie ? `, ${r.tie}` : ''}`}>
               {ticks.map((t) => <line key={t} x1={pos(t, lo, hi)} x2={pos(t, lo, hi)} y1="0" y2={ROW} stroke="var(--ui-grid)" />)}
               <line x1={pos(0, lo, hi)} x2={pos(0, lo, hi)} y1="0" y2={ROW} stroke="var(--ui-axis)" strokeWidth="1.5" />
-              <rect x={pos(Math.min(0, r.median), lo, hi)} width={`${((Math.abs(r.median) / (hi - lo)) * 100).toFixed(3)}%`} y={MID - 7} height="14" rx="3" fill="var(--ui-series-1)" />
+              <rect x={pos(Math.min(0, r.median), lo, hi)} width={`${((Math.abs(r.median) / (hi - lo)) * 100).toFixed(3)}%`} y={MID - 7} height="14" rx="3" fill="var(--ui-cost-execution)" className="fa-growbar" style={{ transformOrigin: r.median < 0 ? '100% 50%' : '0% 50%' }} />
               <line x1={pos(r.low, lo, hi)} x2={pos(r.high, lo, hi)} y1={MID} y2={MID} stroke="var(--ui-ink)" strokeWidth="2" />
               <line x1={pos(r.low, lo, hi)} x2={pos(r.low, lo, hi)} y1={MID - 6} y2={MID + 6} stroke="var(--ui-ink)" strokeWidth="2" />
               <line x1={pos(r.high, lo, hi)} x2={pos(r.high, lo, hi)} y1={MID - 6} y2={MID + 6} stroke="var(--ui-ink)" strokeWidth="2" />
