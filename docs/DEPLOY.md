@@ -135,8 +135,8 @@ scripts/smoke_prod.sh https://<fillscore-api>.onrender.com https://<fillscore-ml
 ```
 
 It prints one PASS/FAIL line per check (health, ready, version on both services; CORS allowed and refused on both;
-Binance reachability from the backend host) and never prints a secret. The first call after a sleep can take a
-minute; the script waits for it.
+Binance reachability from the backend host) and never prints a secret. It first wakes both
+services and waits up to 2 minutes for them; a service that is really down still fails.
 
 ## 7. Building the images locally
 

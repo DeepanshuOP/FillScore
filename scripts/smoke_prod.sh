@@ -4,7 +4,9 @@
 #   scripts/smoke_prod.sh BACKEND_URL ML_URL FRONTEND_ORIGIN
 #   scripts/smoke_prod.sh https://fillscore-api.onrender.com https://fillscore-ml.onrender.com https://fill-score-kappa.vercel.app
 #
-# Prints one PASS/FAIL line per check and a summary; exits 1 if any check failed.
+# First it wakes both services: it asks /health of each, at the same time and repeatedly, until it answers 200 or
+# SMOKE_WAKE_TIMEOUT seconds (120) are over. Then it prints one PASS/FAIL line per check and a summary, and exits 1 if
+# any check failed, so a service that never woke still fails.
 # Response bodies are never printed except the short status fields named below.
 set -u
 
@@ -17,7 +19,8 @@ ML="${2%/}"
 ORIGIN="${3%/}"
 EXPECTED_SHA="${4:-}"
 EVIL="https://evil.example"
-WAKE_TIMEOUT="${SMOKE_WAKE_TIMEOUT:-90}"   # a sleeping free Render service takes about a minute to wake
+WAKE_TIMEOUT="${SMOKE_WAKE_TIMEOUT:-120}"   # a sleeping free Render service takes about a minute to wake, sometimes more
+WAKE_ATTEMPT="${SMOKE_WAKE_ATTEMPT:-30}"    # a request that hangs is given up after this many seconds and asked again
 TIMEOUT="${SMOKE_TIMEOUT:-20}"
 
 pass=0
@@ -32,10 +35,22 @@ status_of() {
   curl -s -o /dev/null -w '%{http_code}' --max-time "$2" "$1" 2>/dev/null || true
 }
 
-# Wake each service once (waits up to WAKE_TIMEOUT); the result is checked below.
-for base in "$BACKEND" "$ML"; do
-  curl -s -o /dev/null --max-time "$WAKE_TIMEOUT" "$base/health" >/dev/null 2>&1 || true
-done
+# Only waits: it reports no PASS or FAIL. The checks below decide, with their own requests.
+wake() {  # wake name base
+  local start=$SECONDS left
+  while left=$((WAKE_TIMEOUT - (SECONDS - start))); [ "$left" -gt 0 ]; do
+    if [ "$(status_of "$2/health" "$((left < WAKE_ATTEMPT ? left : WAKE_ATTEMPT))")" = 200 ]; then
+      echo "$1 awake after $((SECONDS - start)) s"
+      return
+    fi
+    sleep 1
+  done
+  echo "$1 not awake after $WAKE_TIMEOUT s"
+}
+echo "waking backend and ml (up to $WAKE_TIMEOUT s)"
+wake backend "$BACKEND" &
+wake ml "$ML" &
+wait
 
 check_get() {  # check_get name url
   local code

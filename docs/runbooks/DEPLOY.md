@@ -72,7 +72,7 @@ scripts/smoke_prod.sh https://<fillscore-api>.onrender.com https://<fillscore-ml
 ```
 
 - The fourth argument is the expected commit. A service whose commit differs prints FAIL. The three services must all report the same commit.
-- The script prints one PASS or FAIL line per check, no secret, and exits 1 on any failure. The first call after a sleep can take about a minute.
+- The script prints one PASS or FAIL line per check, no secret, and exits 1 on any failure. It first wakes both Render services and waits up to 2 minutes for them; one that is really down still fails.
 - A deploy is finished only when the script shows all PASS **and** the commit lines equal the commit you meant to ship. If a commit line is old, the deploy did not finish or the wrong button was used (section 1).
 - Also look at the GitHub Actions run of that commit. A green smoke test does not replace green CI.
 
