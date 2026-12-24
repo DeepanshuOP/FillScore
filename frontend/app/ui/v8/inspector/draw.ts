@@ -4,7 +4,8 @@
  */
 import type { Density, Prints } from './decode'
 import { Occupancy, carryCallout, placeCallout, type Box, type Placement } from './callout'
-import { clockLabel, colourShare, highLow, makeScale, niceTimeStep, priceTicks, timeTicks, type Rect, type View } from './geometry'
+import { clockLabel, colourShare, makeScale, niceTimeStep, priceTicks, timeTicks, type Rect, type View } from './geometry'
+import { lineBand, outline, type PriceLine } from './priceLine'
 import { overlayFor, signedRows, type Horizon, type InspectorManifest, type LevelId } from './inspectorModel'
 
 export type Palette = { page: string; card: string; stage: string; ink: string; inkOn: string; muted: string; faint: string; hairline: string; buy: string; sell: string; focus: string }
@@ -24,7 +25,7 @@ export function plotRect(width: number, height: number, panelFrac: number): Rect
 }
 
 export function hexToRgb(hex: string): [number, number, number] {
-  const n = parseInt(hex.slice(1, 7), 16)
+  const n = parseInt(hex.length < 7 ? hex.slice(1, 4).replace(/./g, '$&$&') : hex.slice(1, 7), 16)
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 export const rgba = (hex: string, a: number) => { const [r, g, b] = hexToRgb(hex); return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a)).toFixed(3)})` }
@@ -63,32 +64,32 @@ function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   ctx.fillText(text, x, y)
 }
 
-const LEVELS = new WeakMap<Density, Float64Array>()
-/** For each cell, the average price row of its time column, weighted by the number of trades. Kept per tile: it does not change. */
-export function columnLevels(c: Density): Float64Array {
-  const known = LEVELS.get(c)
-  if (known) return known
-  const out = new Float64Array(c.ti.length)
-  for (let a = 0; a < out.length;) {
-    let z = a, n = 0, sum = 0
-    for (; z < out.length && c.ti[z] === c.ti[a]; z++) { const k = c.buyN[z] + c.sellN[z]; n += k; sum += k * c.pi[z] }
-    out.fill(n ? sum / n : c.pi[a], a, z)
-    a = z
-  }
-  LEVELS.set(c, out)
-  return out
-}
-
 /** The price as one neutral line. In a wide window a pixel holds buyers and sellers together, so their two colours would only blur into a third. */
-function strokeLine(ctx: CanvasRenderingContext2D, pts: Array<[number, number]>, ink: string, alpha: number) {
+function strokeLine(ctx: CanvasRenderingContext2D, pts: Array<[number, number]>, ink: string, ground: string, alpha: number) {
   if (pts.length < 2) return
+  // 82% ink, mixed with the ground beforehand: the filled range and its edge overlap, and two see-through layers would show as an outline
+  const [r, g, b] = hexToRgb(ink).map((c, i) => Math.round(c * 0.82 + hexToRgb(ground)[i] * 0.18))
   ctx.lineWidth = 1.5
   ctx.lineJoin = 'round'
-  ctx.strokeStyle = rgba(ink, 0.82 * alpha)
+  ctx.strokeStyle = ctx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(3)})`
   ctx.beginPath()
   ctx.moveTo(pts[0][0], pts[0][1])
   for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1])
+  ctx.closePath()
+  ctx.fill()
   ctx.stroke()
+}
+
+/**
+ * How strongly the line is drawn along the plot, as stretches that never overlap: full where there are no coloured trades, and `1 - share`
+ * where the most coloured group of trades stands.
+ */
+export function lineRuns(rect: { x: number; w: number }, trades: Array<{ x0: number; x1: number; share: number }>): Array<{ x0: number; x1: number; alpha: number }> {
+  const end = rect.x + rect.w
+  const top = trades.reduce<{ x0: number; x1: number; share: number } | null>((a, b) => (b.share > (a?.share ?? 0) ? b : a), null)
+  if (!top) return [{ x0: rect.x, x1: end, alpha: 1 }]
+  return [{ x0: rect.x, x1: top.x0, alpha: 1 }, { x0: top.x0, x1: top.x1, alpha: 1 - top.share }, { x0: top.x1, x1: end, alpha: 1 }]
+    .filter((r) => r.x1 > r.x0 && r.alpha > 0.003)
 }
 
 /** What was placed, for the page (the card's place is kept between frames) and for tests. */
@@ -104,6 +105,8 @@ export type DrawArgs = {
   fonts: Fonts
   view: View
   layers: Layer[]
+  /** the price of every tile that is loaded, as one line */
+  line: PriceLine
   level: LevelId
   panelFrac: number
   manifest: InspectorManifest
@@ -112,7 +115,7 @@ export type DrawArgs = {
 }
 
 export function drawInspector(a: DrawArgs): DrawResult {
-  const { ctx, width, height, palette: P, fonts, view, layers, level, panelFrac, manifest: M, horizon, cross } = a
+  const { ctx, width, height, palette: P, fonts, view, layers, line, level, panelFrac, manifest: M, horizon, cross } = a
   const ov = overlayFor(level)
   ctx.save()
   ctx.clearRect(0, 0, width, height)
@@ -158,42 +161,55 @@ export function drawInspector(a: DrawArgs): DrawResult {
   ctx.rect(rect.x, rect.y, rect.w, rect.h)
   ctx.clip()
   let coloured = false
+  // the one line, under the trades; it gives way only where single coloured trades are drawn instead of it
+  const band = lineBand(line, view.t0, view.t1, sc.x, sc.y)
+  const pts = outline(band.line)
+  // behind it, what the wide columns measured: their lowest to their highest price
+  ctx.fillStyle = rgba(P.ink, 0.13)
+  ctx.beginPath()
+  outline(band.range).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+  ctx.fill()
+  const trades = layers.filter((l): l is PrintsLayer => l.kind === 'prints' && l.prints.ts.length > 0).map(({ alpha, prints }) => {
+    const glyphs = printGlyphs(prints, view, rect)
+    const across = glyphs.length ? Math.max(1, Math.min(rect.w, glyphs[glyphs.length - 1].x - glyphs[0].x)) : rect.w
+    const colour = glyphs.length ? colourShare(glyphs.length / across) : 0
+    return { alpha, glyphs, colour, share: alpha * colour, x0: Math.max(rect.x, sc.x(prints.ts[0])), x1: Math.min(rect.x + rect.w, sc.x(prints.ts[prints.ts.length - 1])) }
+  })
+  for (const run of lineRuns(rect, trades)) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(run.x0, rect.y, run.x1 - run.x0, rect.h)
+    ctx.clip()
+    strokeLine(ctx, pts, P.ink, P.card, run.alpha)
+    ctx.restore()
+  }
+  // the density cells are not drawn: they are the places the line can go, kept free of the fill's card
   for (const layer of layers) {
-    if (layer.alpha <= 0.003) continue
-    if (layer.kind === 'density') {
-      const { cells, grid } = layer
-      const cw = Math.max(1.4, grid.dtMs * sc.kx)
-      const half = grid.dpTicks / 2
-      const level = columnLevels(cells)
-      // a column of a pixel or two shows its extremes; magnified, the up and down strokes would read as steps, so the line closes in on the column's average price
-      const near = Math.min(1, Math.max(0, (cw - 1.5) / 4))
-      strokeLine(ctx, highLow(cells.ti.length, (i) => cells.ti[i], (i) => sc.x(grid.t0Ms + (cells.ti[i] + 0.5) * grid.dtMs),
-        (i) => sc.y(grid.p0Ticks + (cells.pi[i] + (level[i] - cells.pi[i]) * near) * grid.dpTicks + half)), P.ink, layer.alpha)
-      if (layer.alpha > 0.08) for (let i = 0; i < cells.ti.length; i++) {
-        const t = grid.t0Ms + cells.ti[i] * grid.dtMs
-        if (t + grid.dtMs < view.t0 || t > view.t1) continue
-        const lo = grid.p0Ticks + cells.pi[i] * grid.dpTicks
-        const ch = Math.max(1.4, grid.dpTicks * sc.ky)
-        const y = sc.y(lo + grid.dpTicks)
-        if (y > rect.y + rect.h || y + ch < rect.y) continue
-        occ.mark({ x: sc.x(t), y, w: cw, h: ch })
-      }
-    } else {
-      const glyphs = printGlyphs(layer.prints, view, rect)
-      const across = glyphs.length ? Math.max(1, Math.min(rect.w, glyphs[glyphs.length - 1].x - glyphs[0].x)) : rect.w
-      const colour = colourShare(glyphs.length / across)
-      if (layer.alpha > 0.5) coloured = colour >= 0.5
-      if (colour < 1) strokeLine(ctx, highLow(glyphs.length, (i) => Math.round(glyphs[i].x), (i) => glyphs[i].x, (i) => glyphs[i].y), P.ink, layer.alpha * (1 - colour))
-      if (layer.alpha > 0.08) for (const g of glyphs) markCircle(g.x, g.y, g.r)
-      ctx.globalAlpha = layer.alpha * colour
-      if (colour > 0) for (const g of glyphs) {
-        ctx.beginPath()
-        ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2)
-        if (g.buy || g.r < 2.2) { ctx.fillStyle = rgba(g.buy ? P.buy : P.sell, 0.78); ctx.fill() }
-        else { ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(P.sell, 0.95); ctx.stroke() } // seller-initiated prints are rings once they are large enough to see
-      }
-      ctx.globalAlpha = 1
+    if (layer.kind !== 'density' || layer.alpha <= 0.08) continue
+    const { cells, grid } = layer
+    const cw = Math.max(1.4, grid.dtMs * sc.kx)
+    for (let i = 0; i < cells.ti.length; i++) {
+      const t = grid.t0Ms + cells.ti[i] * grid.dtMs
+      if (t + grid.dtMs < view.t0 || t > view.t1) continue
+      const lo = grid.p0Ticks + cells.pi[i] * grid.dpTicks
+      const ch = Math.max(1.4, grid.dpTicks * sc.ky)
+      const y = sc.y(lo + grid.dpTicks)
+      if (y > rect.y + rect.h || y + ch < rect.y) continue
+      occ.mark({ x: sc.x(t), y, w: cw, h: ch })
     }
+  }
+  for (const { alpha, glyphs, colour, share } of trades) {
+    if (alpha > 0.5) coloured = colour >= 0.5
+    if (alpha > 0.08) for (const g of glyphs) markCircle(g.x, g.y, g.r)
+    if (share <= 0.003) continue
+    ctx.globalAlpha = share
+    for (const g of glyphs) {
+      ctx.beginPath()
+      ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2)
+      if (g.buy || g.r < 2.2) { ctx.fillStyle = rgba(g.buy ? P.buy : P.sell, 0.78); ctx.fill() }
+      else { ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(P.sell, 0.95); ctx.stroke() } // seller-initiated prints are rings once they are large enough to see
+    }
+    ctx.globalAlpha = 1
   }
 
   // overlays: the mid, the two prints that set it, the fill, the caliper

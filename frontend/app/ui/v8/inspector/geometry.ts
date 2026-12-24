@@ -102,24 +102,6 @@ export function fitPrices(need: ReadonlyArray<{ lo: number; hi: number }>, p: nu
   return need.map((_, i) => ({ lo: p - smoothed((n) => p - n.lo, i), hi: p + smoothed((n) => n.hi - p, i) }))
 }
 
-/**
- * One line through many marks: in each bucket (a pixel or a time column) only the lowest and the highest mark are kept, the one nearer to
- * the line's end first, so the line reaches every extreme and does not zigzag. Buckets come in ascending order.
- */
-export function highLow(n: number, bucket: (i: number) => number, x: (i: number) => number, y: (i: number) => number): Array<[number, number]> {
-  const out: Array<[number, number]> = []
-  let i = 0
-  while (i < n) {
-    const b = bucket(i)
-    let lo = i, hi = i
-    for (; i < n && bucket(i) === b; i++) { if (y(i) < y(lo)) lo = i; if (y(i) > y(hi)) hi = i }
-    const end = out.length ? out[out.length - 1][1] : y(lo)
-    const order = lo === hi ? [lo] : Math.abs(end - y(lo)) <= Math.abs(end - y(hi)) ? [lo, hi] : [hi, lo]
-    for (const k of order) out.push([x(k), y(k)])
-  }
-  return out
-}
-
 export function makeScale(v: View, r: Rect) {
   const kx = r.w / (v.t1 - v.t0)
   const ky = r.h / (v.pHi - v.pLo)

@@ -5,6 +5,7 @@ import { decodeDensity, decodePrints } from './decode'
 import { PANEL_MAX, drawInspector, hexToRgb,plotRect, printGlyphs, type Layer, type Palette } from './draw'
 import { makeScale } from './geometry'
 import { INSIGHT_LEVELS, viewOf, type InspectorManifest, type LevelId } from './inspectorModel'
+import { LINE_TILES, joinTiles } from './priceLine'
 
 /**
  * Item 3 of v8.1: the label of the fill is a card in free space with a leader to the marker, at every zoom level. This draws the
@@ -38,19 +39,37 @@ function layerOf(name: string): Layer {
   return { kind: 'prints', alpha: 1, prints: decodePrints(buf, meta.t0Ms!, meta.refTicks!) }
 }
 
+const line = joinTiles(LINE_TILES.map(layerOf))
+/** The ink #242424 (36) at 82% on the white card: 36 x 0.82 + 255 x 0.18 = 29.52 + 45.9 = 75.42. */
+const LINE = 'rgba(75,75,75,1.000)'
+
+/** The order of 2026-12-24: half way between two tiles there is still one line, not a coarse one over a detailed one. */
+describe('one price line at every step of a zoom', () => {
+  for (const [from, to, level] of [['day24h', 'hour2h', '24h'], ['hour2h', 'prints1min', '1h']] as const) {
+    it(`${from} and ${to} on screen together: the line is stroked once`, () => {
+      let strokes = 0
+      const inner = recordingCtx()
+      const ctx = new Proxy(inner, { get: (t, k) => Reflect.get(t, k), set: (t, k, v) => { if (k === 'strokeStyle' && v === LINE) strokes++; return Reflect.set(t, k, v) } })
+      const { view } = viewOf(manifest, level)
+      drawInspector({ ctx, width: 1120, height: 477, palette: P, fonts: { mono: 'mono', body: 'sans' }, view, line, layers: [layerOf(from), { ...layerOf(to), alpha: 0.9 }], level, panelFrac: 0, manifest, horizon: '300', cross: null })
+      expect(strokes).toBe(1)
+    })
+  }
+})
+
 /** Deepanshu's rule of 2026-12-23: one neutral line where buyers and sellers cannot be told apart, the two colours where they can. */
 describe('the colours of the field', () => {
-  const [r, g, b] = [hexToRgb(P.buy), hexToRgb(P.sell), hexToRgb(P.ink)].map((c) => `rgba(${c.join(',')},`)
+  const [r, g] = [hexToRgb(P.buy), hexToRgb(P.sell)].map((c) => `rgba(${c.join(',')},`)
   for (const [level, coloured] of [['24h', false], ['1h', false], ['1m', true], ['10s', true], ['1s', true], ['5m', false]] as const) {
     it(`${level}: ${coloured ? 'buyer and seller colours' : 'no buyer or seller colour, one line in ink'}`, () => {
       const used = new Set<string>()
       const inner = recordingCtx()
       const ctx = new Proxy(inner, { get: (t, k) => Reflect.get(t, k), set: (t, k, v) => { if (k === 'fillStyle' || k === 'strokeStyle') used.add(String(v)); return Reflect.set(t, k, v) } })
       const { view, tile } = viewOf(manifest, level)
-      drawInspector({ ctx, width: 1120, height: 477, palette: P, fonts: { mono: 'mono', body: 'sans' }, view, layers: [layerOf(tile)], level, panelFrac: 0, manifest, horizon: '300', cross: null })
+      drawInspector({ ctx, width: 1120, height: 477, palette: P, fonts: { mono: 'mono', body: 'sans' }, view, line, layers: [layerOf(tile)], level, panelFrac: 0, manifest, horizon: '300', cross: null })
       const has = (prefix: string) => [...used].some((c) => c.startsWith(prefix))
       expect([has(r), has(g)]).toEqual([coloured, coloured])
-      if (!coloured) expect(used.has(`${b}0.820)`)).toBe(true)
+      if (!coloured) expect(used.has(LINE)).toBe(true)
     })
   }
 })
@@ -64,7 +83,7 @@ for (const [size, w, h] of [['1440 window', 1120, 477], ['390 phone', 362, 399]]
         const { view, tile } = viewOf(manifest, level as LevelId)
         const layer = layerOf(tile)
         const panel = level === '5m' ? PANEL_MAX : 0
-        const r = drawInspector({ ctx: recordingCtx(), width: w, height: h, palette: P, fonts: { mono: 'mono', body: 'sans' }, view, layers: [layer], level: level as LevelId, panelFrac: panel, manifest, horizon: '300', cross: null })
+        const r = drawInspector({ ctx: recordingCtx(), width: w, height: h, palette: P, fonts: { mono: 'mono', body: 'sans' }, view, line, layers: [layer], level: level as LevelId, panelFrac: panel, manifest, horizon: '300', cross: null })
         const rect = plotRect(w, h, panel)
         const sc = makeScale(view, rect)
         const fx = sc.x(manifest.figures.tsMs)

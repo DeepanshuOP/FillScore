@@ -19,7 +19,7 @@
 [data-v8] .v8-insp-poster { container-type: size; }
 [data-v8] .s-day { position: absolute; inset: 12px 14px 28px 62px; border: 1px solid var(--v8-hairline); font: 500 12px/1 var(--v8-font-mono); color: var(--v8-muted); }
 [data-v8] .s-day svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-[data-v8] .s-day path { fill: none; stroke: var(--v8-ink); stroke-opacity: 0.82; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+[data-v8] .s-day path { fill: var(--v8-ink); stroke: var(--v8-ink); opacity: 0.82; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 [data-v8] .s-day-price { position: absolute; left: 0; right: 0; border-top: 1px solid var(--v8-hairline); }
 [data-v8] .s-day-time { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--v8-hairline); }
 [data-v8] .s-day small { position: absolute; font-size: inherit; white-space: nowrap; }

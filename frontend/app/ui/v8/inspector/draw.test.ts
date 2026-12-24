@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { columnLevels, glyphRadius, hexToRgb,plotRect, printGlyphs, rgba } from './draw'
+import { glyphRadius, hexToRgb, lineRuns, plotRect, printGlyphs, rgba } from './draw'
 
 describe('printGlyphs: prints at their true time and price', () => {
   // view: t 1000..2000 ms, price 100..200 ticks. Plot rectangle x 50, y 20, 400 wide, 200 high.
@@ -26,11 +26,16 @@ describe('glyphRadius', () => {
   it('shrinks in a wide window, never below 0.3 of the size: bucket 0 in 305 s is 1.2 x 0.3 = 0.36', () => { expect(glyphRadius(0, 305_000)).toBeCloseTo(0.36, 12) })
 })
 
-describe('columnLevels: the average price row of a time column', () => {
-  it('column 3 has 3 trades on row 10 and 1 on row 14: (30 + 14) / 4 = 11; column 4 has one row', () => {
-    const c = { ti: Int32Array.from([3, 3, 4]), pi: Int32Array.from([10, 14, 7]), buyN: Int32Array.from([1, 1, 2]), sellN: Int32Array.from([2, 0, 0]), buyVol: new Float64Array(3), sellVol: new Float64Array(3) }
-    expect([...columnLevels(c)]).toEqual([11, 11, 7])
+describe('lineRuns: the line gives way only where coloured trades stand', () => {
+  const rect = { x: 60, w: 400 }   // 60 to 460
+  it('no coloured trades: one full line', () => {
+    expect(lineRuns(rect, [])).toEqual([{ x0: 60, x1: 460, alpha: 1 }])
+    expect(lineRuns(rect, [{ x0: 100, x1: 200, share: 0 }])).toEqual([{ x0: 60, x1: 460, alpha: 1 }])
   })
+  it('trades from 100 to 200, three quarters in: 1 - 0.75 = 0.25 there, full on both sides; the stretches meet and never overlap', () => {
+    expect(lineRuns(rect, [{ x0: 100, x1: 200, share: 0.75 }, { x0: 120, x1: 150, share: 0.5 }])).toEqual([{ x0: 60, x1: 100, alpha: 1 }, { x0: 100, x1: 200, alpha: 0.25 }, { x0: 200, x1: 460, alpha: 1 }])
+  })
+  it('trades in full colour across the plot: no line', () => { expect(lineRuns(rect, [{ x0: 60, x1: 460, share: 1 }])).toEqual([]) })
 })
 
 describe('plotRect', () => {
@@ -41,4 +46,5 @@ describe('plotRect', () => {
 })
 
 describe('colour helpers', () => {
+  it('a short hex, which the CSS build writes for #FFFFFF, doubles each digit', () => { expect(hexToRgb('#fff')).toEqual([255, 255, 255]); expect(hexToRgb('#2a0')).toEqual([34, 170, 0]) })
   it('hex to rgb and rgba text', () => { expect(hexToRgb('#1F5FD6')).toEqual([31, 95, 214]); expect(rgba('#FFFFFF', 0.5)).toBe('rgba(255,255,255,0.500)') })})

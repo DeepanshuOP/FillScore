@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockLabel, colourShare, easeInOut, fitPrices, highLow, lerpAround, lerpView, makeScale, nearestIndex, niceStep, niceTimeStep, priceTicks, tileAlphas, timeTicks, tourAt } from './geometry'
+import { clockLabel, colourShare, easeInOut, fitPrices, lerpAround, lerpView, makeScale, nearestIndex, niceStep, niceTimeStep, priceTicks, tileAlphas, timeTicks, tourAt } from './geometry'
 
 describe('nearestIndex: binary search over ascending times', () => {
   const ts = [10, 20, 20, 35]
@@ -102,15 +102,6 @@ describe('fitPrices: the price window of a zoom follows the prices on screen', (
     expect(f[1].hi).toBeCloseTo(102.5198, 4)
     expect(f[1].lo).toBeCloseTo(98, 9)   // below: 4, 2, 1 -> 8^(1/3) = 2
   })
-})
-
-describe('highLow: one line through many marks', () => {
-  it('keeps the lowest and the highest of each bucket, the nearer one first', () => {
-    // bucket 0: y 5, 9, 2 -> 2 then 9 (the line starts at the lowest); bucket 1: y 3, 8 -> 9 is nearer to 8, so 8 then 3; bucket 2: one mark
-    const x = [0, 0, 0, 1, 1, 2], y = [5, 9, 2, 3, 8, 4]
-    expect(highLow(6, (i) => x[i], (i) => x[i], (i) => y[i])).toEqual([[0, 2], [0, 9], [1, 8], [1, 3], [2, 4]])
-  })
-  it('no marks, no line', () => { expect(highLow(0, () => 0, () => 0, () => 0)).toEqual([]) })
 })
 
 describe('easeInOut', () => {

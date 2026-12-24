@@ -8,6 +8,7 @@ import { PANEL_MAX, drawInspector, plotRect, type CalloutState, type Cross, type
 import { easeInOut, fitPrices, makeScale, nearestIndex, tileAlphas, tourAt, type View } from './geometry'
 import { INSIGHT_LEVELS, cellReadout, levelFacts, printReadout, readoutsFor, splitWords, viewOf, type Horizon, type InspectorManifest, type LevelId } from './inspectorModel'
 import { TileError, loadTile } from './loadTile'
+import { LINE_TILES, joinTiles, windowOf, type PriceLine } from './priceLine'
 
 const LEVEL_ITEMS: TabItem[] = [
   { id: '24h', label: '24h', ariaLabel: '24 hours' }, { id: '1h', label: '1h', ariaLabel: '1 hour' }, { id: '1m', label: '1m', ariaLabel: '1 minute' },
@@ -60,6 +61,7 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false, int
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const tiles = useRef<Record<string, Loaded>>({})
+  const line = useRef<PriceLine>(joinTiles([]))
   const anim = useRef<Anim | null>(null)
   const cross = useRef<Cross>(null)
   const callout = useRef<CalloutState>({ card: null })
@@ -102,7 +104,7 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false, int
     const dpr = Math.min(3, window.devicePixelRatio || 1)
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr) }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const drawn = drawInspector({ state: callout.current, ctx, width: w, height: h, palette: palette.current, fonts: fonts.current, view: a.view, layers: layersNow(), level: levelRef.current, panelFrac: a.panel, manifest, horizon: horizonRef.current, cross: cross.current })
+    const drawn = drawInspector({ state: callout.current, ctx, width: w, height: h, palette: palette.current, fonts: fonts.current, view: a.view, line: line.current, layers: layersNow(), level: levelRef.current, panelFrac: a.panel, manifest, horizon: horizonRef.current, cross: cross.current })
     setColoured(drawn.coloured)   // the legend names the colours only while the chart has them
   }, [layersNow, manifest])
 
@@ -119,6 +121,7 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false, int
       } else {
         tiles.current[name] = { kind: 'prints', prints: decodePrints(buf, meta.t0Ms!, meta.refTicks!) }
       }
+      line.current = joinTiles(LINE_TILES.flatMap((n) => tiles.current[n] ?? []))
       return true
     } catch (e) {
       const why = e instanceof TileError ? (e.kind === 'timeout' ? 'did not answer within 10 seconds' : e.kind === 'http' ? `answered ${e.status}` : 'could not be reached') : 'could not be read'
@@ -186,7 +189,7 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false, int
     let at: Stop['at'] = null
     if (cv && ctx && t && palette.current && cv.clientWidth > 0) {
       const layer: Layer = t.kind === 'density' ? { kind: 'density', alpha: 1, cells: t.cells, grid: t.grid } : { kind: 'prints', alpha: 1, prints: t.prints }
-      const { callout: placed } = drawInspector({ ctx, width: cv.clientWidth, height: cv.clientHeight, palette: palette.current, fonts: fonts.current, view, layers: [layer], level: id, panelFrac: panel, manifest, horizon: horizonRef.current, cross: null })
+      const { callout: placed } = drawInspector({ ctx, width: cv.clientWidth, height: cv.clientHeight, palette: palette.current, fonts: fonts.current, view, line: line.current, layers: [layer], level: id, panelFrac: panel, manifest, horizon: horizonRef.current, cross: null })
       const f = fillAt(view, panel)
       if (placed) at = { dx: placed.card.x - f.x, dy: placed.card.y - f.y }
     }
@@ -204,7 +207,7 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false, int
     return { level: levelRef.current, view: a.view, tile, panel: a.panel, at }
   }, [fillAt])
 
-  /** The price window of each step of a long zoom, fitted to the trades on screen there (from the finest tile that covers the time window). */
+  /** The price window of each step of a long zoom, fitted to the line on screen there. */
   const pricesAlong = useCallback((views: View[]) => {
     const p = manifest.figures.avgPrice * 100
     const focus = { t: manifest.figures.tsMs, p }
@@ -212,19 +215,10 @@ export function TradeInspector({ manifest, tilesBase, poster, still = false, int
       if (k === 0 || k === STEPS) { const v = views[k ? views.length - 1 : 0]; return { lo: v.pLo, hi: v.pHi } }
       const { t0, t1 } = tourAt(views, focus, k / STEPS).view
       let lo = p, hi = p
-      const see = (ticks: number) => { if (ticks < lo) lo = ticks; if (ticks > hi) hi = ticks }
-      for (const name of ['prints10s', 'prints1min', 'hour2h', 'day24h']) {
-        const t = tiles.current[name]
-        if (t?.kind === 'prints') {
-          const { ts, ticks } = t.prints
-          if (ts[0] > t0 + 1000 || ts[ts.length - 1] < t1 - 1000) continue
-          for (let i = 0; i < ts.length; i++) if (ts[i] >= t0 && ts[i] <= t1) see(ticks[i])
-        } else if (t) {
-          const { grid: g, cells: c } = t
-          if (name !== 'day24h' && (g.t0Ms > t0 || g.t0Ms + (c.ti[c.ti.length - 1] + 1) * g.dtMs < t1)) continue
-          for (let i = 0; i < c.ti.length; i++) { const at = g.t0Ms + (c.ti[i] + 0.5) * g.dtMs; if (at >= t0 && at <= t1) see(g.p0Ticks + (c.pi[i] + 0.5) * g.dpTicks) }
-        }
-        break
+      const [first, end] = windowOf(line.current, t0, t1)
+      for (let i = first; i < end; i++) {
+        const at = line.current.t[i]
+        if (at >= t0 && at <= t1) { lo = Math.min(lo, line.current.lo[i]); hi = Math.max(hi, line.current.hi[i]) }
       }
       const pad = Math.max(hi - lo, 400) * 0.1
       return { lo: lo - pad, hi: hi + pad }
