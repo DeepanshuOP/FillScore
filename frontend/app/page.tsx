@@ -25,10 +25,11 @@ const PROOF: ProofItem[] = [
   { label: 'Open source', detail: 'The code behind each figure', href: 'https://github.com/DeepanshuOP/FillScore' },
 ]
 
-const file = (path: string) => readFileSync(join(process.cwd(), path), 'utf8')
-const example = (name: string) => file(`app/docs/quickstart/examples/${name}`)
+// Each read names its folder in the call itself: the build then puts only that folder in the server output, not the whole project.
+const example = (name: string) => readFileSync(join(process.cwd(), 'app/docs/quickstart/examples', name), 'utf8')
+const readManifest = () => JSON.parse(readFileSync(join(process.cwd(), 'public/trade/manifest.json'), 'utf8')) as InspectorManifest
 /** The command block of docs/mcp that adds the server on a demo account, as the page prints it. */
-const mcpCommand = () => /```bash\n(claude mcp add[\s\S]*?)\n```/.exec(file('app/docs/content/mcp.md'))?.[1] ?? ''
+const mcpCommand = () => /```bash\n(claude mcp add[\s\S]*?)\n```/.exec(readFileSync(join(process.cwd(), 'app/docs/content/mcp.md'), 'utf8'))?.[1] ?? ''
 
 /**
  * The public home (design v9). The Trade Inspector holds one real order of a demo account; "Five minutes after one fill" plays out the
@@ -36,7 +37,7 @@ const mcpCommand = () => /```bash\n(claude mcp add[\s\S]*?)\n```/.exec(file('app
  * Every figure is text cut from the committed demo build or the tile manifest; the page asks the API for nothing.
  */
 export default function Home() {
-  const manifest = JSON.parse(file('public/trade/manifest.json')) as InspectorManifest
+  const manifest = readManifest()
   const t = manifest.figures.text
   return (
     <>
