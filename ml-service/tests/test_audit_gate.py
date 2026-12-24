@@ -89,6 +89,29 @@ def test_every_covered_manifest_is_run_by_ci_and_the_covered_files_exist():
             assert f"audit_gate.py {how}" in ci, manifest
 
 
+def test_the_daily_audit_runs_the_same_gate_on_every_manifest():
+    # Order of 2026-12-24: as strict as CI, once a day. The commands are read from the file with the matrix filled in.
+    import yaml
+    flow = yaml.safe_load((REPO / ".github" / "workflows" / "audit-daily.yml").read_text())
+    on = flow[True]                                         # YAML reads the key `on` as true
+    minute, hour, *rest = on["schedule"][0]["cron"].split()
+    assert minute.isdigit() and hour.isdigit() and rest == ["*", "*", "*"]   # one fixed time, every day
+    assert flow["permissions"] == {"contents": "read"}
+    runs = []
+    for job in flow["jobs"].values():
+        assert "continue-on-error" not in job and "if" not in job
+        for step in job["steps"]:
+            assert "continue-on-error" not in step and "if" not in step
+            for tier in job.get("strategy", {}).get("matrix", {}).get("tier", [""]):
+                if "run" in step:
+                    runs.append(step["run"].replace("${{ matrix.tier }}", tier))
+    gates = sorted(r.split("audit_gate.py ")[1] for r in runs if "audit_gate.py" in r)
+    assert gates == sorted(g.COVERED.values())
+    ci = (REPO / ".github" / "workflows" / "ci.yml").read_text()
+    pin = next(r for r in runs if "pip-audit==" in r)
+    assert pin in ci                                        # the same pinned pip-audit
+
+
 def test_the_covered_by_another_manifest_claims_hold():
     # requirements.txt lists the direct packages; the lock is their compiled closure, which pip-audit reads. Every direct package must be in it.
     import re
@@ -142,7 +165,9 @@ def test_an_entry_of_the_other_ecosystem_does_not_apply():
 
 def test_every_github_action_is_pinned_by_commit_sha_with_a_version_comment():
     import re
-    lines = [ln for ln in (REPO / ".github" / "workflows" / "ci.yml").read_text().splitlines() if "uses:" in ln]
+    files = sorted((REPO / ".github" / "workflows").glob("*.yml"))
+    assert [f.name for f in files] == ["audit-daily.yml", "ci.yml"]
+    lines = [ln.split("   #")[0] for f in files for ln in f.read_text().splitlines() if "uses:" in ln]
     assert lines
     for ln in lines:
         assert re.search(r"uses: [\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$", ln.strip().lstrip("- ")), ln
