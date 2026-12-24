@@ -41,7 +41,7 @@ export async function mock(page: Page, signedIn: boolean, over: (p: string, url:
     if (p === '/analytics/event') return route.fulfill({ status: 204 })
     if (p === '/onboarding/connect') return route.fulfill(json({ error: 'key_not_read_only', disable: ['Enable Spot & Margin Trading', 'Enable Withdrawals'], enable: ['Enable Reading'] }, 400))
     if (p === '/keys') return route.fulfill(json({ maxActive: 5, defaultExpiryDays: 90, keys: [
-      { id: 'k1', name: 'Claude Desktop', prefix: 'fsk_7Hq2xa', scope: 'read', createdAt: '2026-10-02T09:00:00Z', expiresAt: '2027-01-01T09:00:00Z', lastUsedAt: '2026-11-18T12:00:00Z', revokedAt: null }] }))
+      { id: 'k1', name: 'Claude Desktop', prefix: 'fsk_7Hq2xa', scope: 'read', scopes: [], createdAt: '2026-10-02T09:00:00Z', expiresAt: '2027-01-01T09:00:00Z', lastUsedAt: '2026-11-18T12:00:00Z', revokedAt: null }] }))
     if (p === '/audit/score') return route.fulfill(json({
       userId: id, period: { start: '2024-01-01T00:00:00.000Z', end: '2024-02-01T00:00:00.000Z' }, exchange: 'binance', totalTrades: 0, totalNotional: 0,
       avgFillScore: f.v1.score, fillGrade: f.v1.grade, breakdown: { avgSlippageBps: 0, makerRatio: 0, bestHour: 0, bestSymbol: 'BTCUSDT', worstSymbol: 'ETHUSDT', componentMeans: null },

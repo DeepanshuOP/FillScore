@@ -1,6 +1,6 @@
 # Connect the read-only FillScore MCP server to Claude Code
 
-The server is the npm package [`fillscore-mcp`](https://www.npmjs.com/package/fillscore-mcp). `npx` downloads and starts it, so there is
+The server is the npm package [fillscore-mcp](https://www.npmjs.com/package/fillscore-mcp). `npx` downloads and starts it, so there is
 nothing to clone or install first. The commands below are for you to run; nothing here edits a settings file for you.
 
 The server reads only. Every tool makes one `GET` to the FillScore API; it computes, predicts and advises nothing.
