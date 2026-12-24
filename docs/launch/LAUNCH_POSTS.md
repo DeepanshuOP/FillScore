@@ -1,7 +1,9 @@
 # Launch posts
 
-*Drafts for Deepanshu. Written 2026-12-15. Nothing here has been posted. Every post is past tense, gives no advice, and every number carries
-its source and date; all of them were measured in this repository. Replace `<repo>` and `<site>` with the links. If the real-account
+*Drafts for Deepanshu. Written 2026-12-15, checked again on 2026-12-24. Nothing here has been posted. Every post is past tense, gives no advice,
+and every number carries its source and date; all of them were measured in this repository. `<repo>` is <https://github.com/DeepanshuOP/FillScore>
+and `<site>` is <https://fill-score-kappa.vercel.app>; the demo opens at `/demo` at once, also while the free API server sleeps. Images for a
+post: `docs/design/v9/release/` (`home-1440.jpg` or `demo-1440.jpg`; say that the trader is synthetic). If the real-account
 validation (`REAL_ACCOUNT_RUNBOOK.md`) passes first, change "No real user has been scored yet" as that runbook's step 5 says.*
 
 Numbers used below, with their sources (do not add others without a source):
@@ -9,7 +11,7 @@ Numbers used below, with their sources (do not add others without a source):
 | Number | Source |
 |---|---|
 | Typed claims: 12 of 12 answers passed every check; old placeholder path: 5 of 12 used unchanged (12 questions, one demo account, one model, one run each, 2026-11-23) | `ml-service/evals/ask_claims_runs/summary.json`; `docs/EVALUATION.md`; `/evals` |
-| 0 gated violations across 36 recorded audit runs, 6 invariants each (2026-11-22) | `python ml-service/evals/run_offline.py`; `docs/EVALUATION.md` |
+| 0 gated violations across 36 recorded audit runs, 6 invariants each (2026-11-22, run again 2026-12-24) | `python ml-service/evals/run_offline.py`; `docs/EVALUATION.md` |
 | Whole-history summary on a synthetic 40,000-order account: one answer in 17,140 ms before, 10.6 requests/s after, at 10 connections, one laptop (2026-12-05) | `docs/PERFORMANCE.md`, "Order aggregates" |
 | Demo fill prices: real public Binance trades of January 2024 | `README.md`; `ml-service/demo_v2/out/manifest.json` |
 

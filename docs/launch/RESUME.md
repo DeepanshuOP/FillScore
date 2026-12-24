@@ -1,6 +1,6 @@
 # Resume bullets and the 60-second summary
 
-Draft for Deepanshu to edit. Rewritten 2026-12-15 from the repository as it stands that day (the 2026-11-22 draft is in git history).
+Draft for Deepanshu to edit. Updated 2026-12-24: every number below was read again from its source that day.
 Each bullet holds **one number**, with its source in brackets: a file in this repository or a command and the date it ran. Every number was
 measured by this repository. Change the wording to your own; keep each number tied to its source. FillScore is a student project; no real
 user has been scored yet, so no bullet claims users, traffic or revenue.
@@ -13,7 +13,7 @@ user has been scored yet, so no bullet claims users, traffic or revenue.
   `docs/EVALUATION.md`].
 - Built a nine-call language-model audit (four specialists, a prosecution and defence debate, a synthesis) behind placeholder grounding, a
   versioned claim check and a counterfactual verifier; an offline judge found 0 gated violations in 36 recorded runs of 6 invariants each
-  [`python ml-service/evals/run_offline.py`, judge run on 2026-11-22 and again on 2026-12-15; `docs/EVALUATION.md`].
+  [`python ml-service/evals/run_offline.py`, judge run on 2026-11-22 and again on 2026-12-24; `docs/EVALUATION.md`].
 - Published the evaluation as a page whose every printed number is checked by a test against result files that CI regenerates from the
   recordings, and made CI fail when any of the prompt and claim-rule versions changes without a result recorded under it: the claim check alone
   has had 5 rule versions (1.0.0 to 1.4.0) [`frontend/app/evals/EvalsView.test.tsx`; `python -m evals.check_versions`;
@@ -28,8 +28,8 @@ user has been scored yet, so no bullet claims users, traffic or revenue.
   unique partial index) with signed webhooks on top; a retried AI review is now charged to the model budget once: 9 units for a job that
   failed twice and then succeeded, not 27 [`ml-service/tests/test_review_charge_once.py`, `backend/src/jobs/__tests__/reviewCharge.test.ts`,
   2026-12-15].
-- Kept 1,735 backend tests green with every exchange key read-only by construction: a key that can trade or withdraw is refused before
-  storage, and secrets are AES-256-GCM at rest [backend `npm test`, 186 files, 2026-12-15; `SECURITY.md`].
+- Kept 1,922 backend tests green with every exchange key read-only by construction: a key that can trade or withdraw is refused before
+  storage, and secrets are AES-256-GCM at rest [backend `npm test`, 203 files, 2026-12-24; `SECURITY.md`].
 
 ## Data
 
@@ -45,9 +45,14 @@ user has been scored yet, so no bullet claims users, traffic or revenue.
 ## Web developer
 
 - Built a Next.js 16 and React 19 interface (receipts per order, a chart of the public trades around each demo order, saved views, a period
-  picker) covered by 1,219 unit tests and 133 browser tests [frontend `npx vitest run` and `npm run test:e2e`, 2026-12-15].
+  picker) covered by 1,640 unit tests and 195 browser tests [frontend `npx vitest run` and `npm run test:e2e`, 2026-12-24].
 - Made the browser print only numbers the server computed: the AI review page states its scope from two served counts ("BTCUSDT only: 344 of the
   account's 607 fills"), and a browser test reads it from the real stream [`frontend/e2e/council-demo.spec.ts`; `docs/research/LOG.md` §AH].
+- Kept the public demo open while the free API server sleeps (waking it took more than 20 seconds): the site stores the API's own answers for 3
+  demo accounts, a test fails when a stored answer differs from what the API code returns, and a browser suite opens every demo page with the
+  API switched off [`backend/src/demoAnswers/`; `npm run test:asleep`, 2026-12-24].
+- Drew one real day of 2,071,461 public Binance trades as a chart that zooms from 24 hours to one second, from tiles cut offline from Binance's
+  public file [`frontend/public/trade/manifest.json`; `frontend/app/ui/v8/inspector/`].
 - Checked signed reports in the browser without uploading them: Ed25519 over a manifest of SHA-256 hashes, and an end-to-end test records
   every request the page makes and finds 0 that carry the file [`frontend/e2e/verify-pack.spec.ts`].
 
@@ -63,7 +68,7 @@ user has been scored yet, so no bullet claims users, traffic or revenue.
 
 ## Facts I can say in an interview
 
-Each is true on 2026-12-15 and has a source; say the limit with the fact.
+Each is true on 2026-12-24 and has a source; say the limit with the fact.
 
 - The spread is measured, not estimated: Binance's public trades carry the aggressor side (`docs/methodology/`).
 - A language model never writes a number a user sees; in Ask the model returns typed claims and code writes the sentence (ADR-0018,
@@ -85,7 +90,9 @@ Each is true on 2026-12-15 and has a source; say the limit with the fact.
 - **Production performance.** Every performance number is from one laptop, with the load tool, server and database on the same machine.
 - **That the nine-call Council beats a single call.** That comparison is small, on synthetic users, and its re-recording is parked.
 - **Compliance.** The evidence pack "supports your documentation"; it does not make anyone compliant with MiCA or SEC Rule 605.
-- **Published packages.** `fillscore-metrics` and `fillscore-mcp` are built and checked but not yet on PyPI or npm (`docs/RELEASE.md`).
+- **Package users.** `fillscore-metrics` 1.0.0 is on PyPI and `fillscore-mcp` 0.1.0 is on npm (both read 2026-12-24); say that they are published,
+  not that anyone uses them.
+- **That the measured score separates the demo traders.** All three have a measured A (93.4 to 94.3, `ml-service/demo_v2/out/grades_v2.json`).
 
 ## The 60-second spoken summary
 

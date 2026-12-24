@@ -74,6 +74,9 @@ Whichever you choose, delete the key from Binance after the test if you won't ke
 
 ## 4. The walkthrough
 
+*2026-12-24: the page names in steps 4 to 7 are from an earlier design (Overview, Ledger, Patterns, Coach). The current pages, with what to check
+on each, are in `docs/launch/REAL_ACCOUNT_RUNBOOK.md`, section 2; the failure signatures below still apply.*
+
 | Step | Do | Good looks like | Failure signatures |
 |---|---|---|---|
 | 1 | Open the Vercel site, **Sign up** with email (or Google/GitHub), verify the email if asked, log in, refresh the page | You stay logged in after the refresh | logged out on refresh: cookie or proxy problem (`BACKEND_PROXY_URL`, `NEXT_PUBLIC_API_URL=/api`) |

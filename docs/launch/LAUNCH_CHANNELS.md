@@ -7,7 +7,8 @@ a result, and none of them uses the words "compliant", "save money" or "alpha".
 ## Before posting
 
 - Push (CI must be green; the deploy follows) and run `scripts/smoke_prod.sh`.
-- The README top section is accurate for the day (it was rewritten on 2026-11-18; re-read the "does not do" list).
+- The README top section is accurate for the day (checked 2026-12-24; re-read the "does not do" list).
+- The final wording of the posts is in `docs/launch/LAUNCH_POSTS.md`; the texts below are the earlier, shorter variants.
 - Decide: a real-account validation first (strongest) or launch with the demos (still honest, weaker).
 - Have the three blog drafts (`docs/launch/BLOG_*.md`) published somewhere you control, and link the first one.
 
@@ -18,7 +19,7 @@ a result, and none of them uses the words "compliant", "save money" or "alpha".
 **Text:**
 I built FillScore to answer one question from public data: how well were my orders executed? You connect a read-only exchange key (it refuses any key that can trade or withdraw). It reads your own past trades and measures, per order, the spread you paid, how far the price moved with you, what unfilled orders cost and your fees against your account's real rates. For Binance the spread is measured from public trades with the aggressor flag, not guessed.
 
-Three rules shape it: it audits the past and never predicts or advises; a language model never produces a number (placeholders and code, a claim check, a counterfactual verifier); and claims are checkable (versioned scores with integrity hashes, signed evidence packs you can verify in the browser without uploading anything).
+Three rules shape it: it audits the past and never predicts or advises; a language model never produces a number (it names measured values, and code places them); and claims are checkable (versioned scores with integrity hashes, signed evidence packs you can verify in the browser without uploading anything).
 
 What it is not, yet: no real user has been scored (I have not traded on Binance), the expected-cost model is fitted on one month, and a few ideas (funding costs, DEX audit, zkTLS) are written up as "not now" with the reasons. The demos are synthetic traders on real prints.
 
@@ -44,7 +45,7 @@ A short post in your own words: the problem, one result (the finding about the t
 
 ## Open-source recognition
 
-- Make `fillscore-metrics` visible: publish it to PyPI yourself when you want (an outward-facing step I did not take); add a "good first issue" list (a second symbol in the calibration, a Bybit/OKX measurement, the Coinbase mapping check, the remaining lint warnings).
+- `fillscore-metrics` (PyPI, 1.0.0) and `fillscore-mcp` (npm, 0.1.0) are published: link them. Add a "good first issue" list (a second symbol in the calibration, a Bybit/OKX measurement, the Coinbase mapping check, the remaining lint warnings).
 - Add the repository topics: `tca`, `crypto`, `execution-quality`, `mcp`, `fastapi`, `nextjs`.
 
 ## Do not

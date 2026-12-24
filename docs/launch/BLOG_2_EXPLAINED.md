@@ -10,7 +10,7 @@ A language model that explains your trading will, sooner or later, make a number
 - **Blocking grounding.** A number in the model's text that the renderer did not insert is a violation. The model gets one chance to regenerate with feedback; after that the offending sentences are deleted and recorded.
 - **A claim check.** Causal language is removed ("because", "due to", "caused"), since the data show that things happened together, not why. The rules are versioned, and a recording is judged by the rules it was made under.
 - **A counterfactual verifier.** When the model proposes a finding, code replays the user's own past trades to recompute the effect. A finding passes only if it is material and consistent with the others, and the dollar figure shown is the recomputed one.
-- **Ask your execution.** You can ask a question about your own orders. A planner chooses among deterministic tools; code runs them; an answerer writes the words. The answer is shown only if it is plain ASCII, contains no number except a tool's value, and none of a long list of advising, forward-looking or cause-assigning words; otherwise the answer built by code is shown. I red-teamed the guards with 113 offline attack cases, which found three gaps (a blacklist that Unicode tricks got past, a model number that passed grounding, ids sent to the model), and a later independent review found more; all are fixed with tests.
+- **Ask your execution.** You can ask a question about your own orders. A planner chooses among deterministic tools; code runs them; the model then returns typed claims (a claim type and the ids of measured values), and code checks them and writes the sentences. If a claim does not pass, the answer built by code alone is shown. I red-teamed the guards offline (the test file holds 178 tests on 2026-12-24), which found three gaps (a blacklist that Unicode tricks got past, a model number that passed grounding, ids sent to the model), and a later independent review found more; all are fixed with tests.
 
 ## A Council, or one call?
 
@@ -34,6 +34,6 @@ It audits the past. It will not tell you what a future trade will do, and every 
 |---|---|
 | Placeholders, grounding, verifier | `README.md`; `ml-service/agents/render.py`, `grounding.py`, `verification.py` |
 | Claim rules and their version | `docs/research/LOG.md` §R; `ml-service/agents/claims.py` |
-| Ask guards and the red team | `docs/milestones/M5.md` (table "Review"); `ml-service/tests/test_ask_redteam.py` |
+| Ask: typed claims, guards and the red team | ADR-0018; `docs/milestones/M5.md` (table "Review"); `pytest tests/test_ask_redteam.py --collect-only` (178) |
 | Quick and Deep | `docs/PROGRESS.md` (M3 §3-§4); `ml-service/main.py` |
 | `evidence_cited` finding | `docs/research/LOG.md` §M |

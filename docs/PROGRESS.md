@@ -2,9 +2,26 @@
 
 This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A new session reads the brief, then this file, then `docs/HANDOFF.md`, and continues from "Next concrete action".
 
+## Order of 2026-12-24: ready for the first visitors
+
+- **Next concrete action: Waiting for Deepanshu: launch review**
+- Local commits only (`1565e5e` to the docs commit), one per item, nothing pushed. No connection to Atlas: tests used in-memory or local databases; the live site and the public demo API were only read. No grade changed.
+- **1. Demo while the API sleeps** (`e61e56a`): the site keeps the API's answers for the three demo accounts (`frontend/app/lib/demo/answers/`, `demoRewrites.mjs`), used only without a session. `backend/src/demoAnswers` runs the API code on the committed demo files and fails when an answer differs. `npm run test:asleep` opens every demo page with an API that never answers, and again with none (`API_MODE=off`).
+- **2. Hero chart** (`4ddd9f2`): one price line at a time, with the stored detail of each level, 24 h included.
+- **3. Demo cards** (`7ab9a06`): "Measured score" and "Earlier v1 grade", each with its number, on `/demo` and the home, from served data.
+- **4. MCP** (`aa8f8ac`): examples use `npx -y fillscore-mcp`. 0.1.0 was run from npm on Node 26, 22 and 20 against the demo; 0.2.0 (Node 22 and up, one more tool, `fillscore_coverage`) is prepared, not published (`docs/RELEASE.md`).
+- **5. App features** (`58d8bbb`): sort orders on a phone; symbol filter with the account's own symbols (Orders and Fills); flagged orders by rule (`rule` on `GET /api/audit/exceptions`); an order's receipt from an Ask answer.
+- **6. Daily audit** (`78d9de0`): `.github/workflows/audit-daily.yml`, 03:23 UTC, the same gate as the push. It starts working after the push to `main`.
+- **7. Launch texts:** README, `docs/launch/` and new images (`docs/design/v9/release/`, script `frontend/e2e-shots/readme.ts`). One draft number had no source and was replaced (blog 2, LOG AZ).
+- **8. Build warning** (`1565e5e`): the home page names the folders it reads; the warning is gone.
+- **Search index** (`1fc09e4` and the docs commit): the MCP page is one of its sources, so it was rebuilt; retrieval figures computed again (LOG AZ).
+- **Checks (2026-12-24):** backend 1922 passed, tsc ok; frontend 1640 passed, tsc ok, lint 0 errors and 27 warnings, production build ok; ml-service 2322 passed, 10 deselected; full e2e 195 passed; asleep suite 9 passed (API never answers), 8 passed and 1 skipped (no API); lab `v8.spec.ts` 14 passed; MCP server 26 passed; release check, guard 214, roadmap ids, evaluation checks ok; npm audit gate ok for the three packages, pip gate ok. axe: 108 page views plus 36 views of the changed screens (2 themes, 1440 and phone): the only finding is the large decorative "FillScore" in the footer, hidden from screen readers and kept.
+- **Limits:** a live question (Find orders, Ask the method), sign-in, a signed report and `/docs/api` still wait for the sleeping servers. The live demo accounts were stored before the expected cost per order existed, so the live site shows none. No real phone, no Safari.
+- **Guard blocks:** a command text with an environment lookup, a variable as the command name, and a redirection through a variable were refused; files were written with the edit tools and full paths.
+
 ## Third order of 2026-12-23: website polish
 
-- **Next concrete action: Waiting for Deepanshu: website polish review**
+- **Approved by Deepanshu; live.**
 - Local commits only (`3a70454` to the docs commit), nothing pushed, nothing written to Atlas. Design v9, the facts and the legal text are kept. Before and after images: `.work/site-polish/compare/` (local).
 - **App leftovers:** the first and last date of the cost-per-day chart stay inside the card; Comparisons names no lowest or highest when the printed values are equal or the 90% intervals overlap (`rankAnswer`, both cases tested); its scale leaves out every second number on a phone.
 - **Home:** the whole chart is on the first screen at 1440x900 and 1920x900; the opening zoom plays once (day to the second of the sale, 5.2 s), any touch, click or key stops it, reduced motion opens on the last view; one neutral line until trades can be told apart; "This sale cost" and "Exchange fee" lead, impact and realized are named and explained at +5m and in "Five minutes after one fill"; cost colours on the cost-per-day chart. The four poster images were replaced by an SVG drawn on the server.

@@ -1,6 +1,7 @@
 # Real-account runbook
 
-For Deepanshu, after the first sync of his own Binance trades. Written 2026-12-15. It closes M1's open check, "one real account scored
+For Deepanshu, after the first sync of their own Binance trades. Written 2026-12-15; the page names were checked against the current design on
+2026-12-24. It closes M1's open check, "one real account scored
 under v2" (`docs/agent/MASTER_BRIEF.md`, "Real data without real trades"). The sync in step 1 is the app's normal write of
 your own trades; nothing else in this runbook writes. The pages only read, and the validation script copies the account into an in-memory
 database and refuses every write to the real one.
@@ -19,9 +20,10 @@ step 5 change, and only with the numbers the script printed.
 
 ## 1. Sync
 
-1. Log in at <https://fill-score-kappa.vercel.app>, Settings, Exchanges: connect Binance with the read-only key.
-2. Start the sync from the setup checklist on Home. It runs as a background job; the page shows its state.
-3. When the sync ends, Home shows "data last synced" with the time.
+1. Log in at <https://fill-score-kappa.vercel.app>. The first request can take a minute: only the demo pages answer while the free API server
+   sleeps. On Home, the card "Set up FillScore" leads to **Connect an exchange**: connect Binance with the read-only key.
+2. Start the sync from the same card (**Sync your orders**). It runs as a background job; the page shows its state.
+3. When the sync ends, Home shows "Data last synced" with the time.
 
 If the sync ends `failed`, read the status line and Settings, Usage. The scheduled re-sync skips an account whose last sync failed in the
 last 6 hours (`FAILED_BACKOFF_MS`, `backend/src/services/resyncScheduler.ts`); a sync you start yourself is not held back by it.
@@ -32,13 +34,14 @@ For each page, write down what it printed (step 4 says where). A value that coul
 
 | Page | Click | Check |
 |---|---|---|
-| Home | sidebar, Home | No "Demo account" banner. The provenance line says your own data (`real-user`). The grade card shows a v2 grade with its 95% range, or "insufficient data" with the reason (fewer than 20 measured fills). |
-| Costs | sidebar, Costs | "Where the cost came from": fees, unfilled orders and execution cost in dollars. Each part is either a dollar figure or "insufficient data". |
+| Home | sidebar, Home | No "Demo account" line at the top; the page header has the small label "Your exchange data". The card "Grades" shows "Measured grade" with "Range from the measurement" (a 95% range), or says that there is no grade and why (fewer than 20 measured fills). A real account has no "Earlier rule-based grade" unless an audit was run. |
+| Home, Ask | the card "Ask about your past orders", **Which orders cost the most?** | An answer whose figures match Orders; the order ids under "Open the receipt of an order" open those receipts. It uses two of the day's model calls. |
+| Costs | sidebar, Costs | "Total cost", and beside it "Fees", "Unfilled orders (modelled)" and the filled orders' execution in dollars. Each part is either a dollar figure or "insufficient data". |
 | Orders | sidebar, Orders, then click one order row | The receipt opens. Each figure names its stored source. A real account's receipt has no "Public trades around this order" chart (only demo orders store the public trades beside the order); that is expected. |
-| Fills | sidebar, Fills | The "Against public trades" column has a value or "insufficient data: <reason>" for each fill, and the "Public-trade coverage" tile reads "N of M fills". |
-| Flagged orders | sidebar, Flagged orders | Orders that met a stated rule, or an empty queue. Each line is a past-tense finding. |
-| Reports | sidebar, Reports, Download | A signed report downloads (a real account can sign; a demo cannot). |
-| Verify | open `/verify`, choose the downloaded file, paste the fingerprint from `curl https://fillscore-api.onrender.com/api/evidence/public-key` | "Valid". Then change one digit in the file and check again: "not valid", with the file named. |
+| Fills | sidebar, Fills | The "Symbol" filter lists the symbols you traded and no other. The "Against public trades" column has a value or "insufficient data: <reason>" for each fill, and the "Public-trade coverage" tile reads "N of M fills". |
+| Flagged orders | sidebar, Flagged orders | Three rules with their counts, and the orders that met one; select a rule to list only its orders. With fewer than 20 measured orders the page says what is missing. The buttons "Mark reviewed" and "Dismiss" work (a demo has none). |
+| Reports | sidebar, Reports, "Scorecard report", **Download** | A signed report downloads (a real account can sign; a demo cannot). |
+| Verify | open `/verify`, **Choose a report file**, and paste the fingerprint from `curl https://fillscore-api.onrender.com/api/evidence/public-key` under "Trusted key" | "VALID, Signed by the trusted key". Then change one digit in the file and check again: "INVALID, At least one check failed", with the file named. |
 
 ## 3. Run the validation script
 
