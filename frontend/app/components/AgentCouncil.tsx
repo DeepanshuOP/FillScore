@@ -192,8 +192,8 @@ export default function AgentCouncil({
   // Free hosting puts the service to sleep; ping it as soon as the panel mounts so it is
   // already waking while the user reads the dashboard.
   useEffect(() => {
-    fetch(`${mlBaseUrl}/health`).catch(() => {});
-  }, [mlBaseUrl]);
+    if (!userId) fetch(`${mlBaseUrl}/health`).catch(() => {});   // a demo's review is stored: nothing to wake
+  }, [mlBaseUrl, userId]);
 
   const cited = useRef<unknown>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -298,6 +298,17 @@ export default function AgentCouncil({
     reset();
     setRunning(true);
     if (!userId) track(runMode === "quick" ? "quick_audit" : "deep_audit");   // anonymous daily counter; demo views are not counted
+
+    // A demo account's review was recorded once and the site stores it, so it opens without the ml-service. When it is not served from
+    // here (the e2e run, a site without the stored answers) the ml-service is asked, as for any account.
+    if (userId) {
+      const stored = await fetch(`/demo-answers/review/${encodeURIComponent(userId)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (Array.isArray(stored)) {
+        for (const e of stored as Array<{ event: string; data: StreamPayload }>) handleEvent(e.event, e.data);
+        setRunning(false);
+        return;
+      }
+    }
 
     // Verify ml-service is reachable before attempting stream
     const healthy = await waitForHealthy(`${mlBaseUrl}/health`, { onSlow: () => setWaking(true) });

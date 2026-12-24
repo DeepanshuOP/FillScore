@@ -277,6 +277,16 @@ of `/how-it-works` is `app/lib/landing/heroData.ts` over `app/lib/landing/fixtur
 iPhone 15 in real WebKit), `e2e-shots/lighthouse5.mjs` (Lighthouse mobile, medians of 3), `e2e-shots/mock-server.ts` (the offline fixtures as an HTTP server), `scripts/first-load-js.mjs`
 (First Load JS per route); older scripts (`qa3.ts`, `look.ts`, `keys.ts`) are kept for reference.
 
+**The demo needs no running API** (2026-12-24). Render's free plan stops both services when idle, and the demo accounts never change, so the site stores
+the API's own answers for the three accounts in `app/lib/demo/answers/` (about 1.1 MB: whole history, every receipt, the PDF and CSV, and all 496 periods of whole
+days of January 2024; plus the recorded AI reviews and the sample file's check). `demoRewrites.mjs` sends a signed-out demo read of `/api/audit/*` to
+`app/demo-answers/`, which serves the stored answer or, for an address that is not stored, asks the API; the server's own reads use the same store
+(`lib/demo/store.ts`). A browser without the login cookie is told "no session" by the site itself, so no page waits for the API to say so. What still needs a
+live service: a question to Find orders or Ask about the method, a signed report, a check of the visitor's own file, and any account.
+The stored answers cannot drift: `backend/src/demoAnswers` runs the real API over the committed demo files and compares it with the site's own resolver for
+every address (write them again with `WRITE_DEMO_ANSWERS=1`), `ml-service/tests/test_export_demo_reviews.py` does the same for the two ml-service files
+(`scripts/export_demo_reviews.py`), and `npm run test:asleep` uses the demo with an API that never answers. All of it is off under `FILLSCORE_E2E`.
+
 | `/` | Home (design v9): the Trade Inspector on one real fill, "Five minutes after one fill" (scrolling is time), four working pieces of a demo account, the hash check, the MCP and API tabs, the three finished audits. It calls no API: figures come from `app/lib/home/home-data.json` (made by `e2e-shots/home-data.ts` from the offline demo build) and `public/trade/manifest.json` |
 | `/how-it-works` | One order in three steps: the public prints around it (`OrderPlot`), its receipt, the served demo grade |
 | `/llms.txt` | A static index of the documents for language models |

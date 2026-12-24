@@ -5,6 +5,7 @@ import { X } from 'lucide-react'
 import { Banner } from '../../ui/Banner'
 import { Button } from '../../ui/Button'
 import { Field } from '../../ui/Field'
+import { WakingNote } from './WakingNote'
 import { describePlan, editPlan, PLAN_COPY, type PlanEdit, type PlanView } from '../../lib/queryPlan/planView'
 
 export const PLAN_CHIPS = [
@@ -63,6 +64,7 @@ export function FindOrders({ mlBaseUrl, accessToken, demoId, testId = 'find-orde
         ))}
       </ul>
 
+      <WakingNote busy={busy} />
       {view?.error ? <div className="max-w-[640px]" data-testid="plan-error"><Banner kind="refused" title={view.error} /></div> : null}
       {view && (view.state === 'refused' || view.state === 'invalid') ? (
         <div className="max-w-[640px]" data-testid="plan-refused">

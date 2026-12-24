@@ -1,0 +1,803 @@
+{
+ "format": "kraken",
+ "provenance": "Read with the column layout of Kraken's documented Trades export. That reading is built from Kraken's documentation and is not yet checked against a real file.",
+ "fee_known": true,
+ "summary": {
+  "fills": 24,
+  "measured": 24,
+  "unmeasured": 0,
+  "unmeasured_reasons": {},
+  "median_eff_half_bps": 0.0006275808688374012,
+  "weighted_eff_half_bps": 0.0032682684290586544,
+  "total_eff_cost_usd": 0.0023720057246520267,
+  "total_fee_usd": 7.257683310000001,
+  "weighted_fee_bps": 9.999999993110748
+ },
+ "fills": [
+  {
+   "txid": "SAMPLE-T01",
+   "order_id": "SAMPLE-O01",
+   "symbol": "BTCUSDT",
+   "side": 1,
+   "ts_ms": 1788332833047,
+   "price": 77609.12,
+   "qty": 0.0021,
+   "cost": 162.979152,
+   "fee_bps": 9.999999877284917,
+   "fee_usd": 0.16297915,
+   "taker": true,
+   "mid": 77609.11499999999,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.0006442542225428822,
+   "total_bps": 10.00064413150746,
+   "cost_usd": 1.0500000686245822e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788332828047,
+      1788332833047
+     ],
+     "sha256": "6ceb4dbc8c1a20b988b1bb06ee2b6c5288f0c010ed1d67e649d59d078d5e0791"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T02",
+   "order_id": "SAMPLE-O02",
+   "symbol": "BTCUSDT",
+   "side": -1,
+   "ts_ms": 1788333853142,
+   "price": 77635.06,
+   "qty": 0.0034,
+   "cost": 263.959204,
+   "fee_bps": 9.999999848461432,
+   "fee_usd": 0.2639592,
+   "taker": true,
+   "mid": 77635.065,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.0006440388765896715,
+   "total_bps": 10.000643887338022,
+   "cost_usd": 1.6999998920966392e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788333848142,
+      1788333853142
+     ],
+     "sha256": "72a049db8543f5c778d8710b6e9669412c74248c12155a5217ceb0810efee910"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T03",
+   "order_id": "SAMPLE-O03",
+   "symbol": "BTCUSDT",
+   "side": 1,
+   "ts_ms": 1788334873075,
+   "price": 77620.0,
+   "qty": 0.0048,
+   "cost": 372.576,
+   "fee_bps": 10.0,
+   "fee_usd": 0.372576,
+   "taker": true,
+   "mid": 77619.995,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.0006441639173845107,
+   "total_bps": 10.000644163917384,
+   "cost_usd": 2.4000001568345145e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788334868075,
+      1788334873075
+     ],
+     "sha256": "ca9114f8a986ae301f3ff2a7430bc210405aa848ec206de31e6deeade6484b67"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T04",
+   "order_id": "SAMPLE-O04",
+   "symbol": "BTCUSDT",
+   "side": -1,
+   "ts_ms": 1788354433932,
+   "price": 76869.4,
+   "qty": 0.0012,
+   "cost": 92.24328,
+   "fee_bps": 10.0,
+   "fee_usd": 0.09224328,
+   "taker": true,
+   "mid": 76869.405,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.0006504538450189141,
+   "total_bps": 10.000650453845019,
+   "cost_usd": 5.999999615315629e-06,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788354428932,
+      1788354433932
+     ],
+     "sha256": "034b08bfcd202da6f2b3bee4f9bad3e67b1a113270ff9532eb576d23cd877177"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T05",
+   "order_id": "SAMPLE-O05",
+   "symbol": "BTCUSDT",
+   "side": 1,
+   "ts_ms": 1788355454237,
+   "price": 76751.19,
+   "qty": 0.0065,
+   "cost": 498.882735,
+   "fee_bps": 10.000000100223952,
+   "fee_usd": 0.49888274,
+   "taker": true,
+   "mid": 76751.18,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.0013029115655698359,
+   "total_bps": 10.001303011789522,
+   "cost_usd": 6.500000852946116e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788355449237,
+      1788355454237
+     ],
+     "sha256": "f8ff6c967759501562cf0d5aa9e6afbbb6f8732d56fbbb251edcac34e4e96c42"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T06",
+   "order_id": "SAMPLE-O06",
+   "symbol": "BTCUSDT",
+   "side": -1,
+   "ts_ms": 1788356473006,
+   "price": 76796.69,
+   "qty": 0.0027,
+   "cost": 207.351063,
+   "fee_bps": 9.999999855317839,
+   "fee_usd": 0.20735106,
+   "taker": true,
+   "mid": 76797.985,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.16862421585647772,
+   "total_bps": 10.168624071174316,
+   "cost_usd": 0.003496441040538211,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788356468006,
+      1788356473006
+     ],
+     "sha256": "8e54a199008c874e222280a4ea5c7013d7de1c4924e7249f7f2e9cfb70955675"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T07",
+   "order_id": "SAMPLE-O07",
+   "symbol": "BTCUSDT",
+   "side": 1,
+   "ts_ms": 1788426433335,
+   "price": 77826.0,
+   "qty": 0.0039,
+   "cost": 303.5214,
+   "fee_bps": 9.999999999999998,
+   "fee_usd": 0.3035214,
+   "taker": true,
+   "mid": 77826.005,
+   "quote_quality": "two_sided",
+   "eff_half_bps": -0.0006424587777127469,
+   "total_bps": 9.999357541222285,
+   "cost_usd": -1.9499998765366175e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788426428335,
+      1788426433335
+     ],
+     "sha256": "f3d2a66e34bbd3df60571f6a9b7c56e175af0f9211e2e72f281557258ef3d130"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T08",
+   "order_id": "SAMPLE-O08",
+   "symbol": "BTCUSDT",
+   "side": -1,
+   "ts_ms": 1788427453157,
+   "price": 77830.0,
+   "qty": 0.0051,
+   "cost": 396.933,
+   "fee_bps": 10.0,
+   "fee_usd": 0.396933,
+   "taker": true,
+   "mid": 77830.005,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.0006424257591473382,
+   "total_bps": 10.000642425759148,
+   "cost_usd": 2.5499998385563036e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788427448157,
+      1788427453157
+     ],
+     "sha256": "484035b026c9d2b1c1742d62dcce41de8c129bdc0a3a0202768f48c75f55dca9"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T09",
+   "order_id": "SAMPLE-O09",
+   "symbol": "BTCUSDT",
+   "side": 1,
+   "ts_ms": 1788428473281,
+   "price": 77708.84,
+   "qty": 0.0018,
+   "cost": 139.875912,
+   "fee_bps": 9.999999857016125,
+   "fee_usd": 0.13987591,
+   "taker": true,
+   "mid": 77708.83499999999,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.0006434274821719581,
+   "total_bps": 10.000643284498297,
+   "cost_usd": 9.000000587466638e-06,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788428468281,
+      1788428473281
+     ],
+     "sha256": "2e511106fe05b1aab788192c6b71caecb02173fdbb4d8e0b24ca3bfb056900a1"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T10",
+   "order_id": "SAMPLE-O10",
+   "symbol": "BTCUSDT",
+   "side": -1,
+   "ts_ms": 1788448033005,
+   "price": 80717.5,
+   "qty": 0.0073,
+   "cost": 589.23775,
+   "fee_bps": 10.0,
+   "fee_usd": 0.58923775,
+   "taker": true,
+   "mid": 80717.495,
+   "quote_quality": "two_sided",
+   "eff_half_bps": -0.000619444397358542,
+   "total_bps": 9.999380555602642,
+   "cost_usd": -3.6500002294965324e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788448028005,
+      1788448033005
+     ],
+     "sha256": "7836e2c4960203e8c57ce1189a78941b7058c04306883c95875d6b9dd5e8c801"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T11",
+   "order_id": "SAMPLE-O11",
+   "symbol": "BTCUSDT",
+   "side": 1,
+   "ts_ms": 1788449053067,
+   "price": 80775.58,
+   "qty": 0.0026,
+   "cost": 210.016508,
+   "fee_bps": 10.00000009523061,
+   "fee_usd": 0.21001651,
+   "taker": true,
+   "mid": 80775.57500000001,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.000618998996925085,
+   "total_bps": 10.000619094227535,
+   "cost_usd": 1.3000000778970908e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788449048067,
+      1788449053067
+     ],
+     "sha256": "a01e929cb4dac91067020d1e79bc31c7c06becb70ac2fbdd6223e98ffff7ea0f"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T12",
+   "order_id": "SAMPLE-O12",
+   "symbol": "BTCUSDT",
+   "side": -1,
+   "ts_ms": 1788450073322,
+   "price": 80960.69,
+   "qty": 0.0044,
+   "cost": 356.227036,
+   "fee_bps": 10.000000112287939,
+   "fee_usd": 0.35622704,
+   "taker": true,
+   "mid": 80960.685,
+   "quote_quality": "two_sided",
+   "eff_half_bps": -0.0006175837080252734,
+   "total_bps": 9.999382528579913,
+   "cost_usd": -2.2000001379173258e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788450068322,
+      1788450073322
+     ],
+     "sha256": "543e2020aa7b35a7edc6666d1c153ff616bef7b0241742b9e046603fedf24328"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T13",
+   "order_id": "SAMPLE-O13",
+   "symbol": "BTCUSDT",
+   "side": 1,
+   "ts_ms": 1788520033004,
+   "price": 81134.54,
+   "qty": 0.0021,
+   "cost": 170.382534,
+   "fee_bps": 9.999999765234154,
+   "fee_usd": 0.17038253,
+   "taker": true,
+   "mid": 81133.43,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.13681166936989872,
+   "total_bps": 10.136811434604052,
+   "cost_usd": 0.0023310318908013527,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788520028004,
+      1788520033004
+     ],
+     "sha256": "56c98a841fe17c08ccdf663933b762b7ed574004f13e35ecedf831ebd409dd20"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T14",
+   "order_id": "SAMPLE-O14",
+   "symbol": "BTCUSDT",
+   "side": -1,
+   "ts_ms": 1788521053697,
+   "price": 81266.37,
+   "qty": 0.0034,
+   "cost": 276.305658,
+   "fee_bps": 10.000000072383608,
+   "fee_usd": 0.27630566,
+   "taker": true,
+   "mid": 81266.375,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.0006152606172794852,
+   "total_bps": 10.000615333000887,
+   "cost_usd": 1.6999998969889433e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788521048697,
+      1788521053697
+     ],
+     "sha256": "c0fe6b213ba69edb5d7160573b3479315a0fb946d3df7256c268760fa64784d8"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T15",
+   "order_id": "SAMPLE-O15",
+   "symbol": "BTCUSDT",
+   "side": 1,
+   "ts_ms": 1788522073451,
+   "price": 81248.27,
+   "qty": 0.0048,
+   "cost": 389.991696,
+   "fee_bps": 10.000000102566286,
+   "fee_usd": 0.3899917,
+   "taker": true,
+   "mid": 81249.015,
+   "quote_quality": "two_sided",
+   "eff_half_bps": -0.09169341929811006,
+   "total_bps": 9.908306683268176,
+   "cost_usd": -0.0035759672104109072,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788522068451,
+      1788522073451
+     ],
+     "sha256": "5af992a9b171e8fa7568620ac5f7e77f5619721015a6072fb5276172dc3b5d12"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T16",
+   "order_id": "SAMPLE-O16",
+   "symbol": "BTCUSDT",
+   "side": -1,
+   "ts_ms": 1788541633125,
+   "price": 79686.02,
+   "qty": 0.0012,
+   "cost": 95.623224,
+   "fee_bps": 9.99999958169158,
+   "fee_usd": 0.09562322,
+   "taker": true,
+   "mid": 79686.025,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.0006274625933599647,
+   "total_bps": 10.00062704428494,
+   "cost_usd": 5.9999996116480815e-06,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788541628125,
+      1788541633125
+     ],
+     "sha256": "fb6a9107bb50d5749acdd76acebe8ce039de618fadd75bc5c350601348d790df"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T17",
+   "order_id": "SAMPLE-O17",
+   "symbol": "BTCUSDT",
+   "side": 1,
+   "ts_ms": 1788542653479,
+   "price": 79570.01,
+   "qty": 0.0065,
+   "cost": 517.205065,
+   "fee_bps": 9.999999903326545,
+   "fee_usd": 0.51720506,
+   "taker": true,
+   "mid": 79570.005,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.0006283774884901285,
+   "total_bps": 10.000628280815036,
+   "cost_usd": 3.250000197790737e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788542648479,
+      1788542653479
+     ],
+     "sha256": "869e621394bdf17d8780fe2dee346c305aaf0f781787d7d7585ffe94f8dc7b87"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T18",
+   "order_id": "SAMPLE-O18",
+   "symbol": "BTCUSDT",
+   "side": -1,
+   "ts_ms": 1788543673015,
+   "price": 79522.01,
+   "qty": 0.0027,
+   "cost": 214.709427,
+   "fee_bps": 10.00000013972372,
+   "fee_usd": 0.21470943,
+   "taker": true,
+   "mid": 79522.005,
+   "quote_quality": "two_sided",
+   "eff_half_bps": -0.0006287567812336595,
+   "total_bps": 9.999371382942487,
+   "cost_usd": -1.3500000822104339e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788543668015,
+      1788543673015
+     ],
+     "sha256": "74b1de75ba39b2414b2bf2a3f3065915722c573ebe094f677725d4d6da838489"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T19",
+   "order_id": "SAMPLE-O19",
+   "symbol": "BTCUSDT",
+   "side": 1,
+   "ts_ms": 1788595636832,
+   "price": 79651.1,
+   "qty": 0.0039,
+   "cost": 310.63929,
+   "fee_bps": 10.0,
+   "fee_usd": 0.31063929,
+   "taker": true,
+   "mid": 79651.095,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.0006277377611263992,
+   "total_bps": 10.000627737761127,
+   "cost_usd": 1.9500001242249426e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788595631832,
+      1788595636832
+     ],
+     "sha256": "44daff2265a632b5be9e426ae92d9e897553bf30f22b8614423edf18cfbd724d"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T20",
+   "order_id": "SAMPLE-O20",
+   "symbol": "BTCUSDT",
+   "side": -1,
+   "ts_ms": 1788596653173,
+   "price": 79649.26,
+   "qty": 0.0051,
+   "cost": 406.211226,
+   "fee_bps": 10.000000098470936,
+   "fee_usd": 0.40621123,
+   "taker": true,
+   "mid": 79649.255,
+   "quote_quality": "two_sided",
+   "eff_half_bps": -0.0006277522608472229,
+   "total_bps": 9.99937234621009,
+   "cost_usd": -2.550000155030222e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788596648173,
+      1788596653173
+     ],
+     "sha256": "1e4b9cf73e76a022f53606d0114541156044d6f57d5f9ff62ba6f78fa60b637b"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T21",
+   "order_id": "SAMPLE-O21",
+   "symbol": "BTCUSDT",
+   "side": 1,
+   "ts_ms": 1788597673751,
+   "price": 79614.0,
+   "qty": 0.0018,
+   "cost": 143.3052,
+   "fee_bps": 9.999999999999998,
+   "fee_usd": 0.1433052,
+   "taker": true,
+   "mid": 79614.005,
+   "quote_quality": "two_sided",
+   "eff_half_bps": -0.0006280302070793464,
+   "total_bps": 9.99937196979292,
+   "cost_usd": -8.999999443154717e-06,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788597668751,
+      1788597673751
+     ],
+     "sha256": "88b3f00546a1b2b43dc3b7114e2ad4ca959c386ecc9ff792223846886930412c"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T22",
+   "order_id": "SAMPLE-O22",
+   "symbol": "BTCUSDT",
+   "side": -1,
+   "ts_ms": 1788617233349,
+   "price": 79655.99,
+   "qty": 0.0073,
+   "cost": 581.488727,
+   "fee_bps": 10.000000051591712,
+   "fee_usd": 0.58148873,
+   "taker": true,
+   "mid": 79655.995,
+   "quote_quality": "two_sided",
+   "eff_half_bps": 0.0006276991443148376,
+   "total_bps": 10.000627750736028,
+   "cost_usd": 3.6499997636662426e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788617228349,
+      1788617233349
+     ],
+     "sha256": "7efaedd27138e44bd27c08b1ea13cbcd8aa293bbc1480779dac55d8445133f7a"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T23",
+   "order_id": "SAMPLE-O23",
+   "symbol": "BTCUSDT",
+   "side": 1,
+   "ts_ms": 1788618253150,
+   "price": 79677.34,
+   "qty": 0.0026,
+   "cost": 207.161084,
+   "fee_bps": 9.999999806913541,
+   "fee_usd": 0.20716108,
+   "taker": true,
+   "mid": 79677.345,
+   "quote_quality": "two_sided",
+   "eff_half_bps": -0.0006275309505677697,
+   "total_bps": 9.999372275962973,
+   "cost_usd": -1.2999999196316958e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788618248150,
+      1788618253150
+     ],
+     "sha256": "18222c1009dfdab114b6286ac2fad0d60338adf17aa39e14e5c9dbf738865d59"
+    }
+   ]
+  },
+  {
+   "txid": "SAMPLE-T24",
+   "order_id": "SAMPLE-O24",
+   "symbol": "BTCUSDT",
+   "side": -1,
+   "ts_ms": 1788619273022,
+   "price": 79740.26,
+   "qty": 0.0044,
+   "cost": 350.857144,
+   "fee_bps": 9.999999885993486,
+   "fee_usd": 0.35085714,
+   "taker": true,
+   "mid": 79740.255,
+   "quote_quality": "two_sided",
+   "eff_half_bps": -0.0006270358666528841,
+   "total_bps": 9.999372850126832,
+   "cost_usd": -2.2000001335939574e-05,
+   "unmeasured_reason": null,
+   "market_data": [
+    {
+     "source": "data-api.binance.vision",
+     "dataset": "api/v3/aggTrades",
+     "symbol": "BTCUSDT",
+     "date": null,
+     "window": [
+      1788619268022,
+      1788619273022
+     ],
+     "sha256": "f7d63e7e825e2fb697414bd96fb68c2753f729436871b054025ed5fcdc09cfba"
+    }
+   ]
+  }
+ ],
+ "skipped": [],
+ "assumptions": [
+  "The reference market is Binance's USDT market (for example BTCUSDT for a BTC/USD fill). That is an assumption: no official page links Kraken's USD prices to Binance's USDT prices, and the USDT/USD basis moves.",
+  "The mid-price is built from public aggregate trades (the last trade on each side before the fill, none older than 5 seconds), not from Kraken's order book, which was not recorded.",
+  "The fee is the commission Kraken states for the trade; Kraken says it is not necessarily the amount deducted from the account.",
+  "Costs are in quote-currency units and read as US dollars for a USD fill."
+ ],
+ "stored": false,
+ "limits": {
+  "max_fills": 200,
+  "max_chars": 200000,
+  "market_data_deadline_s": 60.0
+ },
+ "sample": {
+  "label": "Sample file: synthetic fills, real prices",
+  "sha256": "a4cf849c5667e536bb45657ae0a5956f970729b1d1f345c0e437d10e15c24448"
+ }
+}

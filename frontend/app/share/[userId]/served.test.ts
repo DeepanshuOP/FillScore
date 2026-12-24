@@ -13,9 +13,18 @@ afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 describe('fetchShareCard', () => {
   it('returns the served card and caches for the given seconds in production', async () => {
     const f = ok(body); vi.stubGlobal('fetch', f); vi.stubEnv('FILLSCORE_E2E', '');
-    expect(await fetchShareCard('demo-moderate', 60)).toEqual({ ...body });
+    expect(await fetchShareCard('someone', 60)).toEqual({ ...body });
     expect(f.mock.calls[0][1]).toEqual({ next: { revalidate: 60 } });
-    expect(String(f.mock.calls[0][0])).toContain('/audit/share/demo-moderate');
+    expect(String(f.mock.calls[0][0])).toContain('/audit/share/someone');
+  });
+  it('reads a demo card from the stored answers, with no request to the API', async () => {
+    const f = ok(body); vi.stubGlobal('fetch', f); vi.stubEnv('FILLSCORE_E2E', '');
+    const card = await fetchShareCard('demo-moderate', 60);
+    expect(f).not.toHaveBeenCalled();
+    // the locked v1 grade of CLAUDE.md rule 5, and the fills of ml-service/demo_v2/out/demo-moderate/trades.json
+    expect(card?.locked).toEqual({ grade: 'B', score: 84.80888516669383 });
+    expect(card?.counts).toEqual({ orders: 245, fills: 607 });
+    expect(card?.dataSource).toBe('synthetic-demo');
   });
   it('does not cache under the e2e flag', async () => {
     const f = ok(body); vi.stubGlobal('fetch', f); vi.stubEnv('FILLSCORE_E2E', '1');

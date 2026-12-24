@@ -1,3 +1,4 @@
+import { siteFetch } from '../lib/demo/store'
 import { serverApiBase } from '../lib/serverApiBase'
 import { isAllowedDemoId } from '../utils/dashboardMode'
 import { buildQuery } from '../utils/queryBuilder'
@@ -48,7 +49,7 @@ function cacheKey(userId: string, vars: Record<string, string | undefined>): str
 
 export async function loadDemoInitial(
   userId: string | null | undefined,
-  fetcher: Fetcher = fetch,
+  fetcher: Fetcher = siteFetch,   // the stored demo answers: no wait for a sleeping API
   vars: Record<string, string | undefined> = process.env,
   cache: DemoCache = shared,
   now: () => number = Date.now,

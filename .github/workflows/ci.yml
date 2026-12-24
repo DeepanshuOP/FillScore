@@ -194,6 +194,9 @@ jobs:
         working-directory: frontend
       - run: npm run test:e2e
         working-directory: frontend
+      # The demo on stored answers alone: the site runs, the API and the ml-service never answer (playwright.asleep.config.ts).
+      - run: npm run test:asleep
+        working-directory: frontend
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

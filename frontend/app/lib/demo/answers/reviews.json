@@ -1,0 +1,2885 @@
+{
+ "demo-aggressive": [
+  {
+   "event": "scope",
+   "data": {
+    "scope": {
+     "symbol": "BTCUSDT",
+     "symbolFills": 230,
+     "accountFills": 721
+    }
+   }
+  },
+  {
+   "event": "agent_done",
+   "data": {
+    "agent": "liquidity_scout",
+    "rating": "GOOD",
+    "confidence": 0.0,
+    "severity": "LOW",
+    "cited_evidence_count": 0,
+    "flags": [],
+    "failed": false
+   }
+  },
+  {
+   "event": "agent_done",
+   "data": {
+    "agent": "alpha_architect",
+    "rating": "NEGATIVE",
+    "confidence": 0.0,
+    "severity": "MEDIUM",
+    "cited_evidence_count": 0,
+    "flags": [
+     "high_market_order_ratio"
+    ],
+    "failed": false
+   }
+  },
+  {
+   "event": "agent_done",
+   "data": {
+    "agent": "risk_auditor",
+    "rating": "LOW",
+    "confidence": 0.0,
+    "severity": "LOW",
+    "cited_evidence_count": 0,
+    "flags": [
+     "No adverse selection events were recorded in the past executions.",
+     "Trading activity was moderately concentrated in the top hour, at 22.6% of the trades."
+    ],
+    "failed": false
+   }
+  },
+  {
+   "event": "agent_done",
+   "data": {
+    "agent": "fee_optimizer",
+    "rating": "WASTEFUL",
+    "confidence": 0.0,
+    "severity": "MEDIUM",
+    "cited_evidence_count": 0,
+    "flags": [
+     "high_taker_ratio",
+     "significant_fee_drag"
+    ],
+    "failed": false
+   }
+  },
+  {
+   "event": "debate_done",
+   "data": {
+    "round_count": 2,
+    "prosecution_summary": "Taker orders were 159 of 230 trades.",
+    "defense_summary": "Maker orders were 71 of 230 trades.",
+    "key_dispute": "The two sides disagreed on the cause of the costs; the audited figures are in the findings.",
+    "claim_count": 2,
+    "turns_ok": 4,
+    "turns_expected": 4
+   }
+  },
+  {
+   "event": "synthesis_done",
+   "data": {
+    "headline": "Overall verdict: POOR.",
+    "overallRating": "POOR",
+    "findings": [],
+    "observations": [
+     {
+      "action_type": "none",
+      "text": "The liquidity scout rated the execution quality as good with a median execution impact of <0.01 bps. No adverse market conditions were recorded."
+     }
+    ],
+    "estimatedMonthlyCostUSD": 21.103282,
+    "degraded": false,
+    "degraded_reasons": []
+   }
+  },
+  {
+   "event": "gate_done",
+   "data": {
+    "verification": {
+     "proposed": 2,
+     "passed": 0,
+     "observations": 1,
+     "rejected": [
+      {
+       "action": "maker_instead_of_taker",
+       "params": {
+        "target_ratio": 0.5
+       },
+       "reason": "immaterial"
+      }
+     ],
+     "re_reasoned": 0,
+     "dropped": []
+    },
+    "grounding": {
+     "violations_first_pass": 0,
+     "regenerations": 0,
+     "redactions": [],
+     "fallbacks": [
+      {
+       "agent": "synthesis",
+       "field": "headline",
+       "fallback_text": true
+      },
+      {
+       "agent": "alpha_architect",
+       "field": "bestAlternative",
+       "fallback_text": true
+      },
+      {
+       "agent": "fee_optimizer",
+       "field": "recommendedAction",
+       "fallback_text": true
+      }
+     ],
+     "duplicates_stripped": 0,
+     "numbers_checked": 30,
+     "faithfulness_first_pass": 1.0,
+     "faithfulness_after": 1.0,
+     "per_agent": {
+      "alpha_architect": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 1,
+       "fallback_text": true
+      },
+      "liquidity_scout": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 3,
+       "fallback_text": false
+      },
+      "fee_optimizer": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 2,
+       "fallback_text": true
+      },
+      "risk_auditor": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 1,
+       "fallback_text": false
+      },
+      "prosecution": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 6,
+       "fallback_text": false
+      },
+      "defense": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 6,
+       "fallback_text": false
+      },
+      "synthesis": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 11,
+       "fallback_text": true
+      }
+     }
+    },
+    "claims": {
+     "flagged_first_pass": 2,
+     "regenerated": true,
+     "redactions": [
+      {
+       "field": "headline",
+       "sentence_index": 0,
+       "terms": [
+        "drove"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "narrative",
+       "sentence_index": 1,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      }
+     ],
+     "debate_flagged": 10,
+     "debate_redactions": [
+      {
+       "field": "prosecution_summary",
+       "sentence_index": 0,
+       "terms": [
+        "could have",
+        "opportunities",
+        "unbacked: high"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "defense_summary",
+       "sentence_index": 0,
+       "terms": [
+        "market-structure"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.0",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.1",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable",
+        "missed",
+        "opportunities"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.2",
+       "sentence_index": 0,
+       "terms": [
+        "cont-kukanov-stoikov",
+        "exogenous",
+        "whale"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.3",
+       "sentence_index": 0,
+       "terms": [
+        "missed",
+        "opportunities"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.4",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.5",
+       "sentence_index": 0,
+       "terms": [
+        "market-structure"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "key_dispute",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "key_dispute",
+       "sentence_index": 1,
+       "terms": [
+        "cont-kukanov-stoikov",
+        "exogenous",
+        "whale"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      }
+     ],
+     "specialist_redactions": [
+      {
+       "field": "alpha.bestAlternative",
+       "sentence_index": 0,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      },
+      {
+       "field": "fee.recommendedAction",
+       "sentence_index": 0,
+       "terms": [
+        "because"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "alpha.flags.1",
+       "sentence_index": 0,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      }
+     ]
+    }
+   }
+  },
+  {
+   "event": "cited_values",
+   "data": {
+    "citedValues": {
+     "liquidity_scout": {
+      "recorded": 3,
+      "lines": [
+       {
+        "value": "159",
+        "unit": "count",
+        "fields": [
+         "liquidity.clean_market_count",
+         "liquidity.evidence_counts.clean_market_trades",
+         "liquidity.evidence_counts.market_trades",
+         "liquidity.market_order_count"
+        ]
+       },
+       {
+        "value": "71",
+        "unit": "count",
+        "fields": [
+         "liquidity.evidence_counts.limit_trades",
+         "liquidity.limit_order_count"
+        ]
+       },
+       {
+        "value": "<0.01 bps",
+        "unit": "bps",
+        "fields": [
+         "liquidity.median_execution_bps",
+         "liquidity.median_spread_paid_bps"
+        ]
+       }
+      ],
+      "complete": true
+     },
+     "alpha_architect": {
+      "recorded": 1,
+      "lines": [],
+      "complete": true
+     },
+     "risk_auditor": {
+      "recorded": 1,
+      "lines": [
+       {
+        "value": "22.6%",
+        "unit": "%",
+        "fields": [
+         "risk.top_hour_trade_fraction"
+        ]
+       }
+      ],
+      "complete": true
+     },
+     "fee_optimizer": {
+      "recorded": 2,
+      "lines": [
+       {
+        "value": "10.0 bps",
+        "unit": "bps",
+        "fields": [
+         "fee.fee_drag_bps"
+        ]
+       }
+      ],
+      "complete": true
+     }
+    },
+    "benchmark": {
+     "state": "insufficient",
+     "direction": null,
+     "medianBps": null,
+     "fills": 0,
+     "statement": "Benchmark comparison: insufficient data (no market-order fill had a 5-minute VWAP)"
+    }
+   }
+  },
+  {
+   "event": "complete",
+   "data": {
+    "tradeContext": {
+     "userId": "demo-aggressive",
+     "symbol": "BTCUSDT",
+     "regime": null,
+     "trade_count": 230,
+     "fee_packet_hash": "9fbd8f7fdd8a23ce",
+     "risk_packet_hash": "9881c47adcb4c5d8",
+     "liquidity_packet_hash": "ee5bccf60df3aab0",
+     "alpha_packet_hash": "e87d91767f35a166"
+    },
+    "liquidity": {
+     "agent": "liquidity_scout",
+     "liquidityRating": "GOOD",
+     "slippageRoot": "The account executed 159 market fills and 71 limit fills with a median spread paid of <0.01 bps.",
+     "cited_evidence": [],
+     "severity": "LOW",
+     "confidence": 0.0,
+     "flags": [],
+     "evidence_coverage_detail": {
+      "cited_count": 0,
+      "available_count": 12,
+      "coverage_score": 0.0
+     }
+    },
+    "alpha": {
+     "agent": "alpha_architect",
+     "alphaRating": "NEGATIVE",
+     "bestAlternative": "Alpha verdict: NEGATIVE.",
+     "cited_evidence": [],
+     "severity": "MEDIUM",
+     "confidence": 0.0,
+     "flags": [
+      "high_market_order_ratio"
+     ],
+     "evidence_coverage_detail": {
+      "cited_count": 0,
+      "available_count": 4,
+      "coverage_score": 0.0
+     }
+    },
+    "risk": {
+     "agent": "risk_auditor",
+     "riskLevel": "LOW",
+     "cited_evidence": [],
+     "severity": "LOW",
+     "confidence": 0.0,
+     "flags": [
+      "No adverse selection events were recorded in the past executions.",
+      "Trading activity was moderately concentrated in the top hour, at 22.6% of the trades."
+     ],
+     "evidence_coverage_detail": {
+      "cited_count": 0,
+      "available_count": 12,
+      "coverage_score": 0.0
+     }
+    },
+    "fee": {
+     "agent": "fee_optimizer",
+     "feeRating": "WASTEFUL",
+     "recommendedAction": "Fee verdict: WASTEFUL; fee drag 10.0 bps.",
+     "cited_evidence": [],
+     "severity": "MEDIUM",
+     "confidence": 0.0,
+     "flags": [
+      "high_taker_ratio",
+      "significant_fee_drag"
+     ],
+     "evidence_coverage_detail": {
+      "cited_count": 0,
+      "available_count": 12,
+      "coverage_score": 0.0
+     }
+    },
+    "synthesis": {
+     "headline": "Overall verdict: POOR.",
+     "narrative": "The trader paid $21.10 in fees while the median spread paid was <0.01 bps.",
+     "findings": [],
+     "observations": [
+      {
+       "action_type": "none",
+       "text": "The liquidity scout rated the execution quality as good with a median execution impact of <0.01 bps. No adverse market conditions were recorded."
+      }
+     ],
+     "conflictLedger": [
+      {
+       "between": "fee_optimizer vs liquidity_scout",
+       "rule_applied": "Fee > Liquidity",
+       "winner": "fee_optimizer"
+      }
+     ],
+     "overallRating": "POOR",
+     "estimatedMonthlyCostUSD": 21.103282
+    },
+    "totalLatencyMs": 77269.37,
+    "modelUsage": {
+     "specialists_model": "groq/qwen/qwen3.8-27b",
+     "debate_model": "groq/openai/gpt-oss-20b",
+     "synthesis_model": "groq/qwen/qwen3.8-27b"
+    },
+    "tokenUsage": {
+     "prompt_tokens": 16583,
+     "completion_tokens": 1918,
+     "total_tokens": 18501,
+     "n_calls": 11
+    },
+    "grounding": {
+     "violations_first_pass": 0,
+     "regenerations": 0,
+     "redactions": [],
+     "fallbacks": [
+      {
+       "agent": "synthesis",
+       "field": "headline",
+       "fallback_text": true
+      },
+      {
+       "agent": "alpha_architect",
+       "field": "bestAlternative",
+       "fallback_text": true
+      },
+      {
+       "agent": "fee_optimizer",
+       "field": "recommendedAction",
+       "fallback_text": true
+      }
+     ],
+     "duplicates_stripped": 0,
+     "numbers_checked": 30,
+     "faithfulness_first_pass": 1.0,
+     "faithfulness_after": 1.0,
+     "per_agent": {
+      "alpha_architect": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 1,
+       "fallback_text": true
+      },
+      "liquidity_scout": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 3,
+       "fallback_text": false
+      },
+      "fee_optimizer": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 2,
+       "fallback_text": true
+      },
+      "risk_auditor": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 1,
+       "fallback_text": false
+      },
+      "prosecution": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 6,
+       "fallback_text": false
+      },
+      "defense": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 6,
+       "fallback_text": false
+      },
+      "synthesis": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 11,
+       "fallback_text": true
+      }
+     }
+    },
+    "claims": {
+     "flagged_first_pass": 2,
+     "regenerated": true,
+     "redactions": [
+      {
+       "field": "headline",
+       "sentence_index": 0,
+       "terms": [
+        "drove"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "narrative",
+       "sentence_index": 1,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      }
+     ],
+     "debate_flagged": 10,
+     "debate_redactions": [
+      {
+       "field": "prosecution_summary",
+       "sentence_index": 0,
+       "terms": [
+        "could have",
+        "opportunities",
+        "unbacked: high"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "defense_summary",
+       "sentence_index": 0,
+       "terms": [
+        "market-structure"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.0",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.1",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable",
+        "missed",
+        "opportunities"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.2",
+       "sentence_index": 0,
+       "terms": [
+        "cont-kukanov-stoikov",
+        "exogenous",
+        "whale"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.3",
+       "sentence_index": 0,
+       "terms": [
+        "missed",
+        "opportunities"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.4",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.5",
+       "sentence_index": 0,
+       "terms": [
+        "market-structure"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "key_dispute",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "key_dispute",
+       "sentence_index": 1,
+       "terms": [
+        "cont-kukanov-stoikov",
+        "exogenous",
+        "whale"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      }
+     ],
+     "specialist_redactions": [
+      {
+       "field": "alpha.bestAlternative",
+       "sentence_index": 0,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      },
+      {
+       "field": "fee.recommendedAction",
+       "sentence_index": 0,
+       "terms": [
+        "because"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "alpha.flags.1",
+       "sentence_index": 0,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      }
+     ]
+    },
+    "verification": {
+     "proposed": 2,
+     "passed": 0,
+     "observations": 1,
+     "rejected": [
+      {
+       "action": "maker_instead_of_taker",
+       "params": {
+        "target_ratio": 0.5
+       },
+       "reason": "immaterial"
+      }
+     ],
+     "re_reasoned": 0,
+     "dropped": []
+    },
+    "debate_transcript": {
+     "round_count": 2,
+     "prosecution_summary": "Taker orders were 159 of 230 trades.",
+     "defense_summary": "Maker orders were 71 of 230 trades.",
+     "key_dispute": "The two sides disagreed on the cause of the costs; the audited figures are in the findings.",
+     "debate_latency_ms": 9008.88,
+     "turns_expected": 4,
+     "turns_ok": 4,
+     "failed_turns": [],
+     "claims": [
+      {
+       "side": "prosecution",
+       "claim_id": "P0",
+       "claim_text": "Taker orders were 159 of 230 trades.",
+       "evidence_keys": [
+        "taker_count",
+        "trade_count"
+       ],
+       "rebuts": null
+      },
+      {
+       "side": "defense",
+       "claim_id": "D0",
+       "claim_text": "Maker orders were 71 of 230 trades.",
+       "evidence_keys": [
+        "maker_count",
+        "trade_count"
+       ],
+       "rebuts": null
+      }
+     ]
+    },
+    "run_id": null,
+    "degraded": false,
+    "degraded_reasons": [],
+    "n_calls_expected": 9,
+    "n_calls_ok": 9,
+    "cached": true,
+    "llm_calls": [
+     {
+      "role": "specialist",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 636.75,
+      "tokens": 807,
+      "prompt_tokens": 647,
+      "completion_tokens": 160,
+      "outcome": "ok"
+     },
+     {
+      "role": "specialist",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 637.23,
+      "tokens": 1006,
+      "prompt_tokens": 846,
+      "completion_tokens": 160,
+      "outcome": "ok"
+     },
+     {
+      "role": "specialist",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 681.04,
+      "tokens": 864,
+      "prompt_tokens": 694,
+      "completion_tokens": 170,
+      "outcome": "ok"
+     },
+     {
+      "role": "specialist",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 699.13,
+      "tokens": 817,
+      "prompt_tokens": 667,
+      "completion_tokens": 150,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 788.27,
+      "tokens": 1590,
+      "prompt_tokens": 1358,
+      "completion_tokens": 232,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 821.73,
+      "tokens": 1771,
+      "prompt_tokens": 1501,
+      "completion_tokens": 270,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 761.97,
+      "tokens": 1625,
+      "prompt_tokens": 1467,
+      "completion_tokens": 158,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 6445.95,
+      "tokens": 1738,
+      "prompt_tokens": 1536,
+      "completion_tokens": 202,
+      "outcome": "ok"
+     },
+     {
+      "role": "synthesis",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 6659.94,
+      "tokens": 2870,
+      "prompt_tokens": 2544,
+      "completion_tokens": 326,
+      "outcome": "ok"
+     },
+     {
+      "role": "synthesis",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 29494.89,
+      "tokens": 2642,
+      "prompt_tokens": 2631,
+      "completion_tokens": 11,
+      "outcome": "ok"
+     },
+     {
+      "role": "synthesis",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 31122.28,
+      "tokens": 2771,
+      "prompt_tokens": 2692,
+      "completion_tokens": 79,
+      "outcome": "ok"
+     }
+    ],
+    "prompt_version": "1.8.0",
+    "metrics_version": "1.4.0",
+    "claim_rules_version": "1.4.0",
+    "route_config_hash": "9c3af0624a402f81"
+   }
+  }
+ ],
+ "demo-disciplined": [
+  {
+   "event": "scope",
+   "data": {
+    "scope": {
+     "symbol": "BTCUSDT",
+     "symbolFills": 266,
+     "accountFills": 385
+    }
+   }
+  },
+  {
+   "event": "agent_done",
+   "data": {
+    "agent": "liquidity_scout",
+    "rating": "GOOD",
+    "confidence": 0.0,
+    "severity": "LOW",
+    "cited_evidence_count": 0,
+    "flags": [],
+    "failed": false
+   }
+  },
+  {
+   "event": "agent_done",
+   "data": {
+    "agent": "alpha_architect",
+    "rating": "POSITIVE",
+    "confidence": 0.0,
+    "severity": "LOW",
+    "cited_evidence_count": 0,
+    "flags": [
+     "high_limit_order_usage",
+     "minimal_market_order_exposure",
+     "low_unfilled_order_rate"
+    ],
+    "failed": false
+   }
+  },
+  {
+   "event": "agent_done",
+   "data": {
+    "agent": "risk_auditor",
+    "rating": "LOW",
+    "confidence": 0.0,
+    "severity": "LOW",
+    "cited_evidence_count": 0,
+    "flags": [
+     "Adverse selection exposure was absent, with 0.0% of trades flagged as adverse.",
+     "No whale-related adverse events were recorded in the past executions.",
+     "Trading activity was moderately concentrated in the top hour, accounting for 22.6% of total trades."
+    ],
+    "failed": false
+   }
+  },
+  {
+   "event": "agent_done",
+   "data": {
+    "agent": "fee_optimizer",
+    "rating": "OPTIMAL",
+    "confidence": 0.0,
+    "severity": "LOW",
+    "cited_evidence_count": 0,
+    "flags": [],
+    "failed": false
+   }
+  },
+  {
+   "event": "debate_done",
+   "data": {
+    "round_count": 2,
+    "prosecution_summary": "Taker orders were 0 of 266 trades.",
+    "defense_summary": "Maker orders were 266 of 266 trades.",
+    "key_dispute": "Defense counters: All 266 trades were limit orders, yet the market presented no adverse conditions, as shown by 0 adverse market counts.",
+    "claim_count": 2,
+    "turns_ok": 4,
+    "turns_expected": 4
+   }
+  },
+  {
+   "event": "synthesis_done",
+   "data": {
+    "headline": "Overall verdict: EXCELLENT.",
+    "overallRating": "EXCELLENT",
+    "findings": [],
+    "observations": [
+     {
+      "action_type": "none",
+      "text": "These executions showed no adverse selection, no market impact, and a maker ratio of 100.0%. The fee drag of 10.0 bps was consistent with the market structure and order type used."
+     }
+    ],
+    "estimatedMonthlyCostUSD": 13.499872,
+    "degraded": false,
+    "degraded_reasons": []
+   }
+  },
+  {
+   "event": "gate_done",
+   "data": {
+    "verification": {
+     "proposed": 1,
+     "passed": 0,
+     "observations": 1,
+     "rejected": [],
+     "re_reasoned": 0,
+     "dropped": []
+    },
+    "grounding": {
+     "violations_first_pass": 13,
+     "regenerations": 4,
+     "redactions": [
+      {
+       "agent": "synthesis",
+       "field": "headline",
+       "sentence_index": 0,
+       "n_tokens": 5,
+       "kinds": [
+        "numeral"
+       ]
+      },
+      {
+       "agent": "synthesis",
+       "field": "narrative",
+       "sentence_index": 0,
+       "n_tokens": 1,
+       "kinds": [
+        "numeral"
+       ]
+      },
+      {
+       "agent": "synthesis",
+       "field": "narrative",
+       "sentence_index": 1,
+       "n_tokens": 2,
+       "kinds": [
+        "numeral"
+       ]
+      }
+     ],
+     "fallbacks": [
+      {
+       "agent": "synthesis",
+       "field": "headline",
+       "fallback_text": true
+      },
+      {
+       "agent": "synthesis",
+       "field": "narrative",
+       "fallback_text": true
+      },
+      {
+       "agent": "liquidity_scout",
+       "field": "slippageRoot",
+       "fallback_text": true
+      },
+      {
+       "agent": "alpha_architect",
+       "field": "bestAlternative",
+       "fallback_text": true
+      },
+      {
+       "agent": "fee_optimizer",
+       "field": "recommendedAction",
+       "fallback_text": true
+      }
+     ],
+     "duplicates_stripped": 1,
+     "numbers_checked": 36,
+     "faithfulness_first_pass": 0.6176,
+     "faithfulness_after": 0.7778,
+     "per_agent": {
+      "risk_auditor": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 2,
+       "fallback_text": false
+      },
+      "fee_optimizer": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 2,
+       "fallback_text": true
+      },
+      "alpha_architect": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 2,
+       "fallback_text": true
+      },
+      "liquidity_scout": {
+       "violations_first_pass": 1,
+       "regenerated": true,
+       "faithfulness_after": 1.0,
+       "values_cited": 2,
+       "fallback_text": true
+      },
+      "prosecution": {
+       "violations_first_pass": 1,
+       "regenerated": true,
+       "faithfulness_after": 1.0,
+       "values_cited": 8,
+       "fallback_text": false
+      },
+      "defense": {
+       "violations_first_pass": 1,
+       "regenerated": true,
+       "faithfulness_after": 1.0,
+       "values_cited": 6,
+       "fallback_text": false
+      },
+      "synthesis": {
+       "violations_first_pass": 10,
+       "regenerated": true,
+       "faithfulness_after": 0.4286,
+       "values_cited": 6,
+       "fallback_text": true
+      }
+     }
+    },
+    "claims": {
+     "flagged_first_pass": 1,
+     "regenerated": true,
+     "redactions": [],
+     "debate_flagged": 9,
+     "debate_redactions": [
+      {
+       "field": "prosecution_summary",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "defense_summary",
+       "sentence_index": 0,
+       "terms": [
+        "execution errors",
+        "exogenous",
+        "market-structure",
+        "unavoidable",
+        "whale"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.0",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.1",
+       "sentence_index": 0,
+       "terms": [
+        "could have"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.3",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.4",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.5",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable",
+        "market-structure",
+        "unavoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.6",
+       "sentence_index": 0,
+       "terms": [
+        "cont-kukanov-stoikov"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "key_dispute",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      }
+     ],
+     "specialist_redactions": [
+      {
+       "field": "liquidity.slippageRoot",
+       "sentence_index": 0,
+       "terms": [
+        "resulting in"
+       ],
+       "action_types": []
+      },
+      {
+       "field": "alpha.bestAlternative",
+       "sentence_index": 0,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      },
+      {
+       "field": "fee.recommendedAction",
+       "sentence_index": 0,
+       "terms": [
+        "resulting in"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "event": "cited_values",
+   "data": {
+    "citedValues": {
+     "liquidity_scout": {
+      "recorded": 2,
+      "lines": [],
+      "complete": true
+     },
+     "alpha_architect": {
+      "recorded": 2,
+      "lines": [],
+      "complete": true
+     },
+     "risk_auditor": {
+      "recorded": 2,
+      "lines": [
+       {
+        "value": "0.0%",
+        "unit": "%",
+        "fields": [
+         "risk.adverse_rate"
+        ]
+       },
+       {
+        "value": "22.6%",
+        "unit": "%",
+        "fields": [
+         "risk.top_hour_trade_fraction"
+        ]
+       }
+      ],
+      "complete": true
+     },
+     "fee_optimizer": {
+      "recorded": 2,
+      "lines": [
+       {
+        "value": "10.0 bps",
+        "unit": "bps",
+        "fields": [
+         "fee.fee_drag_bps"
+        ]
+       }
+      ],
+      "complete": true
+     }
+    },
+    "benchmark": {
+     "state": "insufficient",
+     "direction": null,
+     "medianBps": null,
+     "fills": 0,
+     "statement": "Benchmark comparison: insufficient data (no market-order fill had a 5-minute VWAP)"
+    }
+   }
+  },
+  {
+   "event": "complete",
+   "data": {
+    "tradeContext": {
+     "userId": "demo-disciplined",
+     "symbol": "BTCUSDT",
+     "regime": null,
+     "trade_count": 266,
+     "fee_packet_hash": "f36bf7f979489af2",
+     "risk_packet_hash": "1b5e49ec2d74e5fc",
+     "liquidity_packet_hash": "97a96b2ecd1a0793",
+     "alpha_packet_hash": "85d42d9496087e08"
+    },
+    "liquidity": {
+     "agent": "liquidity_scout",
+     "liquidityRating": "GOOD",
+     "slippageRoot": "Liquidity verdict: GOOD.",
+     "cited_evidence": [],
+     "severity": "LOW",
+     "confidence": 0.0,
+     "flags": [],
+     "evidence_coverage_detail": {
+      "cited_count": 0,
+      "available_count": 12,
+      "coverage_score": 0.0
+     }
+    },
+    "alpha": {
+     "agent": "alpha_architect",
+     "alphaRating": "POSITIVE",
+     "bestAlternative": "Alpha verdict: POSITIVE.",
+     "cited_evidence": [],
+     "severity": "LOW",
+     "confidence": 0.0,
+     "flags": [
+      "high_limit_order_usage",
+      "minimal_market_order_exposure",
+      "low_unfilled_order_rate"
+     ],
+     "evidence_coverage_detail": {
+      "cited_count": 0,
+      "available_count": 4,
+      "coverage_score": 0.0
+     }
+    },
+    "risk": {
+     "agent": "risk_auditor",
+     "riskLevel": "LOW",
+     "cited_evidence": [],
+     "severity": "LOW",
+     "confidence": 0.0,
+     "flags": [
+      "Adverse selection exposure was absent, with 0.0% of trades flagged as adverse.",
+      "No whale-related adverse events were recorded in the past executions.",
+      "Trading activity was moderately concentrated in the top hour, accounting for 22.6% of total trades."
+     ],
+     "evidence_coverage_detail": {
+      "cited_count": 0,
+      "available_count": 12,
+      "coverage_score": 0.0
+     }
+    },
+    "fee": {
+     "agent": "fee_optimizer",
+     "feeRating": "OPTIMAL",
+     "recommendedAction": "Fee verdict: OPTIMAL; fee drag 10.0 bps.",
+     "cited_evidence": [],
+     "severity": "LOW",
+     "confidence": 0.0,
+     "flags": [],
+     "evidence_coverage_detail": {
+      "cited_count": 0,
+      "available_count": 12,
+      "coverage_score": 0.0
+     }
+    },
+    "synthesis": {
+     "headline": "Overall verdict: EXCELLENT.",
+     "narrative": "Overall verdict: EXCELLENT.",
+     "findings": [],
+     "observations": [
+      {
+       "action_type": "none",
+       "text": "These executions showed no adverse selection, no market impact, and a maker ratio of 100.0%. The fee drag of 10.0 bps was consistent with the market structure and order type used."
+      }
+     ],
+     "conflictLedger": [],
+     "overallRating": "EXCELLENT",
+     "estimatedMonthlyCostUSD": 13.499872
+    },
+    "totalLatencyMs": 87100.79,
+    "modelUsage": {
+     "specialists_model": "groq/qwen/qwen3.8-27b",
+     "debate_model": "groq/openai/gpt-oss-20b",
+     "synthesis_model": "groq/qwen/qwen3.8-27b"
+    },
+    "tokenUsage": {
+     "prompt_tokens": 19405,
+     "completion_tokens": 2748,
+     "total_tokens": 22153,
+     "n_calls": 14
+    },
+    "grounding": {
+     "violations_first_pass": 13,
+     "regenerations": 4,
+     "redactions": [
+      {
+       "agent": "synthesis",
+       "field": "headline",
+       "sentence_index": 0,
+       "n_tokens": 5,
+       "kinds": [
+        "numeral"
+       ]
+      },
+      {
+       "agent": "synthesis",
+       "field": "narrative",
+       "sentence_index": 0,
+       "n_tokens": 1,
+       "kinds": [
+        "numeral"
+       ]
+      },
+      {
+       "agent": "synthesis",
+       "field": "narrative",
+       "sentence_index": 1,
+       "n_tokens": 2,
+       "kinds": [
+        "numeral"
+       ]
+      }
+     ],
+     "fallbacks": [
+      {
+       "agent": "synthesis",
+       "field": "headline",
+       "fallback_text": true
+      },
+      {
+       "agent": "synthesis",
+       "field": "narrative",
+       "fallback_text": true
+      },
+      {
+       "agent": "liquidity_scout",
+       "field": "slippageRoot",
+       "fallback_text": true
+      },
+      {
+       "agent": "alpha_architect",
+       "field": "bestAlternative",
+       "fallback_text": true
+      },
+      {
+       "agent": "fee_optimizer",
+       "field": "recommendedAction",
+       "fallback_text": true
+      }
+     ],
+     "duplicates_stripped": 1,
+     "numbers_checked": 36,
+     "faithfulness_first_pass": 0.6176,
+     "faithfulness_after": 0.7778,
+     "per_agent": {
+      "risk_auditor": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 2,
+       "fallback_text": false
+      },
+      "fee_optimizer": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 2,
+       "fallback_text": true
+      },
+      "alpha_architect": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 2,
+       "fallback_text": true
+      },
+      "liquidity_scout": {
+       "violations_first_pass": 1,
+       "regenerated": true,
+       "faithfulness_after": 1.0,
+       "values_cited": 2,
+       "fallback_text": true
+      },
+      "prosecution": {
+       "violations_first_pass": 1,
+       "regenerated": true,
+       "faithfulness_after": 1.0,
+       "values_cited": 8,
+       "fallback_text": false
+      },
+      "defense": {
+       "violations_first_pass": 1,
+       "regenerated": true,
+       "faithfulness_after": 1.0,
+       "values_cited": 6,
+       "fallback_text": false
+      },
+      "synthesis": {
+       "violations_first_pass": 10,
+       "regenerated": true,
+       "faithfulness_after": 0.4286,
+       "values_cited": 6,
+       "fallback_text": true
+      }
+     }
+    },
+    "claims": {
+     "flagged_first_pass": 1,
+     "regenerated": true,
+     "redactions": [],
+     "debate_flagged": 9,
+     "debate_redactions": [
+      {
+       "field": "prosecution_summary",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "defense_summary",
+       "sentence_index": 0,
+       "terms": [
+        "execution errors",
+        "exogenous",
+        "market-structure",
+        "unavoidable",
+        "whale"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.0",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.1",
+       "sentence_index": 0,
+       "terms": [
+        "could have"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.3",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.4",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.5",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable",
+        "market-structure",
+        "unavoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.6",
+       "sentence_index": 0,
+       "terms": [
+        "cont-kukanov-stoikov"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "key_dispute",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      }
+     ],
+     "specialist_redactions": [
+      {
+       "field": "liquidity.slippageRoot",
+       "sentence_index": 0,
+       "terms": [
+        "resulting in"
+       ],
+       "action_types": []
+      },
+      {
+       "field": "alpha.bestAlternative",
+       "sentence_index": 0,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      },
+      {
+       "field": "fee.recommendedAction",
+       "sentence_index": 0,
+       "terms": [
+        "resulting in"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      }
+     ]
+    },
+    "verification": {
+     "proposed": 1,
+     "passed": 0,
+     "observations": 1,
+     "rejected": [],
+     "re_reasoned": 0,
+     "dropped": []
+    },
+    "debate_transcript": {
+     "round_count": 2,
+     "prosecution_summary": "Taker orders were 0 of 266 trades.",
+     "defense_summary": "Maker orders were 266 of 266 trades.",
+     "key_dispute": "Defense counters: All 266 trades were limit orders, yet the market presented no adverse conditions, as shown by 0 adverse market counts.",
+     "debate_latency_ms": 40684.07,
+     "turns_expected": 4,
+     "turns_ok": 4,
+     "failed_turns": [],
+     "claims": [
+      {
+       "side": "defense",
+       "claim_id": "D1a",
+       "claim_text": "All 266 trades were limit orders, yet the market presented no adverse conditions, as shown by 0 adverse market counts.",
+       "evidence_keys": [],
+       "rebuts": "P1a"
+      },
+      {
+       "side": "prosecution",
+       "claim_id": "P0",
+       "claim_text": "Taker orders were 0 of 266 trades.",
+       "evidence_keys": [
+        "taker_count",
+        "trade_count"
+       ],
+       "rebuts": null
+      }
+     ]
+    },
+    "run_id": null,
+    "degraded": false,
+    "degraded_reasons": [],
+    "n_calls_expected": 9,
+    "n_calls_ok": 9,
+    "cached": true,
+    "llm_calls": [
+     {
+      "role": "specialist",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 847.84,
+      "tokens": 842,
+      "prompt_tokens": 667,
+      "completion_tokens": 175,
+      "outcome": "ok"
+     },
+     {
+      "role": "specialist",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 551.45,
+      "tokens": 824,
+      "prompt_tokens": 691,
+      "completion_tokens": 133,
+      "outcome": "ok"
+     },
+     {
+      "role": "specialist",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 1020.45,
+      "tokens": 831,
+      "prompt_tokens": 644,
+      "completion_tokens": 187,
+      "outcome": "ok"
+     },
+     {
+      "role": "specialist",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 657.16,
+      "tokens": 946,
+      "prompt_tokens": 766,
+      "completion_tokens": 180,
+      "outcome": "ok"
+     },
+     {
+      "role": "specialist",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 541.51,
+      "tokens": 976,
+      "prompt_tokens": 815,
+      "completion_tokens": 161,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 803.9,
+      "tokens": 1432,
+      "prompt_tokens": 1279,
+      "completion_tokens": 153,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 808.56,
+      "tokens": 1580,
+      "prompt_tokens": 1327,
+      "completion_tokens": 253,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 875.11,
+      "tokens": 1744,
+      "prompt_tokens": 1431,
+      "completion_tokens": 313,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 3296.07,
+      "tokens": 1619,
+      "prompt_tokens": 1377,
+      "completion_tokens": 242,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 17609.39,
+      "tokens": 1645,
+      "prompt_tokens": 1464,
+      "completion_tokens": 181,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 17005.43,
+      "tokens": 1790,
+      "prompt_tokens": 1512,
+      "completion_tokens": 278,
+      "outcome": "ok"
+     },
+     {
+      "role": "synthesis",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 691.29,
+      "tokens": 2600,
+      "prompt_tokens": 2417,
+      "completion_tokens": 183,
+      "outcome": "ok"
+     },
+     {
+      "role": "synthesis",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 13546.66,
+      "tokens": 2696,
+      "prompt_tokens": 2480,
+      "completion_tokens": 216,
+      "outcome": "ok"
+     },
+     {
+      "role": "synthesis",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 29860.86,
+      "tokens": 2628,
+      "prompt_tokens": 2535,
+      "completion_tokens": 93,
+      "outcome": "ok"
+     }
+    ],
+    "prompt_version": "1.8.0",
+    "metrics_version": "1.4.0",
+    "claim_rules_version": "1.4.0",
+    "route_config_hash": "9c3af0624a402f81"
+   }
+  }
+ ],
+ "demo-moderate": [
+  {
+   "event": "scope",
+   "data": {
+    "scope": {
+     "symbol": "BTCUSDT",
+     "symbolFills": 344,
+     "accountFills": 607
+    }
+   }
+  },
+  {
+   "event": "agent_done",
+   "data": {
+    "agent": "liquidity_scout",
+    "rating": "GOOD",
+    "confidence": 0.0,
+    "severity": "LOW",
+    "cited_evidence_count": 0,
+    "flags": [],
+    "failed": false
+   }
+  },
+  {
+   "event": "agent_done",
+   "data": {
+    "agent": "alpha_architect",
+    "rating": "NEGATIVE",
+    "confidence": 0.0,
+    "severity": "MEDIUM",
+    "cited_evidence_count": 0,
+    "flags": [
+     "high_limit_order_ratio"
+    ],
+    "failed": false
+   }
+  },
+  {
+   "event": "agent_done",
+   "data": {
+    "agent": "risk_auditor",
+    "rating": "LOW",
+    "confidence": 0.0,
+    "severity": "LOW",
+    "cited_evidence_count": 0,
+    "flags": [
+     "Adverse selection rate was 0.0% across 344 trades.",
+     "Trading activity was distributed with an hourly HHI of 0.10.",
+     "The busiest hour accounted for 14.8% of executions."
+    ],
+    "failed": false
+   }
+  },
+  {
+   "event": "agent_done",
+   "data": {
+    "agent": "fee_optimizer",
+    "rating": "OPTIMAL",
+    "confidence": 0.0,
+    "severity": "LOW",
+    "cited_evidence_count": 0,
+    "flags": [
+     "high_maker_ratio",
+     "low_fee_drag"
+    ],
+    "failed": false
+   }
+  },
+  {
+   "event": "debate_done",
+   "data": {
+    "round_count": 2,
+    "prosecution_summary": "Taker orders were 76 of 344 trades.",
+    "defense_summary": "Maker orders were 268 of 344 trades.",
+    "key_dispute": "The two sides disagreed on the cause of the costs; the audited figures are in the findings.",
+    "claim_count": 2,
+    "turns_ok": 4,
+    "turns_expected": 4
+   }
+  },
+  {
+   "event": "synthesis_done",
+   "data": {
+    "headline": "Executions incurred $23.96 in fees with >-0.01 bps median spread.",
+    "overallRating": "GOOD",
+    "findings": [],
+    "observations": [
+     {
+      "action_type": "none",
+      "text": "The liquidity scout rated the execution as good with low severity. The risk auditor found no adverse selection."
+     }
+    ],
+    "estimatedMonthlyCostUSD": 23.963822,
+    "degraded": false,
+    "degraded_reasons": []
+   }
+  },
+  {
+   "event": "gate_done",
+   "data": {
+    "verification": {
+     "proposed": 1,
+     "passed": 0,
+     "observations": 1,
+     "rejected": [],
+     "re_reasoned": 0,
+     "dropped": []
+    },
+    "grounding": {
+     "violations_first_pass": 0,
+     "regenerations": 0,
+     "redactions": [],
+     "fallbacks": [
+      {
+       "agent": "alpha_architect",
+       "field": "bestAlternative",
+       "fallback_text": true
+      }
+     ],
+     "duplicates_stripped": 0,
+     "numbers_checked": 33,
+     "faithfulness_first_pass": 1.0,
+     "faithfulness_after": 1.0,
+     "per_agent": {
+      "alpha_architect": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 1,
+       "fallback_text": true
+      },
+      "fee_optimizer": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 3,
+       "fallback_text": false
+      },
+      "liquidity_scout": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 3,
+       "fallback_text": false
+      },
+      "risk_auditor": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 4,
+       "fallback_text": false
+      },
+      "prosecution": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 9,
+       "fallback_text": false
+      },
+      "defense": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 4,
+       "fallback_text": false
+      },
+      "synthesis": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 9,
+       "fallback_text": false
+      }
+     }
+    },
+    "claims": {
+     "flagged_first_pass": 4,
+     "regenerated": true,
+     "redactions": [
+      {
+       "field": "narrative",
+       "sentence_index": 2,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      },
+      {
+       "field": "observations.0",
+       "sentence_index": 0,
+       "terms": [
+        "due to",
+        "unbacked: low"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "observations.0",
+       "sentence_index": 3,
+       "terms": [
+        "due to",
+        "opportunities",
+        "unbacked: optimal"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      }
+     ],
+     "debate_flagged": 9,
+     "debate_redactions": [
+      {
+       "field": "prosecution_summary",
+       "sentence_index": 0,
+       "terms": [
+        "could have"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "defense_summary",
+       "sentence_index": 0,
+       "terms": [
+        "exogenous",
+        "market-structure",
+        "whale"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.0",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.1",
+       "sentence_index": 0,
+       "terms": [
+        "missed",
+        "opportunities"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.2",
+       "sentence_index": 0,
+       "terms": [
+        "cont-kukanov-stoikov",
+        "unavoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.3",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.4",
+       "sentence_index": 0,
+       "terms": [
+        "execution error",
+        "market-structure"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "key_dispute",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "key_dispute",
+       "sentence_index": 1,
+       "terms": [
+        "cont-kukanov-stoikov",
+        "unavoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      }
+     ],
+     "specialist_redactions": [
+      {
+       "field": "alpha.bestAlternative",
+       "sentence_index": 0,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      },
+      {
+       "field": "alpha.flags.0",
+       "sentence_index": 0,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      }
+     ]
+    }
+   }
+  },
+  {
+   "event": "cited_values",
+   "data": {
+    "citedValues": {
+     "liquidity_scout": {
+      "recorded": 3,
+      "lines": [
+       {
+        "value": "268",
+        "unit": "count",
+        "fields": [
+         "liquidity.evidence_counts.limit_trades",
+         "liquidity.limit_order_count"
+        ]
+       },
+       {
+        "value": "76",
+        "unit": "count",
+        "fields": [
+         "liquidity.clean_market_count",
+         "liquidity.evidence_counts.clean_market_trades",
+         "liquidity.evidence_counts.market_trades",
+         "liquidity.market_order_count"
+        ]
+       },
+       {
+        "value": ">-0.01 bps",
+        "unit": "bps",
+        "fields": [
+         "liquidity.median_execution_bps",
+         "liquidity.median_spread_paid_bps"
+        ]
+       },
+       {
+        "value": "no",
+        "unit": "",
+        "fields": [
+         "liquidity.has_reversion_data"
+        ]
+       }
+      ],
+      "complete": true
+     },
+     "alpha_architect": {
+      "recorded": 1,
+      "lines": [],
+      "complete": true
+     },
+     "risk_auditor": {
+      "recorded": 4,
+      "lines": [
+       {
+        "value": "0.0%",
+        "unit": "%",
+        "fields": [
+         "risk.adverse_rate"
+        ]
+       },
+       {
+        "value": "344",
+        "unit": "count",
+        "fields": [
+         "risk.evidence_counts.all_trades",
+         "risk.evidence_counts.symbol_BTCUSDT",
+         "risk.total_trades"
+        ]
+       },
+       {
+        "value": "0.10",
+        "unit": "",
+        "fields": [
+         "risk.hour_hhi"
+        ]
+       },
+       {
+        "value": "14.8%",
+        "unit": "%",
+        "fields": [
+         "risk.top_hour_trade_fraction"
+        ]
+       }
+      ],
+      "complete": true
+     },
+     "fee_optimizer": {
+      "recorded": 3,
+      "lines": [
+       {
+        "value": "77.9%",
+        "unit": "%",
+        "fields": [
+         "fee.maker_ratio"
+        ]
+       },
+       {
+        "value": "$23.96",
+        "unit": "USD",
+        "fields": [
+         "fee.total_fee_paid_usd"
+        ]
+       },
+       {
+        "value": "10.0 bps",
+        "unit": "bps",
+        "fields": [
+         "fee.fee_drag_bps"
+        ]
+       }
+      ],
+      "complete": true
+     }
+    },
+    "benchmark": {
+     "state": "insufficient",
+     "direction": null,
+     "medianBps": null,
+     "fills": 0,
+     "statement": "Benchmark comparison: insufficient data (no market-order fill had a 5-minute VWAP)"
+    }
+   }
+  },
+  {
+   "event": "complete",
+   "data": {
+    "tradeContext": {
+     "userId": "demo-moderate",
+     "symbol": "BTCUSDT",
+     "regime": null,
+     "trade_count": 344,
+     "fee_packet_hash": "e793723c9ae41403",
+     "risk_packet_hash": "41d13620f6e8791b",
+     "liquidity_packet_hash": "f57d9cc5f47a517e",
+     "alpha_packet_hash": "0cd2c26a61e03159"
+    },
+    "liquidity": {
+     "agent": "liquidity_scout",
+     "liquidityRating": "GOOD",
+     "slippageRoot": "The trader executed 268 limit orders and 76 market orders, paying a median spread of >-0.01 bps with no adverse market fills.",
+     "cited_evidence": [],
+     "severity": "LOW",
+     "confidence": 0.0,
+     "flags": [],
+     "evidence_coverage_detail": {
+      "cited_count": 0,
+      "available_count": 12,
+      "coverage_score": 0.0
+     }
+    },
+    "alpha": {
+     "agent": "alpha_architect",
+     "alphaRating": "NEGATIVE",
+     "bestAlternative": "Alpha verdict: NEGATIVE.",
+     "cited_evidence": [],
+     "severity": "MEDIUM",
+     "confidence": 0.0,
+     "flags": [
+      "high_limit_order_ratio"
+     ],
+     "evidence_coverage_detail": {
+      "cited_count": 0,
+      "available_count": 4,
+      "coverage_score": 0.0
+     }
+    },
+    "risk": {
+     "agent": "risk_auditor",
+     "riskLevel": "LOW",
+     "cited_evidence": [],
+     "severity": "LOW",
+     "confidence": 0.0,
+     "flags": [
+      "Adverse selection rate was 0.0% across 344 trades.",
+      "Trading activity was distributed with an hourly HHI of 0.10.",
+      "The busiest hour accounted for 14.8% of executions."
+     ],
+     "evidence_coverage_detail": {
+      "cited_count": 0,
+      "available_count": 12,
+      "coverage_score": 0.0
+     }
+    },
+    "fee": {
+     "agent": "fee_optimizer",
+     "feeRating": "OPTIMAL",
+     "recommendedAction": "The trader executed 77.9% of orders as maker, keeping total fee cost at $23.96 with a drag of 10.0 bps.",
+     "cited_evidence": [],
+     "severity": "LOW",
+     "confidence": 0.0,
+     "flags": [
+      "high_maker_ratio",
+      "low_fee_drag"
+     ],
+     "evidence_coverage_detail": {
+      "cited_count": 0,
+      "available_count": 12,
+      "coverage_score": 0.0
+     }
+    },
+    "synthesis": {
+     "headline": "Executions incurred $23.96 in fees with >-0.01 bps median spread.",
+     "narrative": "The trader executed 344 trades, paying $23.96 in total fees. The median spread paid was >-0.01 bps.",
+     "findings": [],
+     "observations": [
+      {
+       "action_type": "none",
+       "text": "The liquidity scout rated the execution as good with low severity. The risk auditor found no adverse selection."
+      }
+     ],
+     "conflictLedger": [
+      {
+       "between": "fee_optimizer vs alpha_architect",
+       "rule_applied": "Fee > Risk > Liquidity > Alpha",
+       "winner": "fee_optimizer"
+      }
+     ],
+     "overallRating": "GOOD",
+     "estimatedMonthlyCostUSD": 23.963822
+    },
+    "totalLatencyMs": 46699.15,
+    "modelUsage": {
+     "specialists_model": "groq/qwen/qwen3.8-27b",
+     "debate_model": "groq/openai/gpt-oss-20b",
+     "synthesis_model": "groq/qwen/qwen3.8-27b"
+    },
+    "tokenUsage": {
+     "prompt_tokens": 13904,
+     "completion_tokens": 1913,
+     "total_tokens": 15817,
+     "n_calls": 10
+    },
+    "grounding": {
+     "violations_first_pass": 0,
+     "regenerations": 0,
+     "redactions": [],
+     "fallbacks": [
+      {
+       "agent": "alpha_architect",
+       "field": "bestAlternative",
+       "fallback_text": true
+      }
+     ],
+     "duplicates_stripped": 0,
+     "numbers_checked": 33,
+     "faithfulness_first_pass": 1.0,
+     "faithfulness_after": 1.0,
+     "per_agent": {
+      "alpha_architect": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 1,
+       "fallback_text": true
+      },
+      "fee_optimizer": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 3,
+       "fallback_text": false
+      },
+      "liquidity_scout": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 3,
+       "fallback_text": false
+      },
+      "risk_auditor": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 4,
+       "fallback_text": false
+      },
+      "prosecution": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 9,
+       "fallback_text": false
+      },
+      "defense": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 4,
+       "fallback_text": false
+      },
+      "synthesis": {
+       "violations_first_pass": 0,
+       "regenerated": false,
+       "faithfulness_after": 1.0,
+       "values_cited": 9,
+       "fallback_text": false
+      }
+     }
+    },
+    "claims": {
+     "flagged_first_pass": 4,
+     "regenerated": true,
+     "redactions": [
+      {
+       "field": "narrative",
+       "sentence_index": 2,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      },
+      {
+       "field": "observations.0",
+       "sentence_index": 0,
+       "terms": [
+        "due to",
+        "unbacked: low"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "observations.0",
+       "sentence_index": 3,
+       "terms": [
+        "due to",
+        "opportunities",
+        "unbacked: optimal"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      }
+     ],
+     "debate_flagged": 9,
+     "debate_redactions": [
+      {
+       "field": "prosecution_summary",
+       "sentence_index": 0,
+       "terms": [
+        "could have"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "defense_summary",
+       "sentence_index": 0,
+       "terms": [
+        "exogenous",
+        "market-structure",
+        "whale"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.0",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.1",
+       "sentence_index": 0,
+       "terms": [
+        "missed",
+        "opportunities"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.2",
+       "sentence_index": 0,
+       "terms": [
+        "cont-kukanov-stoikov",
+        "unavoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.3",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "debate.claims.4",
+       "sentence_index": 0,
+       "terms": [
+        "execution error",
+        "market-structure"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "key_dispute",
+       "sentence_index": 0,
+       "terms": [
+        "avoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      },
+      {
+       "field": "key_dispute",
+       "sentence_index": 1,
+       "terms": [
+        "cont-kukanov-stoikov",
+        "unavoidable"
+       ],
+       "action_types": [
+        "maker_instead_of_taker"
+       ]
+      }
+     ],
+     "specialist_redactions": [
+      {
+       "field": "alpha.bestAlternative",
+       "sentence_index": 0,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      },
+      {
+       "field": "alpha.flags.0",
+       "sentence_index": 0,
+       "terms": [
+        "opportunity"
+       ],
+       "action_types": []
+      }
+     ]
+    },
+    "verification": {
+     "proposed": 1,
+     "passed": 0,
+     "observations": 1,
+     "rejected": [],
+     "re_reasoned": 0,
+     "dropped": []
+    },
+    "debate_transcript": {
+     "round_count": 2,
+     "prosecution_summary": "Taker orders were 76 of 344 trades.",
+     "defense_summary": "Maker orders were 268 of 344 trades.",
+     "key_dispute": "The two sides disagreed on the cause of the costs; the audited figures are in the findings.",
+     "debate_latency_ms": 8440.49,
+     "turns_expected": 4,
+     "turns_ok": 4,
+     "failed_turns": [],
+     "claims": [
+      {
+       "side": "prosecution",
+       "claim_id": "P0",
+       "claim_text": "Taker orders were 76 of 344 trades.",
+       "evidence_keys": [
+        "taker_count",
+        "trade_count"
+       ],
+       "rebuts": null
+      },
+      {
+       "side": "defense",
+       "claim_id": "D0",
+       "claim_text": "Maker orders were 268 of 344 trades.",
+       "evidence_keys": [
+        "maker_count",
+        "trade_count"
+       ],
+       "rebuts": null
+      }
+     ]
+    },
+    "run_id": null,
+    "degraded": false,
+    "degraded_reasons": [],
+    "n_calls_expected": 9,
+    "n_calls_ok": 9,
+    "cached": true,
+    "llm_calls": [
+     {
+      "role": "specialist",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 771.27,
+      "tokens": 808,
+      "prompt_tokens": 646,
+      "completion_tokens": 162,
+      "outcome": "ok"
+     },
+     {
+      "role": "specialist",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 862.38,
+      "tokens": 860,
+      "prompt_tokens": 692,
+      "completion_tokens": 168,
+      "outcome": "ok"
+     },
+     {
+      "role": "specialist",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 930.88,
+      "tokens": 1011,
+      "prompt_tokens": 847,
+      "completion_tokens": 164,
+      "outcome": "ok"
+     },
+     {
+      "role": "specialist",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 741.01,
+      "tokens": 865,
+      "prompt_tokens": 669,
+      "completion_tokens": 196,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 737.6,
+      "tokens": 1580,
+      "prompt_tokens": 1360,
+      "completion_tokens": 220,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 633.62,
+      "tokens": 1691,
+      "prompt_tokens": 1501,
+      "completion_tokens": 190,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 810.97,
+      "tokens": 1655,
+      "prompt_tokens": 1431,
+      "completion_tokens": 224,
+      "outcome": "ok"
+     },
+     {
+      "role": "debate",
+      "provider": "groq",
+      "model": "openai/gpt-oss-20b",
+      "attempt": 1,
+      "latency_ms": 6046.49,
+      "tokens": 1760,
+      "prompt_tokens": 1532,
+      "completion_tokens": 228,
+      "outcome": "ok"
+     },
+     {
+      "role": "synthesis",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 6266.61,
+      "tokens": 2807,
+      "prompt_tokens": 2554,
+      "completion_tokens": 253,
+      "outcome": "ok"
+     },
+     {
+      "role": "synthesis",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "attempt": 1,
+      "latency_ms": 30584.34,
+      "tokens": 2780,
+      "prompt_tokens": 2672,
+      "completion_tokens": 108,
+      "outcome": "ok"
+     }
+    ],
+    "prompt_version": "1.8.0",
+    "metrics_version": "1.4.0",
+    "claim_rules_version": "1.4.0",
+    "route_config_hash": "9c3af0624a402f81"
+   }
+  }
+ ]
+}

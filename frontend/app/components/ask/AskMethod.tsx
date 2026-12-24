@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Banner } from '../../ui/Banner'
 import { Button } from '../../ui/Button'
 import { Field } from '../../ui/Field'
+import { WakingNote } from './WakingNote'
 import { describeRag, passageOf, RAG_COPY, type RagView } from '../../lib/rag/ragView'
 
 export const METHOD_CHIPS = [
@@ -59,6 +60,7 @@ export function AskMethod({ mlBaseUrl, accessToken, demoId, testId = 'ask-method
         ))}
       </ul>
 
+      <WakingNote busy={busy} />
       {view?.error ? <div data-testid="rag-error" className="max-w-[640px]"><Banner kind="refused" title={view.error} /></div> : null}
       {view?.state === 'refused' ? <div data-testid="rag-refused" className="max-w-[640px]"><Banner kind="info" title={view.headline ?? ''} /></div> : null}
       {view?.state === 'no-answer' ? <p className="max-w-[640px] text-[15px] text-ui-ink" data-testid="rag-no-answer">{view.headline}</p> : null}

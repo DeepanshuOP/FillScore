@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { MarketingNav } from '../components/marketing/MarketingNav'
 import { HowItReads } from '../components/marketing/HowItReads'
 import SiteFooter from '../components/SiteFooter'
+import { siteFetch } from '../lib/demo/store'
 import { serverApiBase } from '../lib/serverApiBase'
 import { gradeView, type GradeView } from '../dashboard/headline'
 import { gradeParts, type GradePart } from '../dashboard/scoreV2'
@@ -11,7 +12,7 @@ import { Button } from '../ui/v8/Button'
  *  under the e2e flag (its demo values change each run); a failed read is `null` and the page prints no stamp, never a made-up letter. */
 async function demoGrade(): Promise<{ grade: GradeView | null; parts: GradePart[] | null }> {
   try {
-    const r = await fetch(`${serverApiBase()}/audit/v2?userId=demo-moderate`, process.env.FILLSCORE_E2E ? { cache: 'no-store' } : { next: { revalidate: 600 } })
+    const r = await siteFetch(`${serverApiBase()}/audit/v2?userId=demo-moderate`, process.env.FILLSCORE_E2E ? { cache: 'no-store' } : { next: { revalidate: 600 } })
     const body = await r.json().catch(() => null)
     return { grade: gradeView(r.status, body), parts: gradeParts(r.status, body) }
   } catch {

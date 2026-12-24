@@ -1,0 +1,27 @@
+{
+  "_source": "The three published v1 audits (scoring v1, frozen), as GET /api/audit/score served them on 2026-12-24. The fields the route adds on read (componentMeans, feesUnpriced, v1Computed, current) are left out. Never edit a value here: the grades are locked.",
+  "demo-disciplined": {
+    "_id": "6a5df0ac61b64995a36864a7", "accountId": "demo-disciplined", "userId": "demo-disciplined", "dataSource": "synthetic-demo", "exchange": "binance", "__v": 0,
+    "period": { "start": "2024-01-01T03:07:00.003Z", "end": "2024-01-31T19:40:31.495Z" },
+    "breakdown": { "avgSlippageBps": 0, "avgFeeDragBps": 9.999999999999998, "makerRatio": 1, "bestHour": 11, "worstHour": 19, "bestSymbol": "BTCUSDT", "worstSymbol": "SOLUSDT" },
+    "avgFillScore": 95.88542572161496, "fillGrade": "A", "estimatedLossUSD": 14.561393167529905, "totalNotional": 18201.74145941238, "totalTrades": 145,
+    "recommendations": ["Your best-performing symbol is BTCUSDT (avg score: 96.2). Your execution quality is most consistent there."],
+    "createdAt": "2026-07-20T09:55:56.339Z", "updatedAt": "2026-07-20T09:55:56.339Z"
+  },
+  "demo-moderate": {
+    "_id": "6a5df0ac61b64995a36864a8", "accountId": "demo-moderate", "userId": "demo-moderate", "dataSource": "synthetic-demo", "exchange": "binance", "__v": 0,
+    "period": { "start": "2024-01-01T05:28:25.327Z", "end": "2024-01-31T14:25:30.214Z" },
+    "breakdown": { "avgSlippageBps": 0.2630317141290307, "avgFeeDragBps": 9.999999999999995, "makerRatio": 0.6612903225806451, "bestHour": 11, "worstHour": 1, "bestSymbol": "BTCUSDT", "worstSymbol": "BNBUSDT" },
+    "avgFillScore": 84.80888516669383, "fillGrade": "B", "estimatedLossUSD": 35.720506453124706, "totalNotional": 44650.63306640591, "totalTrades": 248,
+    "recommendations": [],
+    "createdAt": "2026-07-20T09:55:56.924Z", "updatedAt": "2026-07-20T09:55:56.924Z"
+  },
+  "demo-aggressive": {
+    "_id": "6a5df0ad61b64995a36864a9", "accountId": "demo-aggressive", "userId": "demo-aggressive", "dataSource": "synthetic-demo", "exchange": "binance", "__v": 0,
+    "period": { "start": "2024-01-01T00:06:01.860Z", "end": "2024-01-31T22:52:26.850Z" },
+    "breakdown": { "avgSlippageBps": 1.485489910450404, "avgFeeDragBps": 9.999999999999991, "makerRatio": 0.2268370607028754, "bestHour": 12, "worstHour": 6, "bestSymbol": "ETHUSDT", "worstSymbol": "SOLUSDT" },
+    "avgFillScore": 60.67469266790485, "fillGrade": "C", "estimatedLossUSD": 49.57953578693539, "totalNotional": 61974.41973366926, "totalTrades": 313,
+    "recommendations": [],
+    "createdAt": "2026-07-20T09:55:57.349Z", "updatedAt": "2026-07-20T09:55:57.349Z"
+  }
+}

@@ -5,38 +5,33 @@ import { useEffect, useState } from 'react'
 import { apiBase } from '../../lib/apiBase'
 import { ValueState } from '../../ui/ValueState'
 import { buttonClass } from '../../ui/buttonClass'
-import { costParts, describeHeadline, gradeView, totalBpsLabel, type CostPart, type GradeView, type Headline } from '../../dashboard/headline'
-import { orderCountsOf, type OrderCounts } from '../../dashboard/ordersTable'
+import { totalBpsLabel } from '../../dashboard/headline'
 import { DEMO_PROFILES } from '../../utils/demoProfiles'
-import { monthLabel } from '../../utils/periodLabel'
 import { money } from '../../lib/format'
-
-type Card = { counts: OrderCounts | null; headline: Headline | null; parts: CostPart[] | null; period: string | null; grade: GradeView | null }
+import { demoCard, demoCardPaths, type DemoCard } from './demoCard'
 
 const read = (path: string) => fetch(`${apiBase()}${path}`).then(async (r) => ({ status: r.status, body: r.ok ? await r.json() : null }))
 
 /**
  * The demo entry (/demo): the three synthetic traders as three cards. A card carries the trader's name and one-line description, the
  * measured grade, the total cost and the three parts it is made of, the orders, the period, the synthetic line and an Open button that
- * leads to that trader's audit. Every figure is read from the API (the server's values); one that did not load reads "not computed",
+ * leads to that trader's audit. Every figure is the API's own, sent with the page from the stored demo answers (`initial`) or, where those
+ * are off, read by the browser; one that did not load reads "not computed",
  * never zero, and a grade that was not served leaves its place empty. The synthetic line is on every card (invariant I5).
  */
-export function DemoChoice() {
-  const [data, setData] = useState<Record<string, Card | 'error'>>({})
+export function DemoChoice({ initial }: { initial?: Record<string, DemoCard> | null } = {}) {
+  const [data, setData] = useState<Record<string, DemoCard | 'error'>>(initial ?? {})
   useEffect(() => {
+    if (initial) return          // the figures came with the page
     let live = true
     for (const d of DEMO_PROFILES) {
-      const q = `?userId=${d.id}`
-      Promise.all([read(`/audit/score${q}`), read(`/audit/orders-summary${q}`), read(`/audit/v2${q}`).catch(() => null)]).then(([score, orders, v2]) => {
-        const p = (score.body as { period?: { start: string; end: string } } | null)?.period
-        if (live) setData((s) => ({ ...s, [d.id]: {
-          counts: orderCountsOf(orders.body), headline: describeHeadline(orders.body, true), parts: costParts(orders.body),
-          period: p ? monthLabel(p.start, p.end) : null, grade: v2 ? gradeView(v2.status, v2.body) : null,
-        } }))
-      }).catch(() => { if (live) setData((s) => ({ ...s, [d.id]: 'error' })) })
+      const [score, orders, v2] = demoCardPaths(d.id)
+      Promise.all([read(score), read(orders), read(v2).catch(() => null)])
+        .then(([s1, o, g]) => { if (live) setData((s) => ({ ...s, [d.id]: demoCard(s1.body, o.body, g) })) })
+        .catch(() => { if (live) setData((s) => ({ ...s, [d.id]: 'error' })) })
     }
     return () => { live = false }
-  }, [])
+  }, [initial])
 
   return (
     <ul className="s-traders" data-testid="demo-choice">

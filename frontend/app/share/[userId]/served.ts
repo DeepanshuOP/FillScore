@@ -1,3 +1,4 @@
+import { siteFetch } from '../../lib/demo/store';
 import { serverApiBase } from '../../lib/serverApiBase';
 import type { ShareCardData } from './shareCard';
 
@@ -10,7 +11,7 @@ import type { ShareCardData } from './shareCard';
 export async function fetchShareCard(userId: string, revalidate: number): Promise<ShareCardData | null> {
   try {
     // cached for `revalidate` seconds; not under the e2e flag (its demo values change every run and Next keeps its data cache across builds)
-    const r = await fetch(`${serverApiBase()}/audit/share/${encodeURIComponent(userId)}`, process.env.FILLSCORE_E2E ? { cache: 'no-store' } : { next: { revalidate } });
+    const r = await siteFetch(`${serverApiBase()}/audit/share/${encodeURIComponent(userId)}`, process.env.FILLSCORE_E2E ? { cache: 'no-store' } : { next: { revalidate } });
     if (!r.ok) return null;
     const b = await r.json() as Partial<ShareCardData> | null;
     const num = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
