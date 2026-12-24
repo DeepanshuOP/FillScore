@@ -504,6 +504,12 @@
  ],
  "traders": [
   {
+   "v1": {
+    "letter": "A",
+    "value": 95.88542572161496,
+    "text": "95.9",
+    "earlier": true
+   },
    "id": "demo-disciplined",
    "name": "Limit orders, daytime",
    "tagline": "Every order a limit order, placed in the UTC daytime.",
@@ -526,6 +532,12 @@
    "orders": "144"
   },
   {
+   "v1": {
+    "letter": "B",
+    "value": 84.80888516669383,
+    "text": "84.8",
+    "earlier": true
+   },
    "id": "demo-moderate",
    "name": "Mixed orders, mixed hours",
    "tagline": "Limit and market orders, placed by day and in the evening (UTC).",
@@ -548,6 +560,12 @@
    "orders": "245"
   },
   {
+   "v1": {
+    "letter": "C",
+    "value": 60.67469266790485,
+    "text": "60.7",
+    "earlier": true
+   },
    "id": "demo-aggressive",
    "name": "Market orders, night",
    "tagline": "Mostly market orders, placed at night (UTC).",

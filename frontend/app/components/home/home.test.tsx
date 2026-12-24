@@ -28,7 +28,7 @@ describe('sections with demo figures', () => {
     const html = renderToStaticMarkup(<Traders />)
     for (const t of data.traders) {
       expect(html).toContain(`href="/app?userId=${t.id}"`)
-      expect(text(html)).toContain(`${t.score.text} of 100, range ${t.low.text} to ${t.high.text}`)
+      expect(text(html)).toContain(`Range ${t.low.text} to ${t.high.text}`)
     }
   })
 })

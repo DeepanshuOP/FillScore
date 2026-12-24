@@ -16,6 +16,8 @@ import { costByDayView } from '../app/dashboard/costByDayView'
 import { describeStrip } from '../app/dashboard/costStrip'
 import { describeHeadline, gradeView, totalBpsLabel } from '../app/dashboard/headline'
 import { money } from '../app/lib/format'
+import { demoBody } from '../app/lib/demo/store'
+import { ruleBased } from '../app/ui/v8/home/gradeTiles'
 import { DEMO_PROFILES } from '../app/utils/demoProfiles'
 
 const at = (...p: string[]) => resolve(__dirname, ...p)
@@ -55,7 +57,10 @@ export function buildHomeData() {
       const h = describeHeadline(t.ordersBody, true)
       if (!g || g.kind !== 'graded' || !h) throw new Error(`${d.id} did not build`)
       const [low, high] = t.v2Body.result.band as [number, number]
+      const v1 = ruleBased(demoBody(`/audit/score?userId=${d.id}`))   // the published v1 audit, as the API serves it
+      if (!v1) throw new Error(`${d.id} has no stored v1 grade`)
       return {
+        v1: { letter: v1.letter, value: v1.score, text: v1.score.toFixed(1), earlier: v1.earlier },
         id: d.id, name: d.archetype, tagline: d.tagline, letter: g.letter, version: g.scoringVersion,
         score: { value: g.score, text: g.score.toFixed(1) }, low: { value: low, text: low.toFixed(1) }, high: { value: high, text: high.toFixed(1) },
         usd: money(h.totalUsd) as string, bps: totalBpsLabel(h) as string,

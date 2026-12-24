@@ -13,7 +13,7 @@ export type V8Tile = Omit<TileSpec, 'id'> & { id: GradeTileId }
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
 /** The rule-based grade as the score route served it: the letter and the average fill score, or null when either is missing. */
-function ruleBased(score: unknown): { letter: string; score: number; earlier: boolean } | null {
+export function ruleBased(score: unknown): { letter: string; score: number; earlier: boolean } | null {
   const s = score as { fillGrade?: unknown; avgFillScore?: unknown; v1Computed?: unknown } | null
   if (!s || typeof s.fillGrade !== 'string' || s.fillGrade === '' || !fin(s.avgFillScore)) return null
   // a rebuilt demo: the stored v1 audit describes the earlier trades (routes/audit.ts: `v1Computed` false)

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { CodeCard, type CodeTab } from '../../ui/v8/CodeCard'
 import { Button } from '../../ui/v8/Button'
 import data from '../../lib/home/home-data.json'
+import { GradePair } from '../marketing/GradePair'
 import { AskDemo } from './AskDemo'
 import { DayChart } from './DayChart'
 import { HashPanel } from './HashPanel'
@@ -87,7 +88,7 @@ export function Agents({ tabs }: { tabs: CodeTab[] }) {
 const LO = 90, HI = 100   // the drawn part of the 0 to 100 scale
 const place = (v: number) => `${((v - LO) / (HI - LO)) * 100}%`
 
-/** The three demo accounts as one ledger: grade with its range on a shared 90 to 100 scale, cost, and a way in. */
+/** The three demo accounts as one ledger: the measured score with its range on a shared 90 to 100 scale, the earlier grade, the cost, and a way in. */
 export function Traders() {
   return (
     <section className="s-sec" aria-labelledby="demos-title">
@@ -97,20 +98,17 @@ export function Traders() {
           <li key={t.id}>
             <Link href={`/app?userId=${t.id}`}>
               <div><h3>{t.name}</h3><p>{t.tagline}</p></div>
-              <div className="s-ledger-grade">
-                <span className="s-ledger-letter">{t.letter}</span>
-                <span className="s-range">
-                  <b>{t.score.text}</b> of 100, range {t.low.text} to {t.high.text}
-                  <span className="s-range-track" aria-hidden="true"><i style={{ left: place(t.low.value), width: `${((t.high.value - t.low.value) / (HI - LO)) * 100}%` }} /><u style={{ left: place(t.score.value) }} /></span>
-                </span>
-              </div>
+              <GradePair version={t.version} earlier={t.v1.earlier} measured={{ letter: t.letter, score: t.score.text }} v1={{ letter: t.v1.letter, score: t.v1.text }}>
+                Range {t.low.text} to {t.high.text}
+                <span className="s-range-track" aria-hidden="true"><i style={{ left: place(t.low.value), width: `${((t.high.value - t.low.value) / (HI - LO)) * 100}%` }} /><u style={{ left: place(t.score.value) }} /></span>
+              </GradePair>
               <div className="s-ledger-cost"><b>{t.usd}</b><span>{t.bps}, {t.orders} orders</span></div>
               <span className="s-ledger-open">Open</span>
             </Link>
           </li>
         ))}
       </ul>
-      <p className="s-note">Three synthetic traders on real Binance prices of January 2024, scored with version 2.3.0. The bars show 90 to 100 of the scale.</p>
+      <p className="s-note">Three synthetic traders on real Binance prices of January 2024. The two grades measure different things: the measured score (scoring 2.3.0) reads each fill against the market around it, and the rule-based grade (scoring v1) was published for the trades these accounts had before. The bars show 90 to 100 of the scale.</p>
     </section>
   )
 }
