@@ -97,7 +97,7 @@ jobs:
       - run: npm run build
         working-directory: frontend
 
-  mcp:   # the read-only MCP server (mcp-server/): tools, and the real server process end to end
+  mcp-node:   # the read-only MCP server (mcp-server/): tools, and the real server process end to end
     runs-on: ubuntu-24.04
     strategy:
       matrix:
@@ -114,6 +114,14 @@ jobs:
       - run: npm test
         working-directory: mcp-server
       - run: python3 scripts/audit_gate.py npm mcp-server
+
+  # One check named "mcp" for the three Node versions: Vercel and the branch rule wait for exactly this name.
+  mcp:
+    needs: [mcp-node]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ needs.mcp-node.result }}" = "success"
 
   ml-service:
     runs-on: ubuntu-24.04

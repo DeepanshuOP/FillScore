@@ -181,7 +181,7 @@ def test_the_ml_image_installs_from_the_lock_file_and_ci_audits_every_tier_insid
                    "audit_gate.py pip requirements.lock"):
         assert needle in ci
     import yaml
-    assert list(yaml.safe_load(ci)["jobs"]) == ["secrets", "backend", "frontend", "mcp", "ml-service", "eval", "e2e"]
+    assert list(yaml.safe_load(ci)["jobs"]) == ["secrets", "backend", "frontend", "mcp-node", "mcp", "ml-service", "eval", "e2e"]
 
 
 def test_the_committed_allowlist_is_valid_and_every_entry_is_recorded_in_security_md():
