@@ -64,6 +64,15 @@ describe('describeAsk', () => {
     expect(describeAsk(401, null).usageLink).toBeFalsy();
     expect(describeAsk(503, { detail: { code: 'MODEL_UNAVAILABLE' } }).usageLink).toBeFalsy();
   });
+  // order of 2026-12-24: an answer that names orders opens their receipts. The ids are the ones code placed, never read from the sentence.
+  it('lists the orders whose ids code placed in the answer, once each and in their order', () => {
+    const v = describeAsk(200, ok({ answer: 'The costliest order was o-2, at $3.31. Order o-9 was among them; ord-made-up was not placed.', values: [
+      { placeholder: 'costliest.orders.0.order_id', shown: 'o-2' }, { placeholder: 'costliest.orders.0.cost_usd', shown: '$3.31' },
+      { placeholder: 'costliest.orders.1.order_id', shown: 'o-9' }, { placeholder: 'costliest.orders.0.order_id', shown: 'o-2' }] }));
+    expect(v.orderIds).toEqual(['o-2', 'o-9']);
+    expect(describeAsk(200, ok()).orderIds).toEqual([]);
+    expect(describeAsk(500, null).orderIds).toEqual([]);
+  });
   it('the static copy has no advice, cause or call to action', () => {
     const bad = /\b(should|recommend\w*|consider|better to|ought|must|opportunit\w*|could (have|save)|saved|savings?|because|due to|caused by|worth)\b/i;
     for (const s of Object.values(ASK_COPY)) expect(s, s).not.toMatch(bad);

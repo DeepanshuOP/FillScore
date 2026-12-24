@@ -23,11 +23,13 @@ const body = (fills: unknown[]) => ({ order, fills, decomposition: fills.length 
 let root: ReturnType<typeof createRoot> | null = null
 afterEach(() => { act(() => root?.unmount()); root = null; document.body.innerHTML = '' })
 
-async function open(b: unknown) {
+const asked: string[] = []
+async function open(b: unknown, symbol: string | undefined = 'BTCUSDT', byId = false) {
   const host = document.createElement('div'); document.body.appendChild(host)
   root = createRoot(host)
-  const request = async () => ({ status: 200, body: b })
-  await act(async () => { root!.render(<OrderReplay open onOpenChange={() => {}} orderId="o9" symbol="BTCUSDT" query="?userId=demo-moderate" request={request} demo />) })
+  asked.length = 0
+  const request = async (path: string) => { asked.push(path); return { status: 200, body: b } }
+  await act(async () => { root!.render(<OrderReplay open onOpenChange={() => {}} orderId="o9" symbol={byId ? undefined : symbol} query="?userId=demo-moderate" request={request} demo />) })
   await act(async () => { await Promise.resolve() })
   return {
     all: document.querySelector('[data-testid="explain-replay"]')?.textContent ?? '',
@@ -35,6 +37,23 @@ async function open(b: unknown) {
     total: document.querySelector('.fs-totalline')?.textContent ?? '',
   }
 }
+
+// Order of 2026-12-24: an Ask answer names an order by its id only.
+describe('the symbol of a receipt', () => {
+  it('is asked for by id alone when it is not known, and the order\'s own symbol is shown', async () => {
+    const r = await open(body([]), undefined, true)
+    expect(asked).toEqual(['/audit/orders/o9/replay?userId=demo-moderate'])
+    expect(r.all).toContain('BTCUSDT BUY LIMIT')
+  })
+  it('narrows the question when it is known, and an order that is not in the list is not asked for', async () => {
+    await open(body([]))
+    expect(asked).toEqual(['/audit/orders/o9/replay?userId=demo-moderate&symbol=BTCUSDT'])
+    act(() => root!.unmount())
+    const r = await open(body([]), '')
+    expect(asked).toEqual([])
+    expect(r.all).toContain('This order was not found for this account.')
+  })
+})
 
 describe('the receipt of an order with no fills', () => {
   it('says it did not trade and prints only the unfilled (modelled) line and the total', async () => {

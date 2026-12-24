@@ -130,7 +130,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
   const [dashboardMode, setDashboardMode] = useState<'demo' | 'real' | null>(initial ? 'demo' : null);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
-  const [tapeReceipt, setTapeReceipt] = useState<{ row: OrderRow; origin: DOMRect | null; focus: HTMLElement | null } | null>(null);
+  const [tapeReceipt, setTapeReceipt] = useState<{ orderId: string; symbol?: string; row?: OrderRow; origin: DOMRect | null; focus: HTMLElement | null } | null>(null);
   const [tapeOpen, setTapeOpen] = useState(false);
   const [methodOpen, setMethodOpen] = useState(false);
 
@@ -285,7 +285,13 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
 
   const openOrder = (row: OrderRow, origin: DOMRect | null) => {
     if (!row.orderId) return
-    setTapeReceipt({ row, origin, focus: document.activeElement instanceof HTMLElement ? document.activeElement : null })
+    setTapeReceipt({ orderId: row.orderId, symbol: row.symbol, row, origin, focus: document.activeElement instanceof HTMLElement ? document.activeElement : null })
+    setTapeOpen(true)
+  };
+  /** An order named by an Ask answer: its id, and its symbol when the answer carries one. */
+  const openAsked = (orderId: string, symbol?: string) => {
+    const el = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setTapeReceipt({ orderId, symbol, origin: el?.getBoundingClientRect() ?? null, focus: el })
     setTapeOpen(true)
   };
   // design v5 (PROPOSAL §3.2): one primary action, the rest behind "⋯"
@@ -365,9 +371,9 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
                     <GradesCard grade={grade} band={gradeBand} v1={{ grade: audit.fillGrade, score: audit.avgFillScore }} windowed={windowQs !== ''} isDemo={isDemoData} stampPeriod={scope} />
                   </div>
                   {dashboardMode === 'demo' && resolvedUserId
-                    ? <AskHome mode="demo" demoId={resolvedUserId} signedIn={!!accessToken} scope={scope} />
+                    ? <AskHome mode="demo" demoId={resolvedUserId} signedIn={!!accessToken} scope={scope} onOpenOrder={openAsked} />
                     : headline
-                      ? <AskHome mode="live" mlBaseUrl={ML_URL} accessToken={accessToken} scope={scope} />
+                      ? <AskHome mode="live" mlBaseUrl={ML_URL} accessToken={accessToken} scope={scope} onOpenOrder={openAsked} />
                       : <AskHome mode="blocked" accessToken={accessToken} />}
                   <CoveragePanel request={explainRequest} query={query} />
                 </div>
@@ -399,7 +405,7 @@ function DashboardContent({ view, initial }: { view: View; initial?: DemoInitial
             {(view === 'costs' || view === 'home') && tapeReceipt && dashboardMode !== null && (
               // its own boundary: it first loads on a click, and it is never in the server's HTML
               <Suspense fallback={null}>
-                <OrderReplay open={tapeOpen} onOpenChange={setTapeOpen} orderId={tapeReceipt.row.orderId} symbol={tapeReceipt.row.symbol}
+                <OrderReplay open={tapeOpen} onOpenChange={setTapeOpen} orderId={tapeReceipt.orderId} symbol={tapeReceipt.symbol}
                   query={query} request={explainRequest} row={tapeReceipt.row} origin={tapeReceipt.origin} demo={dashboardMode === 'demo'}
                   evidenceHref={dashboardMode === 'real' ? viewHref('reports', shellUser, !!accessToken) : undefined}
                   onCloseAutoFocus={(e) => { const el = tapeReceipt.focus; if (el?.isConnected) { e.preventDefault(); el.focus() } }} />

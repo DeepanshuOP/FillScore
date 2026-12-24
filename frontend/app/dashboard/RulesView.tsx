@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Card, LoadError, PartSwatch, Skeleton } from '../ui/blocks';
+import { cn } from '../../lib/utils';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
 import { textTime } from '../lib/format';
@@ -41,7 +42,9 @@ function StateMark({ state, label }: { state: string; label: string }) {
  */
 export default function RulesView({ query, readOnly, request }: Props) {
   const [showDismissed, setShowDismissed] = useState(false);
-  const [served, reload] = useServed(request, withParams('/audit/exceptions', query, showDismissed ? { includeDismissed: '1' } : {}));
+  const [rule, setRule] = useState<string | null>(null);         // the list holds only the orders that met this rule; the server cuts it
+  const filters = { ...(showDismissed ? { includeDismissed: '1' } : {}), ...(rule ? { rule } : {}) };
+  const [served, reload] = useServed(request, withParams('/audit/exceptions', query, filters));
   const [held, setHeld] = useState<QueueApi | null>(null);
   const [more, setMore] = useState<{ of: QueueApi; items: QueueItemApi[] } | null>(null);   // the pages after the first, appended by "Show more"
   const [loadingMore, setLoadingMore] = useState(false);
@@ -59,7 +62,7 @@ export default function RulesView({ query, readOnly, request }: Props) {
     if (!first || loadingMore) return;
     setLoadingMore(true); setFailed(null);
     try {
-      const r = await request(withParams('/audit/exceptions', query, { ...(showDismissed ? { includeDismissed: '1' } : {}), offset: String(loaded) }));
+      const r = await request(withParams('/audit/exceptions', query, { ...filters, offset: String(loaded) }));
       if (r.status === 200) setMore({ of: first, items: [...added, ...(r.body as QueueApi).items] });
       else setFailed('The next orders could not be loaded.');
     } catch { setFailed('The next orders could not be loaded.'); } finally { setLoadingMore(false); }
@@ -75,7 +78,8 @@ export default function RulesView({ query, readOnly, request }: Props) {
   const q = first ? describeQueue(200, { ...first, items: [...first.items, ...added] }) : null;
   const counts = first?.reviewCounts;
   const facts = first ? ruleFacts(first) : [];
-  const moreInfo = first ? queueMore(first, loaded) : null;
+  const fact = facts.find((f) => f.key === rule) ?? null;
+  const moreInfo =first ? queueMore(first, loaded) : null;
 
   return (
     <div data-testid="explain-panel" className="flex flex-col gap-4">
@@ -91,15 +95,26 @@ export default function RulesView({ query, readOnly, request }: Props) {
           ) : (
             <div className="fa-refresh flex flex-col gap-4" data-stale={served.state === 'loading' || undefined}>
               {facts.length ? (
-                <dl className="grid gap-px overflow-hidden rounded-lg border border-ui-rule bg-ui-rule sm:grid-cols-3" data-testid="rule-facts">
-                  {facts.map((f) => (
-                    <div key={f.key} className="flex flex-col gap-0.5 bg-ui-raised px-4 py-3">
-                      <dt className="flex items-center gap-1.5 text-[14px] font-medium text-ui-ink">{f.key === 'unfilled-cost' ? <PartSwatch part="missed" /> : null}{f.label}</dt>
-                      <dd className="order-first text-[24px] leading-8 font-semibold tabular-nums text-ui-ink">{f.count}</dd>
-                      <dd className="text-[13px] leading-snug text-ui-graphite">{f.meaning}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <div className="flex flex-col gap-2">
+                  {/* each rule is also the list's filter: pressed, the list holds the orders that met it */}
+                  <ul className="grid gap-px overflow-hidden rounded-lg border border-ui-rule bg-ui-rule sm:grid-cols-3" data-testid="rule-facts" aria-label="Filter by rule">
+                    {facts.map((f) => (
+                      <li key={f.key} className="flex bg-ui-raised">
+                        <button type="button" aria-pressed={rule === f.key} disabled={first!.ruleCounts![f.key] === 0} onClick={() => setRule(rule === f.key ? null : f.key)}
+                          className={cn('flex w-full flex-col gap-0.5 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 enabled:hover:bg-ui-overlay', rule === f.key && 'bg-ui-overlay shadow-[inset_0_-3px_0_var(--ui-ink)]')}>
+                          <span className="text-[24px] leading-8 font-semibold tabular-nums text-ui-ink">{f.count}</span>
+                          <span className="flex items-center gap-1.5 text-[14px] font-medium text-ui-ink">{f.key === 'unfilled-cost' ? <PartSwatch part="missed" /> : null}{f.label}</span>
+                          <span className="text-[13px] leading-snug text-ui-graphite">{f.meaning}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className={cn('flex flex-wrap items-center gap-x-3 text-[14px] text-ui-ink', !fact && 'text-ui-graphite')}>
+                    {fact ? null : <span>Select a rule to list only its orders.</span>}
+                    <p role="status" data-testid="rule-filter">{fact ? `${fact.count} of ${first!.total} flagged orders met this rule: ${fact.label}.` : ''}</p>
+                    {fact ? <button type="button" onClick={() => setRule(null)} className="font-medium underline decoration-ui-edge underline-offset-4 hover:decoration-current pointer-coarse:min-h-11">Show every rule</button> : null}
+                  </div>
+                </div>
               ) : null}
               {q.kind === 'insufficient' && q.note ? (
                 <p className="text-[14px] text-ui-ink" data-testid="explain-queue-note">{q.note}{q.threshold ? ` ${q.threshold}` : ''}</p>
@@ -121,7 +136,7 @@ export default function RulesView({ query, readOnly, request }: Props) {
               {failed ? <p role="alert" className="text-[14px] text-ui-danger">{failed}</p> : null}
               <div data-testid="explain-queue">
                 {q.kind === 'empty' ? (counts && counts.dismissed > 0
-                  ? <EmptyState title="Every flagged order was dismissed">Select “{PANEL_COPY.showDismissed}” to list them.</EmptyState>
+                  ? <EmptyState title={fact ? 'Every order that met this rule was dismissed' : 'Every flagged order was dismissed'}>Select “{PANEL_COPY.showDismissed}” to list them.</EmptyState>
                   : <EmptyState title="No order met a rule">Every measured order was checked against the rules above.</EmptyState>
                 ) : q.items.length > 0 && (
                   <ul className="border-t border-ui-rule" onKeyDown={(e) => moveButtonFocus(e, '[data-row]')}>

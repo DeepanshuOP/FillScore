@@ -23,7 +23,8 @@ const SORTS: Array<[string, string]> = [['total_bps:desc', 'Costliest first'], [
  * same route with no question, so no model is called again. Demo accounts and visitors read the synthetic demo orders; a signed-in account
  * sends its token and reads only its own orders.
  */
-export function FindOrders({ mlBaseUrl, accessToken, demoId, testId = 'find-orders' }: { mlBaseUrl: string; accessToken?: string | null; demoId: string; testId?: string }) {
+export function FindOrders({ mlBaseUrl, accessToken, demoId, testId = 'find-orders', onOpenOrder }: { mlBaseUrl: string; accessToken?: string | null; demoId: string; testId?: string;
+  /** Opens an order's receipt; without it the order ids are plain text. */ onOpenOrder?: (orderId: string, symbol?: string) => void }) {
   const [question, setQuestion] = useState('')
   const [busy, setBusy] = useState(false)
   const [view, setView] = useState<PlanView | null>(null)
@@ -113,7 +114,9 @@ export function FindOrders({ mlBaseUrl, accessToken, demoId, testId = 'find-orde
                 <thead><tr className="border-b border-ui-rule text-ui-graphite">{['Order', 'Symbol', 'Side', 'Type', 'Created', 'Notional', 'Total cost', 'Cost in USD'].map((h) => <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
                 <tbody>
                   {view.rows.map((r) => (
-                    <tr key={r.id}><td className="border-b border-ui-rule px-3 py-2 font-mono text-[13px]">{r.id}</td><td className="border-b border-ui-rule px-3 py-2">{r.symbol}</td><td className="border-b border-ui-rule px-3 py-2">{r.side}</td>
+                    <tr key={r.id}><td className="border-b border-ui-rule px-3 py-2 font-mono text-[13px]">
+                      {onOpenOrder ? <button type="button" onClick={() => onOpenOrder(r.id, r.symbol || undefined)} aria-label={`Open the receipt of order ${r.id}`}
+                        className="min-h-6 text-left underline decoration-ui-edge underline-offset-4 hover:decoration-current pointer-coarse:min-h-11">{r.id}</button> : r.id}</td><td className="border-b border-ui-rule px-3 py-2">{r.symbol}</td><td className="border-b border-ui-rule px-3 py-2">{r.side}</td>
                       <td className="border-b border-ui-rule px-3 py-2">{r.type}</td><td className="border-b border-ui-rule px-3 py-2">{r.when}</td><td className="border-b border-ui-rule px-3 py-2 tabular-nums">{r.notional}</td>
                       <td className="border-b border-ui-rule px-3 py-2 tabular-nums">{r.totalBps}</td><td className="border-b border-ui-rule px-3 py-2 tabular-nums">{r.costUsd}</td></tr>
                   ))}

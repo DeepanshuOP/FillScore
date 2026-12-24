@@ -65,6 +65,47 @@ describe('Flagged orders: the header count, the states and the list are one numb
   })
 })
 
+/**
+ * The rule filter (order of 2026-12-24): each rule above the list is a button. Hand values: 21 flagged orders, 3 of them unfilled, 18 with a
+ * high total cost, none above the expected interval. The server cuts the list by rule; the header, the states and the counts stay.
+ */
+describe('filter by rule', () => {
+  const ruleCounts = { 'above-expected-interval': 0, 'unfilled-cost': 3, 'high-total-cost': 18 }
+  const calls: string[] = []
+  const request = async (path: string) => {
+    calls.push(path)
+    const rule = /[?&]rule=([a-z-]+)/.exec(path)?.[1]
+    const listed = rule ? ruleCounts[rule as keyof typeof ruleCounts] : 21
+    return { status: 200, body: { ...base, ruleCounts, listed, offset: 0, items: ALL.slice(0, Math.min(listed, 20)).map((i) => ({ ...i, rules: [rule ?? 'high-total-cost'] })) } }
+  }
+  const rule = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('[data-testid="rule-facts"] button')].find((b) => b.textContent?.includes(name))!
+  const click = async (b: HTMLButtonElement) => { await act(async () => { b.click() }); await act(async () => { await Promise.resolve() }) }
+
+  it('a rule lists its own orders, says how many of all, and gives the whole list back', async () => {
+    await mount(request)
+    expect(rule('Unfilled order').getAttribute('aria-pressed')).toBe('false')
+    await click(rule('Unfilled order'))
+    expect(calls.at(-1)).toContain('rule=unfilled-cost')
+    expect(rule('Unfilled order').getAttribute('aria-pressed')).toBe('true')
+    expect(items()).toBe(3)
+    expect(host.querySelector('[data-testid="rule-filter"]')?.textContent).toContain('3 of 21 flagged orders met this rule: Unfilled order.')
+    expect(host.textContent).toContain('21 of 210 measured orders met a rule')     // the header still counts all of them
+    await click([...host.querySelectorAll('button')].find((b) => b.textContent === 'Show every rule')!)
+    expect(calls.at(-1)).not.toContain('rule=')
+    expect(items()).toBe(20)
+    expect(host.querySelector('[data-testid="rule-filter"]')?.textContent).toBe('')
+  })
+
+  it('a second press gives the whole list back, and a rule no order met cannot be pressed', async () => {
+    await mount(request)
+    expect(rule('Above the expected interval').disabled).toBe(true)
+    await click(rule('High total cost'))
+    expect(items()).toBe(18)
+    await click(rule('High total cost'))
+    expect(items()).toBe(20)
+  })
+})
+
 describe('queueMore', () => {
   it('is the served listed count minus what is loaded, in words; nothing when all are loaded or the server sent no count', () => {
     expect(queueMore({ ...base, items: [] }, 20)).toEqual({ remaining: 1, label: 'Show more (1 more)' })

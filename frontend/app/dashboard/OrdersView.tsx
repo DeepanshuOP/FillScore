@@ -12,7 +12,9 @@ import { SavedViews } from '../components/SavedViews';
 import { viewParamsOf } from '../lib/savedViews';
 import { periodFromParams } from '../lib/period';
 import { moveRowFocus } from '../lib/rowKeys';
+import { FilterChip } from '../ui/FilterChip';
 import { Segmented } from '../ui/Segmented';
+import { symbolChoices } from '../trades/symbolChoices';
 import { EmptyState } from '../ui/EmptyState';
 import { BPS_GLOSS } from './costsView';
 import { Button, buttonClass } from '../ui/Button';
@@ -32,6 +34,9 @@ interface Props {
 }
 
 const PAGE = 50;
+/** The phone's sorts, as `<column>:<direction>` of the table's own columns. An order without a cost is last in every cost order. */
+const SORTS: Array<[string, string]> = [['when:desc', 'Newest first'], ['when:asc', 'Oldest first'], ['cost:desc', 'Highest cost first'], ['cost:asc', 'Lowest cost first'],
+  ['costBps:desc', 'Highest cost in bps first']];
 const NO_COUNTS: OrderCounts = { orders: 0, withFills: 0, fills: 0, unrecorded: 0 };
 const col = createColumnHelper<OrderRow>();
 const NUM = 'text-right tabular-nums';
@@ -149,6 +154,8 @@ export default function OrdersView({ query, mode, request, openOrderId }: Props)
     onSortingChange: setSorting, onColumnVisibilityChange: setVisibility,
     getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getRowId: (r) => r.key,
   });
+  const sortKey = sorting[0] ? `${sorting[0].id}:${sorting[0].desc ? 'desc' : 'asc'}` : '';
+  const symbols = useMemo(() => [...new Set(loaded?.rows.map((r) => r.symbol))], [loaded]);
   const sortedRows = table.getRowModel().rows;
   const visible = sortedRows.slice(0, shown);
 
@@ -182,7 +189,18 @@ export default function OrdersView({ query, mode, request, openOrderId }: Props)
                     <input type="search" value={text} onChange={(e) => { setText(e.target.value); setShown(PAGE); }} aria-label="Filter by symbol or order id" placeholder="Symbol or order id"
                       className="h-9 w-full rounded-lg bg-ui-raised pr-3 pl-8 text-[14px] text-ui-ink ring-1 ring-inset ring-ui-edge placeholder:text-ui-graphite pointer-coarse:h-11" />
                   </label>
+                  {/* it writes the symbol into the text filter, so there is one filter, and a stored view keeps it as it is */}
+                  <FilterChip label="Symbol" value={symbols.includes(text.trim().toUpperCase()) ? text.trim().toUpperCase() : 'ALL'} options={symbolChoices(symbols, 'ALL')}
+                    onChange={(v) => { setText(v === 'ALL' ? '' : v); setShown(PAGE); }} />
                   <Segmented label="Side" value={side} onChange={(v) => { setSide(v); setShown(PAGE); }} options={[['all', 'All'], ['BUY', 'Buy'], ['SELL', 'Sell']]} />
+                  {/* a phone has cards and no column headings, so the same sort is a list there */}
+                  <select aria-label="Sort the orders" value={sortKey} onChange={(e) => { const [id, dir] = e.target.value.split(':'); setSorting([{ id, desc: dir === 'desc' }]); setShown(PAGE); }}
+                    className="h-9 min-w-0 rounded-lg bg-ui-raised px-2 text-[14px] font-medium text-ui-ink ring-1 ring-inset ring-ui-edge pointer-coarse:h-11 sm:hidden">
+                    {SORTS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                    {SORTS.some(([v]) => v === sortKey) ? null : (
+                      <option value={sortKey}>{sorting[0] ? `${table.getColumn(sorting[0].id)?.columnDef.meta?.label}, ${sorting[0].desc ? 'descending' : 'ascending'}` : 'As served'}</option>
+                    )}
+                  </select>
                   <span className="ml-auto flex items-center gap-2">
                   <SavedViews page="orders" current={savedParams} />
                   <DropdownMenu>

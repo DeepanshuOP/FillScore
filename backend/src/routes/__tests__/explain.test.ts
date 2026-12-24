@@ -82,6 +82,18 @@ describe('explain routes', () => {
         expect(res.body.items[0]).toMatchObject({ orderId: 'o22', side: 'BUY', type: 'LIMIT', placedAt: '2024-01-15T14:00:00.000Z' });
     });
 
+    // Order of 2026-12-24: the list can be cut to one rule. All three orders above met high-total-cost and none met another rule.
+    it('lists the orders of one rule when asked; the totals stay the whole queue\'s; an unknown rule is refused', async () => {
+        const get = (q: string) => request(app).get(`/api/audit/exceptions?${q}`).set(headers(tokenA));
+        const high = await get('rule=high-total-cost&limit=2');
+        expect(high.status).toBe(200);
+        expect(high.body.items.map((i: any) => i.orderId)).toEqual(['o22', 'o21']);
+        expect(high.body.listed).toBe(3);
+        const none = await get('rule=unfilled-cost');
+        expect(none.body).toMatchObject({ items: [], listed: 0, total: 3, reviewCounts: { open: 3, reviewed: 0, dismissed: 0 }, ruleCounts: { 'unfilled-cost': 0, 'high-total-cost': 3 } });
+        expect((await get('rule=cheapest')).status).toBe(400);
+    });
+
     it('a review state is stored per account and order, and the queue shows it; dismissed items are hidden unless asked for', async () => {
         const r1 = await request(app).patch('/api/audit/exceptions/o22?symbol=BTCUSDT').set(headers(tokenA)).send({ state: 'reviewed' });
         expect(r1.status).toBe(200);

@@ -55,6 +55,20 @@ describe('FindOrders', () => {
     expect(t).toContain(PLAN_COPY.demo)
   })
 
+  it('an order in the list opens its receipt when the page can show one; without that it is plain text', async () => {
+    const opened = vi.fn()
+    mount([{ status: 200, body: ok }], { onOpenOrder: opened })
+    await ask('q')
+    const id = host!.querySelector('[data-testid="plan-table"] button') as HTMLButtonElement
+    expect(id.getAttribute('aria-label')).toBe('Open the receipt of order o9')
+    await act(async () => { id.click() })
+    expect(opened).toHaveBeenCalledWith('o9', 'SOLUSDT')
+    act(() => root!.unmount()); host!.remove()
+    mount([{ status: 200, body: ok }])
+    await ask('q')
+    expect(host!.querySelector('[data-testid="plan-table"] button')).toBeNull()
+  })
+
   it('removing a chip re-runs the edited plan with no question, and the limit chip has no remove button', async () => {
     const f = mount([{ status: 200, body: ok }, { status: 200, body: { ...ok, n_calls: 0 } }])
     await ask('q')

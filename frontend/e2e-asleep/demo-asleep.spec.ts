@@ -69,6 +69,31 @@ test('the parts of a page work too: a period, a receipt, a filter, a page, the f
   }
 })
 
+test('the filters and the receipts of 2026-12-24 work on stored answers', async ({ page }) => {
+  const q = 'userId=demo-moderate'
+  await page.goto(`/app?${q}`)
+  await page.getByRole('button', { name: 'Which orders cost the most?' }).click()
+  await page.getByTestId('ask-receipts').getByRole('button').first().click()
+  await expect(page.getByRole('dialog')).toContainText('$3.31')
+
+  await page.goto(`/app/flagged?${q}`)
+  const rule = page.getByTestId('rule-facts').getByRole('button', { name: /Unfilled order/ })
+  await rule.click()
+  await expect(rule).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('rule-filter')).toContainText('flagged orders met this rule: Unfilled order.')
+  await settled(page)
+  for (const row of await page.getByTestId('explain-item').all()) await expect(row).toContainText('Unfilled order')
+
+  await page.goto(`/app/fills?${q}`)
+  await page.getByRole('button', { name: 'Symbol: All' }).click()
+  await expect(page.getByRole('menuitemradio')).toHaveText(['All', 'BNBUSDT', 'BTCUSDT', 'ETHUSDT', 'SOLUSDT'])   // GET /audit/coverage `symbols`
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(`/app/orders?${q}`)
+  await page.getByLabel('Sort the orders').selectOption({ label: 'Highest cost first' })
+  await expect(page.getByTestId('orders-card').first()).toContainText('$3.31')
+})
+
 test('the sample file check, the ask page and the method page answer', async ({ page }) => {
   await page.goto('/app/check?userId=demo-moderate')
   await page.getByTestId('try-sample').click()
@@ -95,5 +120,5 @@ test('no page asked the API for a demo answer', async ({ page }, info) => {
   if (off) return
   const asked = (await (await page.request.get(`${api}/__asked`)).json()) as string[]
   // the anonymous daily counter is sent and not waited for; the live-model question is the test above
-  expect(asked.filter((a) => !a.includes('/analytics/event') && a !== 'POST /ml/rag/ask')).toEqual([])
+  expect(asked.filter((a) => !a.includes('/analytics/event') && !/^(OPTIONS|POST) \/ml\/rag\/ask$/.test(a))).toEqual([])
 })

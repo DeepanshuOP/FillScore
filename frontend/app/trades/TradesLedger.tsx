@@ -3,7 +3,7 @@
 import { pageWindow } from '../utils/pagination';
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, ChevronLeft, ChevronRight, Download, StickyNote } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronLeft, ChevronRight, Download, StickyNote } from 'lucide-react'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '../../lib/utils'
 import { openAuthenticatedDownload } from '../lib/downloads';
@@ -14,7 +14,8 @@ import { Button, buttonClass } from '../ui/Button'
 import { Card, InfoTip, LoadError, Skeleton } from '../ui/blocks'
 import { Fig } from '../ui/Fig'
 import { Segmented } from '../ui/Segmented'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { FilterChip } from '../ui/FilterChip'
+import { symbolChoices } from './symbolChoices'
 import { EmptyState } from '../ui/EmptyState'
 import { Field } from '../ui/Field'
 import { GradeChip } from '../ui/GradeChip'
@@ -212,6 +213,7 @@ function TradesContent() {
   const urlSide = searchParams.get('side') === 'BUY' || searchParams.get('side') === 'SELL' ? (searchParams.get('side') as string) : 'ALL'
   const urlGrade = /^[A-F]$/.test(searchParams.get('grade') ?? '') ? (searchParams.get('grade') as string) : 'ALL'
   const [symbolFilter, setSymbolFilter] = useState(urlSymbol)
+  const [symbols, setSymbols] = useState<unknown>(undefined)   // the account's own symbols, as served
   const [sideFilter, setSideFilter] = useState(urlSide)
   const [gradeFilter, setGradeFilter] = useState(urlGrade)
   useEffect(() => { setSymbolFilter(urlSymbol); setSideFilter(urlSide); setGradeFilter(urlGrade); setPage(1) }, [urlSymbol, urlSide, urlGrade])
@@ -224,6 +226,7 @@ function TradesContent() {
     const get = async (path: string) => { try { const r = await fetchFn(`${apiBase()}${path}${query}`); return r.ok ? await r.json() : null } catch { return null } };
     // the orders summary is read for the period in the address; the score stays the whole history's
     const getWindowed = async (path: string) => { try { const r = await fetchFn(`${apiBase()}${path}${joinQuery(query, windowQs)}`); return r.ok ? await r.json() : null } catch { return null } };
+    void get('/audit/coverage').then((c) => setSymbols((c as { symbols?: unknown } | null)?.symbols))   // the filter's choices: nothing waits for them
     const [score, orders] = await Promise.all([get('/audit/score'), getWindowed('/audit/orders-summary')])
     setScoreBody(score)
     setOrdersBody(orders)
@@ -406,21 +409,6 @@ function TradesContent() {
   const stale = loading && trades.length > 0           // the rows of the filter or page before are still on screen
   const empty = !loading && !failed && trades.length === 0
 
-  // a filter chip: "Symbol: All" opens the choices (the same chip shape as Orders' side filter)
-  const filterChip = (label: string, value: string, options: string[], onChange: (v: string) => void) => (
-    <DropdownMenu>
-      <DropdownMenuTrigger className={cn('inline-flex min-h-9 items-center gap-1 rounded-lg border border-ui-rule bg-ui-overlay px-3 text-[14px] font-medium text-ui-ink pointer-coarse:min-h-11', value !== 'ALL' && 'ring-1 ring-ui-ink')}
-        aria-label={`${label}: ${value === 'ALL' ? 'All' : value}`}>
-        {label}: {value === 'ALL' ? 'All' : value}<ChevronDown aria-hidden="true" className="size-4 text-ui-graphite" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" data-app>
-        <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
-          {options.map((o) => <DropdownMenuRadioItem key={o} value={o}>{o === 'ALL' ? 'All' : o}</DropdownMenuRadioItem>)}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-
   const sortHead = (col: string, label: string, numeric = false) => (
     <th scope="col" aria-sort={sortBy === col ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
       className={cn('sticky top-0 z-10 bg-ui-overlay px-3 py-2.5 text-[13px] font-medium whitespace-nowrap text-ui-graphite shadow-[inset_0_-1px_0_var(--ui-rule)]', numeric ? 'text-right' : 'text-left')}>
@@ -471,9 +459,9 @@ function TradesContent() {
 
         <Card title={FILLS_TITLE} id="fills" sentence="Select a fill for its details and its order’s receipt.">
           <div className="flex flex-wrap items-center gap-2">
-            {filterChip('Symbol', symbolFilter, ['ALL', 'BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT'], (v) => { setSymbolFilter(v); setPage(1) })}
+            <FilterChip label="Symbol" value={symbolFilter} options={symbolChoices(symbols, symbolFilter)} onChange={(v) => { setSymbolFilter(v); setPage(1) }} />
             <Segmented label="Side" value={sideFilter} onChange={(v) => { setSideFilter(v); setPage(1) }} options={[['ALL', 'All'], ['BUY', 'Buy'], ['SELL', 'Sell']]} />
-            {hidden.grade ? null : filterChip('Grade', gradeFilter, ['ALL', 'A', 'B', 'C', 'D', 'F'], (v) => { setGradeFilter(v); setPage(1) })}
+            {hidden.grade ? null : <FilterChip label="Grade" value={gradeFilter} options={['ALL', 'A', 'B', 'C', 'D', 'F']} onChange={(v) => { setGradeFilter(v); setPage(1) }} />}
             {filtered ? <Button variant="quiet" size="sm" onClick={clearFilters}>Clear filters</Button> : null}
             <span className="ml-auto"><SavedViews page="fills" current={viewParamsOf('fills', { symbol: symbolFilter, side: sideFilter, grade: gradeFilter }, period)} /></span>
           </div>

@@ -28,6 +28,7 @@ const queueQuerySchema = z.object({
     includeDismissed: z.enum(['0', '1']).optional(),
     limit: z.coerce.number().int().min(1).max(100).optional(),
     offset: z.coerce.number().int().min(0).optional(),
+    rule: z.enum(['above-expected-interval', 'unfilled-cost', 'high-total-cost'] satisfies ExceptionRule[]).optional(),   // the orders that met this rule
 });
 const rankQuerySchema = z.object({ by: z.enum(['symbol', 'hour']) });
 
@@ -68,7 +69,8 @@ explainRouter.get('/exceptions', resolveAccount, async (req: Request, res: Respo
         // How many orders met each rule, over all of them (an order that met two rules is in both counts).
         const ruleCounts: Record<ExceptionRule, number> = { 'above-expected-interval': 0, 'unfilled-cost': 0, 'high-total-cost': 0 };
         for (const i of queue.items) for (const r of i.rules) ruleCounts[r]++;
-        const listed = q.includeDismissed === '1' ? withState : withState.filter(i => i.state !== 'dismissed');
+        // The totals, states and rule counts stay the whole queue's; `listed` counts what the filters left.
+        const listed = withState.filter(i => (q.includeDismissed === '1' || i.state !== 'dismissed') && (!q.rule || i.rules.includes(q.rule)));
         const limit = q.limit ?? QUEUE_LIMIT, offset = q.offset ?? 0;
         return res.status(200).json({ ...queue, items: listed.slice(offset, offset + limit), listed: listed.length, offset, limit, reviewCounts: counts, ruleCounts });
     } catch (err) {

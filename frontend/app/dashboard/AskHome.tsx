@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Banner } from '../ui/Banner'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
@@ -44,9 +44,14 @@ interface SlipData {
   label: string | null
 }
 
+/** Opens an order's receipt over the page (the page owns the sheet). Null where the card stands alone: then no answer offers one. */
+type OpenOrder = (orderId: string, symbol?: string) => void
+const OpenOrderContext = createContext<OpenOrder | null>(null)
+
 /** The printed slip: the paper feeds out of the slot and its lines print in order (appshell.css). */
 function Slip({ slip, scope }: { slip: SlipData; scope: string }) {
   const { view } = slip
+  const openOrder = useContext(OpenOrderContext)
   const lines: Array<{ key: string; node: ReactNode; className?: string }> = [
     { key: 'h', node: 'ANSWER', className: 'text-center font-mono tracking-[0.08em]' },
     ...(slip.recorded ? [{ key: 'r', node: 'RECORDED ANSWER, NOT LIVE', className: 'text-center font-mono text-[12px] tracking-[0.06em] text-ui-graphite' }] : []),
@@ -67,6 +72,17 @@ function Slip({ slip, scope }: { slip: SlipData; scope: string }) {
         {lines.map((l, i) => (
           <p key={l.key} className={`fa-line ${l.className ?? ''}`} style={{ ['--d' as string]: `${Math.min(i * 18, 360)}ms` }}>{l.node}</p>
         ))}
+        {/* the orders the answer names, by the ids code placed in it */}
+        {openOrder && view.orderIds.length ? (
+          <div className="fa-line mt-3 font-sans text-[14px]" data-testid="ask-receipts" style={{ ['--d' as string]: `${Math.min(lines.length * 18, 360)}ms` }}>
+            <p id="ask-receipts-label">{view.orderIds.length === 1 ? 'Open the receipt of this order:' : 'Open the receipt of an order:'}</p>
+            <ul aria-labelledby="ask-receipts-label">
+              {view.orderIds.map((id) => (
+                <li key={id}><button type="button" onClick={() => openOrder(id)} className="min-h-8 max-w-full text-left font-mono text-[13px] font-medium [overflow-wrap:anywhere] underline underline-offset-4 pointer-coarse:min-h-11">{id}</button></li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {view.values.length ? (
           <div className="fa-line mt-3" style={{ ['--d' as string]: `${Math.min(lines.length * 18, 360)}ms` }}>
             <Fold label={`Values used (${view.values.length})`} testId="ask-values">
@@ -97,6 +113,7 @@ function Chips({ items, onPick, picked, disabled, label }: { items: readonly str
  *  Two tabs (F01): the account's own executions (the default, unchanged), and "Ask the method" (the documents, and for a signed-in account its notes). */
 function Frame({ children, accessToken, demoId, demo = false }: { children: ReactNode; accessToken?: string | null; demoId: string; /** A demo account's trader is synthetic: the card never calls the orders "yours". */ demo?: boolean }) {
   const [tab, setTab] = useState<'own' | 'method' | 'find'>('own')
+  const openOrder = useContext(OpenOrderContext)
   const tabClass = (on: boolean) => `min-h-9 rounded-lg px-3 text-[14px] font-medium whitespace-nowrap max-sm:px-2.5 max-sm:text-[13px] pointer-coarse:min-h-11 ${on ? 'bg-ui-raised text-ui-ink shadow-ui' : 'text-ui-graphite hover:text-ui-ink'}`
   return (
     <Card title={demo ? 'Ask about the synthetic trader’s orders' : 'Ask about your past orders'} sentence={ASK_INTRO} id="ask" testid="ask-home">
@@ -110,7 +127,7 @@ function Frame({ children, accessToken, demoId, demo = false }: { children: Reac
         {tab === 'method' ? <AskMethod mlBaseUrl={ML_URL} accessToken={accessToken} demoId={demoId} testId="ask-method-home" /> : null}
       </div>
       <div role="tabpanel" id="ask-panel-find" aria-labelledby="ask-tab-find" hidden={tab !== 'find'}>
-        {tab === 'find' ? <FindOrders mlBaseUrl={ML_URL} accessToken={accessToken} demoId={demoId} testId="find-orders-home" /> : null}
+        {tab === 'find' ? <FindOrders mlBaseUrl={ML_URL} accessToken={accessToken} demoId={demoId} testId="find-orders-home" onOpenOrder={openOrder ?? undefined} /> : null}
       </div>
     </Card>
   )
@@ -221,12 +238,16 @@ function BlockedAsk({ accessToken }: { accessToken?: string | null }) {
   )
 }
 
-export type AskHomeProps =
+export type AskHomeProps = { onOpenOrder?: OpenOrder } & (
   | { mode: 'demo'; demoId: string; signedIn: boolean; scope: string }
   | { mode: 'live'; mlBaseUrl: string; accessToken: string | null | undefined; scope: string }
-  | { mode: 'blocked'; accessToken?: string | null }
+  | { mode: 'blocked'; accessToken?: string | null })
 
 export function AskHome(p: AskHomeProps) {
+  return <OpenOrderContext.Provider value={p.onOpenOrder ?? null}><AskCard {...p} /></OpenOrderContext.Provider>
+}
+
+function AskCard(p: AskHomeProps) {
   if (p.mode === 'demo') return <RecordedAsk demoId={p.demoId} signedIn={p.signedIn} scope={p.scope} />
   if (p.mode === 'live') return <LiveAsk mlBaseUrl={p.mlBaseUrl} accessToken={p.accessToken} scope={p.scope} />
   return <BlockedAsk accessToken={p.accessToken} />

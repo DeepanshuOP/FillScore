@@ -51,6 +51,9 @@ export async function startDemoApi(): Promise<DemoApi> {
             period: { start: new Date(a.period.start), end: new Date(a.period.end) } } as any);
     }
     const server = http.createServer(createApp());
+    // Writing the files compresses for seconds without a pause, longer than the 5 s after which a server drops an idle connection: the next
+    // request then failed with ECONNRESET. 0 keeps them open until close().
+    server.keepAliveTimeout = 0;
     await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
     const get = async (p: string): Promise<Answer> => {

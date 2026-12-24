@@ -31,7 +31,9 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   orderId: string;
-  symbol: string;
+  /** The order's symbol. '' = the order is not in the account's list, so nothing is asked; undefined = not known yet (an id named by an Ask
+   *  answer): the order is asked for by its id alone and its own symbol is shown. */
+  symbol?: string;
   /** `?userId=demo-...` for a demo account, '' for a signed-in one. */
   query: string;
   request: (path: string, init?: { method?: string; body?: unknown }) => Promise<Json>;
@@ -77,10 +79,10 @@ function ReceiptNotes({ count, children }: { count: number; children: React.Reac
   );
 }
 
-function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref, onClose, Title, Description }: Omit<Props, 'open' | 'onOpenChange' | 'onCloseAutoFocus'> & {
+function ReceiptBody({ orderId, symbol: asked, query, request, row, demo, evidenceHref, onClose, Title, Description }: Omit<Props, 'open' | 'onOpenChange' | 'onCloseAutoFocus'> & {
   onClose: () => void; Title: React.ElementType; Description: React.ElementType;
 }) {
-  const key = `${symbol}:${orderId}`;
+  const key = `${asked ?? ''}:${orderId}`;
   const [replay, setReplay] = useState<{ key: string; res: Json } | null>(null);
   const [hash, setHash] = useState<{ key: string; hex: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -88,17 +90,17 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
   const who = voice(!!demo);
 
   useEffect(() => {
-    if (!symbol) return;   // an order that is not in the account's list has no replay to fetch
+    if (asked === '') return;  // an order that is not in the account's list has no replay to fetch
     let live = true;   // an answer for an order that was closed or replaced is dropped
     track('replay_open');
-    request(withParams(`/audit/orders/${encodeURIComponent(orderId)}/replay`, query, { symbol }))
+    request(withParams(`/audit/orders/${encodeURIComponent(orderId)}/replay`, query, asked ? { symbol: asked } : {}))
       .catch((): Json => ({ status: 500, body: null }))
       .then((res) => { if (live) setReplay({ key, res }); });
     return () => { live = false; };
-  }, [request, query, orderId, symbol, key, attempt]);
+  }, [request, query, orderId, asked, key, attempt]);
   const retry = () => { setReplay(null); setAttempt((n) => n + 1); };
 
-  const res: Json | null = !symbol ? { status: 404, body: null } : replay && replay.key === key ? replay.res : null;
+  const res: Json | null = asked === '' ? { status: 404, body: null } : replay && replay.key === key ? replay.res : null;
   const view = res ? describeReplay(res.status, res.body) : null;
   const body = res && res.status === 200 ? (res.body as ReplayBody) : null;
 
@@ -113,6 +115,7 @@ function ReceiptBody({ orderId, symbol, query, request, row, demo, evidenceHref,
   const b = useMemo(() => (hex ? bars(hex) : []), [hex]);
 
   const o = body?.order;
+  const symbol = asked ?? o?.symbol ?? '';
   const type = (row && row.type !== 'Not recorded' ? row.type : (o?.type ?? o?.orderType ?? '')).toUpperCase();
   const side = (row?.side ?? o?.side ?? '').toUpperCase();
   // an order with no fills did not trade: only its unfilled (modelled) line is printed, not a table of zero lines (live-site fixes, step 6)

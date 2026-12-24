@@ -21,7 +21,9 @@ export interface AskApi {
  *  `byClaims` is true for an answer the model chose claims for and code wrote (ADR-0018): no model heading over it. */
 export interface AskView { error: string | null; answer: string | null; meta: string | null; values: string[]; note: string | null; byModel: boolean; byClaims: boolean;
   /** True when the question was refused for the allowance: the page links to Settings > Usage, where the counts are. */
-  usageLink?: boolean }
+  usageLink?: boolean;
+  /** The orders whose ids code placed in the answer (the `…order_id` values), once each: the page opens their receipts. Never read from the text. */
+  orderIds: string[] }
 
 /** The one line over a claims answer: who chose what, who wrote the sentence. */
 export const CLAIMS_LINE = 'The model chose which measured values to state; code wrote the sentence and placed the figures.'
@@ -30,7 +32,7 @@ export const CLAIMS_LINE = 'The model chose which measured values to state; code
 export const DEGRADED_LINE = "The model's answer did not pass the checks, so code wrote this sentence from the measured values."
 
 export function describeAsk(status: number, body: unknown): AskView {
-  const none = { answer: null, meta: null, values: [], note: null, byModel: false, byClaims: false };
+  const none = { answer: null, meta: null, values: [], note: null, byModel: false, byClaims: false, orderIds: [] };
   if (status === 401) return { error: 'Sign in to ask a question about your own executions.', ...none };
   if (status === 429 || status === 503) {
     const code = (body as { detail?: { code?: string } } | null)?.detail?.code;
@@ -50,5 +52,6 @@ export function describeAsk(status: number, body: unknown): AskView {
     // a claims answer is code's sentence (the model chose the claims), so the language-model heading never shows over it
     byModel: !b.degraded && b.tools_used.length > 0 && !claims,
     byClaims: claims,
+    orderIds: [...new Set(b.values.filter(v => /(^|\.)order_id$/.test(v.placeholder)).map(v => v.shown))],
   };
 }

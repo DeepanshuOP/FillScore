@@ -22,7 +22,8 @@ const MINUTES = 60_000;
 /** Addresses stored word for word (the account is added to each). */
 const PLAIN = ['/audit/score', '/audit/v2', '/audit/orders-summary', '/audit/cost-by-day', '/audit/order-months', '/audit/coverage', '/audit/rankings?by=symbol',
     '/audit/rankings?by=hour', '/audit/venue-comparison'];
-const QUEUE = ['', 'includeDismissed=1'].flatMap((d) => ['', 'offset=20', 'offset=40'].map((o) => [d, o].filter(Boolean).join('&'))).map((q) => `/audit/exceptions${q ? `?${q}` : ''}`);
+const RULES = ['', 'rule=above-expected-interval', 'rule=high-total-cost', 'rule=unfilled-cost'];
+const QUEUE = ['', 'includeDismissed=1'].flatMap((d) => RULES.flatMap((r) => ['', 'offset=20', 'offset=40'].map((o) => [d, o, r].filter(Boolean).join('&')))).map((q) => `/audit/exceptions${q ? `?${q}` : ''}`);
 const FILES = ['/audit/report', '/audit/trades/export', '/audit/trades/export?exchange=binance'];
 
 const withUser = (address: string, demo: DemoId) => `${address}${address.includes('?') ? '&' : '?'}userId=${demo}`;
