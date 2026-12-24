@@ -83,5 +83,5 @@ export function mcpApiUrl(base: string, pageOrigin: string): string {
 
 /** The environment lines shown with a new key. The key appears here once, in this tab, and is not kept. */
 export function mcpConfigSnippet(key: string, apiUrl: string): string {
-  return `FILLSCORE_API_URL=${apiUrl}\nFILLSCORE_API_KEY=${key}\nnode mcp-server/server.mjs`;
+  return `FILLSCORE_API_URL=${apiUrl}\nFILLSCORE_API_KEY=${key}\nnpx -y fillscore-mcp`;
 }

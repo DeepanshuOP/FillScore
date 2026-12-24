@@ -5,6 +5,7 @@
 //   FILLSCORE_TOKEN       or a short-lived access token (the older way; FILLSCORE_API_KEY wins when both are set)
 //   FILLSCORE_DEMO_USER   or a demo-* account id, which needs no token
 // It writes only protocol messages to stdout; everything else goes to stderr.
+import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { createTools } from './lib.mjs';
@@ -18,7 +19,7 @@ try {
   process.exit(2);
 }
 
-const server = new McpServer({ name: 'fillscore', version: '0.1.0' });
+const server = new McpServer({ name: 'fillscore', version: JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version });
 for (const t of tools) {
   // MCP App (M7): the scorecard tool names its interactive view; a client without MCP Apps support ignores this and shows the text.
   const config = { description: t.description, inputSchema: t.inputSchema, ...(t.name === APP_TOOL ? { _meta: { ui: { resourceUri: SCORECARD_URI } } } : {}) };

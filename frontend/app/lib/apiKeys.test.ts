@@ -118,6 +118,6 @@ describe('mcpConfigSnippet', () => {
     const s = mcpConfigSnippet('fsk_ab12cd34_secret', 'https://api.example.com');
     expect(s).toContain('FILLSCORE_API_URL=https://api.example.com');
     expect(s).toContain('FILLSCORE_API_KEY=fsk_ab12cd34_secret');
-    expect(s).toContain('node mcp-server/server.mjs');
+    expect(s).toContain('npx -y fillscore-mcp');
   });
 });

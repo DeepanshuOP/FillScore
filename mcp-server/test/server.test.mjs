@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +35,8 @@ test('lists exactly the read-only tools, and calling one reads from the API with
   const api = await stubApi();
   try {
     await withClient({ FILLSCORE_API_URL: api.url, FILLSCORE_TOKEN: 'tok-xyz' }, async (client) => {
+      const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+      assert.deepEqual(client.getServerVersion(), { name: 'fillscore', version: pkg.version });
       const { tools } = await client.listTools();
       assert.deepEqual(tools.map((t) => t.name).sort(), [...TOOL_NAMES].sort());
       const r = await client.callTool({ name: 'fillscore_score', arguments: {} });

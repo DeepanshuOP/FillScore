@@ -14,7 +14,7 @@ ones FillScore's deterministic measurement code stored; the server computes, pre
 | `fillscore_order_replay` | One past order: fills, each cost term with the stored field it came from, and the public market-data files with SHA-256 |
 | `fillscore_rankings` | Execution cost by symbol or hour; groups with fewer than 20 orders are "too few to tell" |
 | `fillscore_venue_comparison` | The account's own fills across venues, matched by symbol and size bucket |
-| `fillscore_coverage` | What the stored fills cover and what was not measured, with the exchange history limits that applied. In this repository only: it is not in the published 0.1.0. An API key needs the `read:score` scope |
+| `fillscore_coverage` | What the stored fills cover and what was not measured, with the exchange history limits that applied. New in 0.2.0. An API key needs the `read:score` scope |
 
 ## The scorecard as an MCP App
 
@@ -30,15 +30,20 @@ shapes with a fake host.
 
 ## Run it
 
+Node 22 or later. An MCP client starts the server itself; in Claude Code, on a public demo account and with no key:
+
 ```bash
-cd mcp-server && npm ci
-FILLSCORE_API_URL=https://<your FillScore API> FILLSCORE_API_KEY=<your personal API key> node server.mjs
-# or try it on a public demo account, no token:
-FILLSCORE_API_URL=https://<your FillScore API> FILLSCORE_DEMO_USER=demo-moderate node server.mjs
+claude mcp add --transport stdio fillscore \
+  --env FILLSCORE_API_URL=https://fill-score-kappa.vercel.app \
+  --env FILLSCORE_DEMO_USER=demo-moderate \
+  -- npx -y fillscore-mcp
 ```
 
-For an MCP client such as Claude Desktop, add a server entry that runs `node /path/to/mcp-server/server.mjs` with those environment
-variables. Facts used to build this (read 2026-11-17): the MCP TypeScript SDK v1.x server API (`McpServer`, `registerTool`,
+For your own account, give `FILLSCORE_API_KEY=<your personal API key>` in place of `FILLSCORE_DEMO_USER`. Any other client takes the command
+`npx -y fillscore-mcp` with the same environment variables. For your own account the first call can take a
+minute or more, or fail, because the free API server sleeps when nobody uses it: make it again. From a clone of the repository: `npm ci`, then `node server.mjs`.
+
+Facts used to build this (read 2026-11-17): the MCP TypeScript SDK v1.x server API (`McpServer`, `registerTool`,
 `StdioServerTransport`) from its documentation, https://github.com/modelcontextprotocol/typescript-sdk.
 
 ## Limits, stated plainly

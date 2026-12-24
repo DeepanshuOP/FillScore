@@ -17,14 +17,25 @@
 
 ## Install the open-source parts
 
+The measurement formulas, as a dependency-free Python package:
+
 ```bash
-pip install fillscore-metrics     # the measurement formulas as a dependency-free Python package (1.0.0)
-npx fillscore-mcp                 # the read-only MCP server for AI clients (0.1.0); needs FILLSCORE_API_URL and FILLSCORE_API_KEY
+pip install fillscore-metrics
 ```
 
-Both packages are published: `fillscore-metrics` 1.0.0 on PyPI (uploaded 2026-12-05, `https://pypi.org/pypi/fillscore-metrics/json`, read
-2026-12-15) and `fillscore-mcp` 0.1.0 on npm (`npm view fillscore-mcp version`, read 2026-12-15); the git tag `v1.0.0` marks the product release.
-The MCP server is versioned on its own (0.1.0); the product and `fillscore-metrics` are 1.0.0. Release steps: [`docs/RELEASE.md`](docs/RELEASE.md).
+The read-only MCP server, here added to Claude Code on a public demo account (no key, nothing to clone):
+
+```bash
+claude mcp add --transport stdio fillscore \
+  --env FILLSCORE_API_URL=https://fill-score-kappa.vercel.app \
+  --env FILLSCORE_DEMO_USER=demo-moderate \
+  -- npx -y fillscore-mcp
+```
+
+Other clients, your own account and the Node version: [the MCP guide](https://fill-score-kappa.vercel.app/docs/mcp).
+
+Both packages are published: `fillscore-metrics` 1.0.0 on PyPI and `fillscore-mcp` 0.1.0 on npm (`npm view fillscore-mcp version`, read 2026-12-24);
+the git tag `v1.0.0` marks the product release. The MCP server is versioned on its own. Release steps: [`docs/RELEASE.md`](docs/RELEASE.md).
 Details: [`packages/fillscore-metrics/`](packages/fillscore-metrics/), [`mcp-server/`](mcp-server/).
 
 ## Engineering highlights
@@ -117,7 +128,7 @@ the final report of the order of 2026-12-03 (`docs/PROGRESS.md`).
 | Frontend | Next.js 16, React 19, TypeScript | 3000 |
 | Backend | Node.js 26 (pinned in `.nvmrc`), Express, Mongoose, MongoDB Atlas | 3001 |
 | ML service | Python 3.11, FastAPI, numpy | 8000 |
-| MCP server | Node.js 26 (pinned in `.nvmrc`), MCP SDK | stdio |
+| MCP server | Node.js 22 or later, MCP SDK | stdio |
 
 ## Quick start
 

@@ -34,5 +34,5 @@ echo "== mcp-server: npm pack, install the tarball, run it =="
 TGZ="$S/$(tail -1 "$S/pack.txt")"
 echo "tarball: $(basename "$TGZ") ($(du -k "$TGZ" | cut -f1) kB); files:"; tar -tzf "$TGZ" | sed 's/^/  /'
 (cd "$S/mcp" && npm init -y > /dev/null && npm install --silent --no-audit --no-fund "$TGZ")
-node "$ROOT/scripts/mcp_initialize_probe.mjs" "$S/mcp/node_modules/fillscore-mcp/server.mjs" 6
+node "$ROOT/scripts/mcp_initialize_probe.mjs" "$S/mcp/node_modules/fillscore-mcp/server.mjs" 7
 echo "== release check passed (nothing was published) =="
