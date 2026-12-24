@@ -2,9 +2,19 @@
 
 This file is the resume point for the work in `docs/agent/MASTER_BRIEF.md`. A new session reads the brief, then this file, then `docs/HANDOFF.md`, and continues from "Next concrete action".
 
+## Second order of 2026-12-24: clean-ups after the launch review
+
+- **Next concrete action: Waiting for Deepanshu: real account**
+- Local commits only (`874fdc1` to the docs commit), nothing pushed, no connection to Atlas. The live site and API were only read.
+- **1. MCP docs: NOT done, blocked.** `fillscore-mcp` 0.2.0 is not on npm: on 2026-12-24 `npm view fillscore-mcp dist-tags` gave `latest: 0.1.0` and `https://registry.npmjs.org/fillscore-mcp/0.2.0` gave HTTP 404 (asked twice, about an hour apart). So the published version could not be tested, and the `EBADENGINE` note, the tool lists (home page `frontend/app/components/home/Sections.tsx`, `docs/runbooks/MCP_CLIENT.md` and its copy `frontend/app/docs/content/mcp.md`) and the search index are unchanged: `npx` still serves 0.1.0 with six tools. The package packed from this repository was tested instead: all seven tools answered for `demo-moderate` through the live site on Node 26 and 22 (on 22, `fillscore_order_replay` could not reach the API the first time and answered on a later run).
+- **Waiting for Deepanshu (item 1):** publish 0.2.0 (`docs/RELEASE.md`), check `npm view fillscore-mcp version`. Then: test it with `npx`, edit the files above and the version mentions (`README.md`, `docs/RELEASE.md`, `docs/SRS.md`, `docs/SYSTEM_DESIGN.md`, `docs/launch/`), run `python -m rag.build_index` in `ml-service`, compute the retrieval figures again.
+- **2. Smoke check** (`874fdc1`): `scripts/smoke_prod.sh` asks both services at the same time and repeatedly, up to 120 s; a service that is down still fails (`backend/src/__tests__/smokeWake.test.ts`, 6 tests). Run on production: 16 passed, 0 failed, but both services were already awake, so a real slow wake was not seen.
+- **3. Dependabot:** 48 (Python; the PR changes only `requirements.txt`, and CI installs `requirements.lock`, so the lock was rebuilt here), 49 (backend), 50 (frontend; closed by Dependabot and reissued as 51, the same versions without `lenis`, which the site no longer has). One commit each; nothing was left out. The commit of 48 (`2439711`) left `ml-service/requirements.txt` empty by mistake (its lock file was right); the next commit restores it with the versions of 48, and the lock is reproduced from it. Push them together.
+- **Checks (2026-12-24, all three updates together):** backend 1928 passed, tsc ok; frontend 1640 passed, tsc ok, lint 0 errors and 27 warnings, production build ok; ml-service 2322 passed, 10 deselected; full e2e 195 passed; asleep suite 9 passed, then 8 passed and 1 skipped (no API); lab `v8.spec.ts` 14 passed; MCP server 26 passed; release check, guard 214, roadmap ids, evaluation checks ok; audit gates ok for the three npm packages and the pip lock. `dump_golden_packets --check v2` was not possible (it needs a database); no packet changed.
+- **After pulling the updates elsewhere:** `npm ci` in both folders, `uv pip install -r requirements.lock`, and `npx playwright install chromium` (the new Playwright needs build 1260).
+
 ## Order of 2026-12-24: ready for the first visitors
 
-- **Next concrete action: Waiting for Deepanshu: launch review**
 - Local commits only (`1565e5e` to the docs commit), one per item, nothing pushed. No connection to Atlas: tests used in-memory or local databases; the live site and the public demo API were only read. No grade changed.
 - **1. Demo while the API sleeps** (`e61e56a`): the site keeps the API's answers for the three demo accounts (`frontend/app/lib/demo/answers/`, `demoRewrites.mjs`), used only without a session. `backend/src/demoAnswers` runs the API code on the committed demo files and fails when an answer differs. `npm run test:asleep` opens every demo page with an API that never answers, and again with none (`API_MODE=off`).
 - **2. Hero chart** (`4ddd9f2`): one price line at a time, with the stored detail of each level, 24 h included.

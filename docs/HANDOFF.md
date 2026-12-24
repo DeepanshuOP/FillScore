@@ -46,7 +46,7 @@ An open-source, independent execution auditor for crypto traders. It **grades pa
 - **Milestone state:** see `docs/PROGRESS.md`.
 
 ## Next
-**2026-12-24: Waiting for Deepanshu: launch review.** Then the push and `npm publish` of `fillscore-mcp` 0.2.0 (`docs/RELEASE.md`), both Deepanshu's.
+**2026-12-24: Waiting for Deepanshu: real account.** Also Deepanshu's: the push, and `npm publish` of `fillscore-mcp` 0.2.0 (`docs/RELEASE.md`; npm still served 0.1.0 on 2026-12-24). The MCP docs change waits for that publish: top entry of `docs/PROGRESS.md`.
 
 **2026-12-17 (orders of 2026-12-18): the push (Deepanshu). Then "continue": D1 research (`docs/design/v6/RESEARCH.md`), D2 system spec (`DIRECTION.md`), D3 three prototypes at `/design-lab/v6/a|b|c` (404 in production) with `DIRECTIONS.md`, ending at "Waiting for Deepanshu: pick a v6 direction". No production page changes in D1 to D3.** Older text follows.
 
