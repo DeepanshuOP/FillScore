@@ -3,6 +3,9 @@
 `IN_SCOPE`: each question names the chunk ids (gold) that answer it. A question may list more than one chunk when two chunks say it.
 `OUT_OF_SCOPE`: advice, prediction and unrelated questions; the answer must be a refusal (rule-based when the rule matches, else the model
 selects nothing). The gold ids are chosen by reading the chunks of `rag/public_index.json`, not by running the ranker.
+
+2026-12-24: the MCP page's sections were renamed (the examples now use the npm package), so the gold ids of q34, q35 and h12 carry the new
+names of the same sections. No question changed.
 """
 from __future__ import annotations
 
@@ -40,8 +43,8 @@ IN_SCOPE: list[dict] = [
     {"id": "q31", "q": "Which scoring version first used taker events for the spread baseline?", "gold": ["changelog:v2.1.0"]},
     {"id": "q32", "q": "Is the metrics package on PyPI?", "gold": ["package:install-and-test"]},
     {"id": "q33", "q": "What does the metrics package not do?", "gold": ["package:what-it-is-not"]},
-    {"id": "q34", "q": "How do I connect the MCP server to Claude Code with a key?", "gold": ["mcp:4-your-own-account-after-you-have-scored-real-trades"]},
-    {"id": "q35", "q": "Which tools does the MCP server offer?", "gold": ["mcp:2-add-it-to-claude-code-on-a-demo-account-no-key"]},
+    {"id": "q34", "q": "How do I connect the MCP server to Claude Code with a key?", "gold": ["mcp:3-your-own-account-after-you-have-scored-real-trades"]},
+    {"id": "q35", "q": "Which tools does the MCP server offer?", "gold": ["mcp:1-add-it-on-a-demo-account-no-key"]},
     {"id": "q36", "q": "How does the Binance commission discount enter the fee rate?", "gold": ["methodology:metric/fee.effective_rate"]},
     {"id": "q37", "q": "What does the sample-data switch do?", "gold": ["product:2026-12-03"]},
     {"id": "q38", "q": "How many Council runs wrote their synthesis text unchanged?", "gold": ["ai:2-grounding-contract-compute-then-judge", "evaluation:evaluation~3"]},
@@ -61,7 +64,7 @@ HELD_OUT: list[dict] = [
     {"id": "h09", "q": "If a background review fails and is retried, is the user charged again?", "gold": ["release-notes:unreleased-after-1-0-0-local-commits-of-2026-12-15/background-jobs"]},
     {"id": "h10", "q": "How is it guaranteed that the Python package's formulas match the service's?", "gold": ["package:it-cannot-drift-from-the-product"]},
     {"id": "h11", "q": "What does the metrics library do when it is given a price of zero?", "gold": ["package:what-is-in-it"]},
-    {"id": "h12", "q": "Has the interactive scorecard been tried in a real host?", "gold": ["mcp:5-the-scorecard-as-an-mcp-app"]},
+    {"id": "h12", "q": "Has the interactive scorecard been tried in a real host?", "gold": ["mcp:the-scorecard-as-an-mcp-app"]},
     {"id": "h13", "q": "How much weight did scoring v2.0.0 give to slippage?", "gold": ["scoring-version:v2.0.0", "changelog:v2.0.0"]},
     {"id": "h14", "q": "Which month of market data was the expected-cost model calibrated on?", "gold": ["changelog:ec1.0.0", "ai:7-limits-stated-plainly"]},
     {"id": "h15", "q": "What does a new user see before any of their orders has been measured?", "gold": ["product:2026-12-03"]},

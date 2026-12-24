@@ -7,9 +7,10 @@
     "The questions were written by hand before any run, and each names the chunks that answer it; a different chunk that also answers it counts as a miss.",
     "One change was made after the first run, a tokenizer fix so that a version written with and without its v matches: before it, recall at 5 was 0.92 and the mean reciprocal rank 0.76.",
     "The corpus is small, one language and written by the same author as the questions: the figures show that the method works on this corpus, not a general rate.",
-    "The held-out questions were written and committed after the retrieval method was fixed and before retrieval was run on them. The original questions were seen while the tokenizer was fixed."
+    "The held-out questions were written and committed after the retrieval method was fixed and before retrieval was run on them. The original questions were seen while the tokenizer was fixed.",
+    "The figures were computed again on 2026-12-24, after the MCP page was rewritten and its sections renamed: the retrieval method and the questions did not change."
   ],
-  "chunks": 68,
+  "chunks": 70,
   "command": "python -m evals.rag_retrieval",
   "date": "2026-12-17",
   "dateBasis": "the date the question set and the index were committed; the command is offline and deterministic and reads no clock",
@@ -21,7 +22,7 @@
     ],
     "mrr": 0.766667,
     "questions": 15,
-    "questionsSha256": "6383f3f0317d754287f8451217ce53e6736d290e58f6a7eb98b10396a649bc3e",
+    "questionsSha256": "b8c0cbe36872f493c3197f9e14ccddc1b5fb0467ec38a968d9c7c595868761e2",
     "recallAt1": 0.733333,
     "recallAt3": 0.8,
     "recallAt5": 0.8,
@@ -32,12 +33,12 @@
         ],
         "id": "h01",
         "question": "How is a change to the wording rules for model text tracked over time?",
-        "rank": 11,
+        "rank": 10,
         "top5": [
           "evaluation:evaluation~3",
           "evaluation:evaluation~4",
-          "evaluation:evaluation",
           "ai:ai-architecture",
+          "evaluation:evaluation",
           "ai:2-grounding-contract-compute-then-judge"
         ]
       },
@@ -47,11 +48,11 @@
         ],
         "id": "h02",
         "question": "Which providers' models does FillScore call, and what does it spend on them?",
-        "rank": 7,
+        "rank": 8,
         "top5": [
           "ai:4-typed-claims-for-ask-adr-0018",
           "evaluation:evaluation~4",
-          "mcp:3-the-demo-account-call-to-try",
+          "mcp:2-the-demo-account-call-to-try",
           "ai:2-grounding-contract-compute-then-judge",
           "ai:ai-architecture"
         ]
@@ -66,8 +67,8 @@
         "rank": 1,
         "top5": [
           "ai:5-evaluation",
-          "evaluation:evaluation~4",
           "expected-cost:ec1.0.0",
+          "evaluation:evaluation~4",
           "evaluation:evaluation~3",
           "ai:2-grounding-contract-compute-then-judge"
         ]
@@ -98,8 +99,8 @@
           "changelog:1.0.0",
           "changelog:v2.0.0",
           "measurement:measurement-methodology-version-1-0-0",
-          "product:2026-12-03",
-          "package:it-cannot-drift-from-the-product"
+          "package:it-cannot-drift-from-the-product",
+          "mcp:2-the-demo-account-call-to-try~2"
         ]
       },
       {
@@ -127,8 +128,8 @@
         "top5": [
           "product:2026-12-02",
           "product:2026-11-26",
+          "mcp:1-add-it-on-a-demo-account-no-key",
           "release-notes:unreleased-after-1-0-0-local-commits-of-2026-12-15/background-jobs",
-          "mcp:2-add-it-to-claude-code-on-a-demo-account-no-key",
           "product:2026-11-24-to-2026-11-25"
         ]
       },
@@ -142,9 +143,9 @@
         "top5": [
           "release-notes:1-0-0-2026-12-05/developer-platform",
           "release-notes:1-0-0-2026-12-05/performance",
-          "mcp:4-your-own-account-after-you-have-scored-real-trades",
           "product:earlier",
-          "methodology:scoring/unfilled"
+          "methodology:scoring/unfilled",
+          "ai:ai-architecture"
         ]
       },
       {
@@ -156,8 +157,8 @@
         "rank": 1,
         "top5": [
           "release-notes:unreleased-after-1-0-0-local-commits-of-2026-12-15/background-jobs",
+          "mcp:2-the-demo-account-call-to-try~2",
           "evaluation:evaluation~3",
-          "release-notes:1-0-0-2026-12-05/developer-platform",
           "product:2026-12-02",
           "ai:2-grounding-contract-compute-then-judge"
         ]
@@ -172,8 +173,8 @@
         "top5": [
           "package:it-cannot-drift-from-the-product",
           "package:fillscore-metrics",
-          "package:what-it-is-not",
           "evaluation:evaluation",
+          "package:what-it-is-not",
           "release-notes:1-0-0-2026-12-05/packaging"
         ]
       },
@@ -194,16 +195,16 @@
       },
       {
         "gold": [
-          "mcp:5-the-scorecard-as-an-mcp-app"
+          "mcp:the-scorecard-as-an-mcp-app"
         ],
         "id": "h12",
         "question": "Has the interactive scorecard been tried in a real host?",
         "rank": 1,
         "top5": [
-          "mcp:5-the-scorecard-as-an-mcp-app",
+          "mcp:the-scorecard-as-an-mcp-app",
           "product:2026-12-03~2",
           "ai:7-limits-stated-plainly",
-          "mcp:4-your-own-account-after-you-have-scored-real-trades",
+          "mcp:3-your-own-account-after-you-have-scored-real-trades",
           "package:fillscore-metrics"
         ]
       },
@@ -257,18 +258,17 @@
     ]
   },
   "id": "rag_retrieval",
-  "indexSha256": "a8b8ad413f10a92dd70034bbe8ae10d059281c3a0ef9a6b03e6438d0a7eca028",
+  "indexSha256": "edece7d4047ab5f1021789c16cd3717488b92a0d75bef10d5dd8159912dc22c3",
   "k": 5,
   "missed": [
-    "q09",
-    "q10"
+    "q09"
   ],
-  "mrr": 0.809211,
+  "mrr": 0.810088,
   "questions": 38,
-  "questionsSha256": "beb78da5a043e33a2f2e07dc5ba81b25541e63af4176de8bbbf9c60e31542841",
+  "questionsSha256": "f74bf41e82ee44375803d4972a940ba8fb41b5e10c1566c90cb12fbc97e02bb5",
   "recallAt1": 0.710526,
   "recallAt3": 0.921053,
-  "recallAt5": 0.947368,
+  "recallAt5": 0.973684,
   "retrieval": "bm25",
   "rows": [
     {
@@ -413,13 +413,13 @@
       ],
       "id": "q10",
       "question": "What points do the letter grades A to D stand for?",
-      "rank": 6,
+      "rank": 5,
       "top5": [
         "package:fillscore-metrics",
         "changelog:v2.0.0",
-        "mcp:3-the-demo-account-call-to-try",
         "release-notes:1-0-0-2026-12-05/unchanged",
-        "release-notes:changelog"
+        "release-notes:changelog",
+        "methodology:scoring/bands"
       ]
     },
     {
@@ -464,7 +464,7 @@
         "methodology:scoring/execution",
         "methodology:metric/order.implementation_shortfall_bps",
         "scoring-version:v2.3.0",
-        "mcp:3-the-demo-account-call-to-try"
+        "mcp:2-the-demo-account-call-to-try"
       ]
     },
     {
@@ -509,7 +509,7 @@
         "scoring-version:v2.3.0",
         "package:it-cannot-drift-from-the-product",
         "evaluation:evaluation",
-        "mcp:3-the-demo-account-call-to-try"
+        "release-notes:changelog"
       ]
     },
     {
@@ -661,7 +661,7 @@
         "ai:ai-architecture",
         "ai:2-grounding-contract-compute-then-judge",
         "evaluation:evaluation~3",
-        "mcp:3-the-demo-account-call-to-try",
+        "mcp:2-the-demo-account-call-to-try",
         "ai:4-typed-claims-for-ask-adr-0018"
       ]
     },
@@ -671,13 +671,13 @@
       ],
       "id": "q27",
       "question": "What happens when a model writes a number of its own?",
-      "rank": 2,
+      "rank": 3,
       "top5": [
         "evaluation:evaluation~3",
-        "ai:2-grounding-contract-compute-then-judge",
         "ai:ai-architecture",
+        "ai:2-grounding-contract-compute-then-judge",
         "ai:4-typed-claims-for-ask-adr-0018",
-        "mcp:3-the-demo-account-call-to-try"
+        "evaluation:evaluation~4"
       ]
     },
     {
@@ -692,7 +692,7 @@
         "ai:4-typed-claims-for-ask-adr-0018",
         "evaluation:evaluation~4",
         "ai:6-prompt-injection-and-data-exposure",
-        "ai:1-what-the-models-do"
+        "mcp:2-the-demo-account-call-to-try"
       ]
     },
     {
@@ -772,32 +772,32 @@
     },
     {
       "gold": [
-        "mcp:4-your-own-account-after-you-have-scored-real-trades"
+        "mcp:3-your-own-account-after-you-have-scored-real-trades"
       ],
       "id": "q34",
       "question": "How do I connect the MCP server to Claude Code with a key?",
       "rank": 3,
       "top5": [
         "mcp:connect-the-read-only-fillscore-mcp-server-to-claude-code",
-        "mcp:2-add-it-to-claude-code-on-a-demo-account-no-key",
-        "mcp:4-your-own-account-after-you-have-scored-real-trades",
+        "mcp:1-add-it-on-a-demo-account-no-key",
+        "mcp:3-your-own-account-after-you-have-scored-real-trades",
         "product:earlier",
         "release-notes:1-0-0-2026-12-05/developer-platform"
       ]
     },
     {
       "gold": [
-        "mcp:2-add-it-to-claude-code-on-a-demo-account-no-key"
+        "mcp:1-add-it-on-a-demo-account-no-key"
       ],
       "id": "q35",
       "question": "Which tools does the MCP server offer?",
       "rank": 3,
       "top5": [
-        "mcp:5-the-scorecard-as-an-mcp-app",
+        "mcp:the-scorecard-as-an-mcp-app",
         "mcp:connect-the-read-only-fillscore-mcp-server-to-claude-code",
-        "mcp:2-add-it-to-claude-code-on-a-demo-account-no-key",
-        "release-notes:1-0-0-2026-12-05/packaging",
-        "product:earlier"
+        "mcp:1-add-it-on-a-demo-account-no-key",
+        "mcp:2-the-demo-account-call-to-try",
+        "release-notes:1-0-0-2026-12-05/packaging"
       ]
     },
     {
