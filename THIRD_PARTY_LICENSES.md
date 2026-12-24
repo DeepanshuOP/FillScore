@@ -51,7 +51,7 @@ Read on 2026-12-16 from `https://pypi.org/pypi/meteorjson/json`, the wheel's PyP
 | Package | Pinned version | Licence | Use |
 |---|---|---|---|
 | `meteorjson` (Python, transitive) | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) (wheel METADATA, read 2026-12-15) | Trail of Bits' fork of orjson, pulled in by `langgraph-sdk` 0.4.17 and `langsmith` 0.16.12 under `langgraph` 1.3.3; replaces `orjson`, which has four unfixed advisories (`SECURITY.md`). FillScore code does not import it |
-| `langgraph` (Python) | 1.3.3 (was 1.2.24) | MIT (not re-read; unchanged licence of the earlier pin) | `ml-service/agents/council.py` `StateGraph` |
+| `langgraph` (Python) | 1.3.5 (was 1.3.3) | MIT (wheel METADATA, read 2026-12-24) | `ml-service/agents/council.py` `StateGraph` |
 | `@axe-core/playwright` | 4.14.0 | MPL-2.0 (package field) | dev only: accessibility scan of the design lab in Playwright |
 | `@scalar/api-reference-react` | 0.9.101 | MIT (package field, `npm view`, 2026-12-04) | the interactive API reference on `/docs/api` only: loaded through `next/dynamic` with SSR off, so no other route ships it |
 | `matplotlib` (Python, **design v7 Gate 0 only**) | 3.11.2 | Matplotlib licence (PSF-based, BSD-compatible; read from the package METADATA 2026-12-18; docs read through Context7, `/websites/matplotlib_stable`, the same day) | draws the static Gate 0 frames: `ml-service/design_v7/gate0.py`, run in its own venv `.work/design-v7/venv` (gitignored), **not in `requirements.txt`, not in the service, not shipped** |
