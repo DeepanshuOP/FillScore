@@ -110,7 +110,7 @@ There is no team, organisation or administrator role in the code (not found by `
 | backend (`fillscore-api`) | Express and TypeScript, Mongoose | 3001 | Render, Docker | `backend/Dockerfile:30`, `render.yaml:11-18` |
 | ml-service (`fillscore-ml`) | FastAPI, Python 3.11 | 8000 | Render, Docker | `ml-service/Dockerfile:28`, `render.yaml:80-87` |
 | MongoDB | Atlas, database `fillscore` | n/a | Atlas free cluster | `CLAUDE.md` |
-| mcp-server | Node script (`fillscore-mcp` 0.1.0) | stdio | npm | `mcp-server/package.json` |
+| mcp-server | Node script (`fillscore-mcp` 0.2.0) | stdio | npm | `mcp-server/package.json` |
 | fillscore-metrics | Python package 1.0.0 | n/a | PyPI | `packages/fillscore-metrics/pyproject.toml:8` |
 
 Render deploys on `autoDeployTrigger: checksPass` (`render.yaml`). CI is `.github/workflows/ci.yml` (jobs in section 10).
@@ -280,7 +280,7 @@ Format per requirement: input, processing, output, errors, files, tests. Paths a
 
 ### FR-19 MCP server
 
-- Seven read-only tools over the same API: `fillscore_score`, `fillscore_orders_summary`, `fillscore_exceptions`, `fillscore_order_replay`, `fillscore_rankings`, `fillscore_venue_comparison`, `fillscore_coverage` (`mcp-server/lib.mjs`; the published 0.1.0 has the first six). https is required except for localhost; redirects are an error so a token is never forwarded; only GET (`lib.mjs:17-38`). Demo mode accepts only `demo-*` ids.
+- Seven read-only tools over the same API: `fillscore_score`, `fillscore_orders_summary`, `fillscore_exceptions`, `fillscore_order_replay`, `fillscore_rankings`, `fillscore_venue_comparison`, `fillscore_coverage` (`mcp-server/lib.mjs`; all seven are in the published 0.2.0). https is required except for localhost; redirects are an error so a token is never forwarded; only GET (`lib.mjs:17-38`). Demo mode accepts only `demo-*` ids.
 - Tests: `mcp-server/test/lib.test.mjs`, `server.test.mjs`, `app.test.mjs`.
 
 ### FR-19a Coverage and gaps statement (F10)
@@ -330,7 +330,7 @@ Format per requirement: input, processing, output, errors, files, tests. Paths a
 
 ### FR-29 Open-source packages
 
-- `fillscore-metrics` 1.0.0 (formulas generated from the service code, drift-tested; `packages/fillscore-metrics/`) and `fillscore-mcp` 0.1.0. Tests: `packages/fillscore-metrics/tests/test_examples.py`; `ml-service/tests/test_metrics_package.py`; `mcp-server/test/`.
+- `fillscore-metrics` 1.0.0 (formulas generated from the service code, drift-tested; `packages/fillscore-metrics/`) and `fillscore-mcp` 0.2.0. Tests: `packages/fillscore-metrics/tests/test_examples.py`; `ml-service/tests/test_metrics_package.py`; `mcp-server/test/`.
 
 ### FR-30 Ask the method and my receipts (F01)
 
@@ -457,7 +457,7 @@ The plan schema is closed (`ml-service/query_plan/schema.py`, `extra="forbid"`):
 | Placeholder compliance | who wrote the text that reached the user | 39 runs counted; Council synthesis: written 2 of 20 (10.0%), regenerated 15 (75.0%), code fallback 3 (15.0%) (`placeholder_compliance.json`) |
 | Ablation, golden set v3 | Council against one call, from recordings only | invariants 45 of 54 (83.3%) in both arms; Council 14.7 calls and 98.3 s per run, single 2.7 calls and 11.9 s; claim rules 1.2.0 flagged 6 of 9 Council runs and 2 of 9 single runs (`ml-service/evals/ablation_results_v3.md`) |
 | Ask, typed claims against free text | 12 questions on `demo-moderate` | typed claims: 12 written, 0 degraded; free text: 5 written, 7 degraded; 48 of 60 live calls used (`ask_typed_claims.json`, dated 2026-11-23, answers made under claim rules 1.0.0, current 1.1.0) |
-| Ask the method, retrieval | recall and mean reciprocal rank of BM25 on 38 hand-written questions with gold chunk ids, offline | recall@5 0.947, MRR 0.809, recall@1 0.711 (`rag_retrieval.json`; a tokenizer fix after the first run moved recall@5 from 0.921 and MRR from 0.763). On 15 held-out questions, committed before retrieval was run on them (2026-12-17): recall@5 0.800, MRR 0.767, recall@1 0.733 |
+| Ask the method, retrieval | recall and mean reciprocal rank of BM25 on 38 hand-written questions with gold chunk ids, offline | recall@5 0.974, MRR 0.814, recall@1 0.711 (`rag_retrieval.json`, computed again on 2026-12-25 after the MCP page changed; 0.947 and 0.809 on 2026-12-17; a tokenizer fix after the first run moved recall@5 from 0.921 and MRR from 0.763). On 15 held-out questions, committed before retrieval was run on them (2026-12-17): recall@5 0.800, MRR 0.767, recall@1 0.733 |
 | Ask the method, recorded live run | answer rate, refusals, faithfulness, a model relevance judge, 25 live calls | 15 of 16 in-scope answered; 12 of 12 out-of-scope not answered (9 refused by rule before any call); 32 of 32 shown sentences verbatim in the index; judge 14 of 15 "answers" (`rag_answers.json`, dated 2026-12-17) |
 | Query plan, recorded live run | validity and exact match of the planner's plans against 32 gold plans or refusals; 32 live calls (2026-12-17, rules and prompt 1.1.0) | 32 of 32 questions run: valid 32 of 32, exact 31 of 32 (the miss is a refusal with a neighbouring reason), 7 of 7 refusal questions refused. In-sample: the 1.1.0 prompt and rules were written after reading the 1.0.0 replies to the same questions (1.0.0: valid 2 of 11 run) (`query_plan.json`) |
 
@@ -515,7 +515,7 @@ Section FR-20. Verification example for receivers: `frontend/app/docs/webhooks/`
 | Package | Registry | Version | Evidence (read 2026-12-15) |
 |---|---|---|---|
 | `fillscore-metrics` | PyPI | 1.0.0 | `https://pypi.org/pypi/fillscore-metrics/json`, upload time 2026-12-05 |
-| `fillscore-mcp` | npm | 0.1.0 | `npm view fillscore-mcp version`; `bin` is `server.mjs` |
+| `fillscore-mcp` | npm | 0.2.0 | `npm view fillscore-mcp version` (read 2026-12-25); `bin` is `server.mjs` |
 
 Git tag `v1.0.0` marks the product release (`git tag`).
 

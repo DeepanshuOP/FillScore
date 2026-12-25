@@ -45,7 +45,7 @@ A short post in your own words: the problem, one result (the finding about the t
 
 ## Open-source recognition
 
-- `fillscore-metrics` (PyPI, 1.0.0) and `fillscore-mcp` (npm, 0.1.0) are published: link them. Add a "good first issue" list (a second symbol in the calibration, a Bybit/OKX measurement, the Coinbase mapping check, the remaining lint warnings).
+- `fillscore-metrics` (PyPI, 1.0.0) and `fillscore-mcp` (npm, 0.2.0) are published: link them. Add a "good first issue" list (a second symbol in the calibration, a Bybit/OKX measurement, the Coinbase mapping check, the remaining lint warnings).
 - Add the repository topics: `tca`, `crypto`, `execution-quality`, `mcp`, `fastapi`, `nextjs`.
 
 ## Do not

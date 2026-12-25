@@ -21,14 +21,15 @@ To remove it later: `claude mcp remove fillscore`.
 ## 2. The demo-account call to try
 
 Ask Claude Code: "Call `fillscore_score` and `fillscore_orders_summary` for the demo account and quote the tool output."
-What the published 0.1.0 answered for `demo-moderate` on 2026-12-24 (the tool output is the authority):
+What the published 0.2.0 answered for `demo-moderate` on 2026-12-25 (the tool output is the authority):
 
 - `fillscore_score`: the measured score under scoring v2.3.0, composite 93.40556873724222 (A), with the version and integrity hash.
   The demo is a synthetic trader on real January 2024 prices, and the tool says so.
 - `fillscore_orders_summary`: how the 245 orders ended and the shortfall totals per term, in USD and basis points.
 
 The other tools: `fillscore_exceptions`, `fillscore_order_replay` (needs an `orderId`), `fillscore_rankings` (`by` is `symbol` or
-`hour`), `fillscore_venue_comparison`. Numbers Claude writes in its own words are Claude's, not FillScore's: quote the tool output.
+`hour`), `fillscore_venue_comparison`, `fillscore_coverage` (what the stored fills cover and what was not measured; a key needs the
+`read:score` scope). Numbers Claude writes in its own words are Claude's, not FillScore's: quote the tool output.
 
 The address is the site itself, which passes `/api` on to the API. The site stores the demo accounts' answers, so these calls do not wait for
 the free API server, which sleeps when nobody uses it. With your own account the first call can take a minute or more, or fail: make it again.
@@ -54,7 +55,7 @@ Do not paste a key into a file in a repository. `claude mcp add` stores it in Cl
 |---|---|
 | Command | `npx -y fillscore-mcp` |
 | Transport | stdio |
-| Node | 22 or later. The published 0.1.0 states 26, so npm prints an `EBADENGINE` warning on 22; its six tools answered there all the same (run on 22.23.2 and 26.13.1, 2026-12-24) |
+| Node | 22 or later. All seven tools of 0.2.0 answered on 22.23.2 and 26.13.1 (run 2026-12-25) |
 | Environment | `FILLSCORE_API_URL` (required; `https`, or `http` for `localhost` only), and one of `FILLSCORE_API_KEY` (a personal read-only key), `FILLSCORE_TOKEN` (an older, short-lived access token) or `FILLSCORE_DEMO_USER` (a `demo-*` id; no token) |
 
 Another MCP client takes the same command and environment in its own configuration:

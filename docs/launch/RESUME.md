@@ -90,7 +90,7 @@ Each is true on 2026-12-24 and has a source; say the limit with the fact.
 - **Production performance.** Every performance number is from one laptop, with the load tool, server and database on the same machine.
 - **That the nine-call Council beats a single call.** That comparison is small, on synthetic users, and its re-recording is parked.
 - **Compliance.** The evidence pack "supports your documentation"; it does not make anyone compliant with MiCA or SEC Rule 605.
-- **Package users.** `fillscore-metrics` 1.0.0 is on PyPI and `fillscore-mcp` 0.1.0 is on npm (both read 2026-12-24); say that they are published,
+- **Package users.** `fillscore-metrics` 1.0.0 is on PyPI and `fillscore-mcp` 0.2.0 is on npm (read 2026-12-24 and 2026-12-25); say that they are published,
   not that anyone uses them.
 - **That the measured score separates the demo traders.** All three have a measured A (93.4 to 94.3, `ml-service/demo_v2/out/grades_v2.json`).
 

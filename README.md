@@ -36,9 +36,11 @@ claude mcp add --transport stdio fillscore \
   -- npx -y fillscore-mcp
 ```
 
+Its seven tools: `fillscore_score`, `fillscore_orders_summary`, `fillscore_exceptions`, `fillscore_order_replay`, `fillscore_rankings`,
+`fillscore_venue_comparison` and `fillscore_coverage` ([what each returns](mcp-server/README.md#tools)).
 Other clients, your own account and the Node version: [the MCP guide](https://fill-score-kappa.vercel.app/docs/mcp).
 
-Both packages are published: `fillscore-metrics` 1.0.0 on PyPI and `fillscore-mcp` 0.1.0 on npm (`npm view fillscore-mcp version`, read 2026-12-24);
+Both packages are published: `fillscore-metrics` 1.0.0 on PyPI and `fillscore-mcp` 0.2.0 on npm (`npm view fillscore-mcp version`, read 2026-12-25);
 the git tag `v1.0.0` marks the product release. The MCP server is versioned on its own. Release steps: [`docs/RELEASE.md`](docs/RELEASE.md).
 Details: [`packages/fillscore-metrics/`](packages/fillscore-metrics/), [`mcp-server/`](mcp-server/).
 

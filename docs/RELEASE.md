@@ -47,19 +47,29 @@ A first upload of a name cannot be undone (a version can be yanked but not reuse
 ## Publish `fillscore-mcp` 0.2.0 to npm
 
 0.1.0 was published on 2026-12-05 and runs through `npx` on Node 26, 22 and 20 (all six tools, checked 2026-12-24 against `demo-moderate`), but
-it states Node 26, so npm prints an `EBADENGINE` warning on the older ones. 0.2.0 is prepared and not published. It changes three things: `engines`
+it states Node 26, so npm prints an `EBADENGINE` warning on the older ones. **0.2.0 was published on 2026-12-25.** It changes three things: `engines`
 is Node 22 or later (22 is the oldest version Node still supports; the 26 tests pass on 22 and 26, and CI runs them on 22, 24 and 26), it adds the
-read-only tool `fillscore_coverage`, and its README shows the `npx` command. Nothing else differs, and the docs need no change after it.
+read-only tool `fillscore_coverage`, and its README shows the `npx` command. Nothing else differs. Run through `npx` with an empty cache against
+`demo-moderate` on the live site on 2026-12-25: all seven tools answered on Node 26.13.1 and 22.23.2 with no warning, and its files are the
+ones in `mcp-server/`. The commands, for the next version:
 
 ```bash
 cd ~/FillScore/mcp-server
 npm login                                   # once
-npm publish --dry-run                       # lists the 8 files of fillscore-mcp@0.2.0; nothing is uploaded
-npm publish --access public                 # uploads fillscore-mcp@0.2.0
-npm view fillscore-mcp version engines      # 0.2.0, node >=22
+npm publish --dry-run                       # lists the 8 files; nothing is uploaded
+npm publish --access public                 # uploads the version in package.json
+npm view fillscore-mcp version engines      # the new version; npm took about five minutes to show 0.2.0
 ```
 
-After it, drop the sentence about the warning from `docs/runbooks/MCP_CLIENT.md` and its copy `frontend/app/docs/content/mcp.md`.
+After it, update what names the version or lists the tools: `docs/runbooks/MCP_CLIENT.md` and its copy `frontend/app/docs/content/mcp.md`, the
+home page (`frontend/app/components/home/Sections.tsx`) and `README.md`. The MCP page is a source of the "Ask the method" index, so rebuild it
+and compute the retrieval figures again:
+
+```bash
+cd ~/FillScore/ml-service
+.venv/bin/python -m rag.build_index         # writes rag/public_index.json
+.venv/bin/python -m evals.rag_retrieval     # writes evals/results/rag_retrieval.json and the /evals page's copy
+```
 
 ## Cut v1.0.0
 
@@ -67,8 +77,8 @@ The repository has no tags yet (`git tag` prints nothing on 2026-12-04). `CHANGE
 "Unreleased" entry above it lists the work of 2026-12-15 (local commits). Decide whether that work goes into 1.0.0 (rename "Unreleased"
 into the 1.0.0 entry and redate it) or into a later version (tag the commit of 2026-12-05 instead, or keep "Unreleased" for 1.0.1).
 
-**Release notes must say** that the MCP server package `fillscore-mcp` is versioned separately from the product: it is 0.1.0 while the
-product and `fillscore-metrics` are 1.0.0. The CHANGELOG's 1.0.0 entry says so under "Packaging".
+**Release notes must say** that the MCP server package `fillscore-mcp` is versioned separately from the product: it was 0.1.0 when the
+product and `fillscore-metrics` became 1.0.0, and is 0.2.0 since 2026-12-25. The CHANGELOG's 1.0.0 entry says so under "Packaging".
 
 ```bash
 cd ~/FillScore

@@ -84,7 +84,7 @@ def compute() -> dict:
             "One change was made after the first run, a tokenizer fix so that a version written with and without its v matches: before it, recall at 5 was 0.92 and the mean reciprocal rank 0.76.",
             "The corpus is small, one language and written by the same author as the questions: the figures show that the method works on this corpus, not a general rate.",
             "The held-out questions were written and committed after the retrieval method was fixed and before retrieval was run on them. The original questions were seen while the tokenizer was fixed.",
-            "The figures were computed again on 2026-12-24, after the MCP page was rewritten and its sections renamed: the retrieval method and the questions did not change.",
+            "The figures were computed again on 2026-12-24, after the MCP page was rewritten and its sections renamed, and on 2026-12-25, after its tool list and version were updated: the retrieval method and the questions did not change.",
         ],
         "retrieval": "bm25",
         "bm25": {"k1": K1, "b": B},

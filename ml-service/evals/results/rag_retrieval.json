@@ -8,7 +8,7 @@
     "One change was made after the first run, a tokenizer fix so that a version written with and without its v matches: before it, recall at 5 was 0.92 and the mean reciprocal rank 0.76.",
     "The corpus is small, one language and written by the same author as the questions: the figures show that the method works on this corpus, not a general rate.",
     "The held-out questions were written and committed after the retrieval method was fixed and before retrieval was run on them. The original questions were seen while the tokenizer was fixed.",
-    "The figures were computed again on 2026-12-24, after the MCP page was rewritten and its sections renamed: the retrieval method and the questions did not change."
+    "The figures were computed again on 2026-12-24, after the MCP page was rewritten and its sections renamed, and on 2026-12-25, after its tool list and version were updated: the retrieval method and the questions did not change."
   ],
   "chunks": 70,
   "command": "python -m evals.rag_retrieval",
@@ -258,12 +258,12 @@
     ]
   },
   "id": "rag_retrieval",
-  "indexSha256": "12092bab089512b9ee6629312f822af73c5583aec8aa5cd08beeb2775c24c184",
+  "indexSha256": "5e6b1ad6cb0a72af803904b92be998db7b2ac0c408f76dc87352de6868e53cb4",
   "k": 5,
   "missed": [
     "q09"
   ],
-  "mrr": 0.810088,
+  "mrr": 0.814474,
   "questions": 38,
   "questionsSha256": "f74bf41e82ee44375803d4972a940ba8fb41b5e10c1566c90cb12fbc97e02bb5",
   "recallAt1": 0.710526,
@@ -446,8 +446,8 @@
       "rank": 1,
       "top5": [
         "methodology:scoring/execution",
-        "changelog:v2.1.0",
         "scoring-version:v2.3.0",
+        "changelog:v2.1.0",
         "changelog:v2.3.0",
         "methodology:scoring/unfilled"
       ]
@@ -671,11 +671,11 @@
       ],
       "id": "q27",
       "question": "What happens when a model writes a number of its own?",
-      "rank": 3,
+      "rank": 2,
       "top5": [
         "evaluation:evaluation~3",
-        "ai:ai-architecture",
         "ai:2-grounding-contract-compute-then-judge",
+        "ai:ai-architecture",
         "ai:4-typed-claims-for-ask-adr-0018",
         "evaluation:evaluation~4"
       ]
@@ -796,8 +796,8 @@
         "mcp:the-scorecard-as-an-mcp-app",
         "mcp:connect-the-read-only-fillscore-mcp-server-to-claude-code",
         "mcp:1-add-it-on-a-demo-account-no-key",
-        "mcp:2-the-demo-account-call-to-try",
-        "release-notes:1-0-0-2026-12-05/packaging"
+        "release-notes:1-0-0-2026-12-05/packaging",
+        "mcp:2-the-demo-account-call-to-try"
       ]
     },
     {

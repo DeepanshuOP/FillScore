@@ -66,6 +66,7 @@ const TOOLS: ReadonlyArray<readonly [string, string]> = [
   ['fillscore_order_replay', 'One order against the prints around it'],
   ['fillscore_rankings', 'Cost by symbol or by hour'],
   ['fillscore_venue_comparison', 'The same fills against other venues’ prints'],
+  ['fillscore_coverage', 'What the stored fills cover, and what was not measured'],
 ]
 
 export function Agents({ tabs }: { tabs: CodeTab[] }) {
@@ -74,7 +75,7 @@ export function Agents({ tabs }: { tabs: CodeTab[] }) {
       <h2 id="agents-title" className="s-h2 s-h2-wide">Read it yourself, or have an agent read it. <span>Either way the key can only read.</span></h2>
       <div className="s-two">
         <div>
-          <ul className="s-tools" aria-label="The six tools of the MCP server">
+          <ul className="s-tools" aria-label="The seven tools of the MCP server">
             {TOOLS.map(([name, what]) => <li key={name}><code>{name}</code><span>{what}</span></li>)}
           </ul>
           <p className="s-note"><Link href="/docs/mcp">Connect the MCP server</Link>, or <Link href="/docs/api">read the API reference</Link>.</p>

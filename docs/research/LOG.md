@@ -994,3 +994,9 @@ Audit, references and features are in `docs/design/v5/AUDIT.md`, `REFERENCES.md`
 - **A wrong number in a draft.** Blog 2 said "113 offline attack cases"; no file gives that figure. `pytest tests/test_ask_redteam.py --collect-only` lists 178 tests, and the draft says that now.
 - **Not measured:** how long the live API takes to wake on a given day, a real phone, and Safari.
 
+## BA. `fillscore-mcp` 0.2.0 from npm (2026-12-25)
+
+- **The published package.** `npx -y fillscore-mcp` in an empty directory with an empty npm cache, against `demo-moderate` through the live site: server 0.2.0, all seven tools answered on Node 26.13.1, 22.23.2 and 20.20.2; npm printed an `EBADENGINE` warning on 20 only, which the package does not support. The published files are the ones in `mcp-server/`. For the demo, `fillscore_coverage` gives 607 fills and says that per-fill measurement is "not computed for this data", as the API does.
+- **npm shows a new version late.** The publish was accepted (HTTP 202) at 04:42 UTC; the version was readable at 04:47 and its tarball between 04:47 and 04:49. A 404 in the first minutes does not mean that the publish failed.
+- **Retrieval after the MCP page changed.** Sections and questions are the same; the index still has 70 chunks. On the 38 questions the mean reciprocal rank went from 0.810088 to 0.814474 (q27 moved from rank 3 to 2); recall at 1, 3 and 5 stayed 0.710526, 0.921053 and 0.973684. The 15 held-out questions did not change (recall at 5 0.8, mean reciprocal rank 0.766667). One question's move is not evidence of a better method.
+
