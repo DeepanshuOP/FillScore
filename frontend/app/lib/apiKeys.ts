@@ -18,7 +18,7 @@ export const DEFAULT_SCOPES: string[] = ['read:orders', 'read:score']
 
 /** "Reads fills and score". A key with no scopes (made before scopes existed) reads the six MCP tools only. */
 export function scopeSummary(scopes: string[]): string {
-  if (scopes.length === 0) return 'Reads the six tools of the MCP server only'
+  if (scopes.length === 0) return 'Reads six of the seven MCP server tools only'
   const labels = KEY_SCOPES.filter((s) => scopes.includes(s.id)).map((s) => s.label)
   return `Reads ${labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}` : labels[0]}`
 }

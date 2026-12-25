@@ -25,7 +25,7 @@ describe('scopes and the request log (C2)', () => {
     expect(scopeSummary(['read:fills', 'read:score'])).toBe('Reads fills and score');
     expect(scopeSummary(['read:orders'])).toBe('Reads orders');
     expect(scopeSummary(['read:orders', 'read:fills', 'read:score', 'read:reports'])).toBe('Reads orders, fills, score and reports');
-    expect(scopeSummary([])).toBe('Reads the six tools of the MCP server only');
+    expect(scopeSummary([])).toBe('Reads six of the seven MCP server tools only');
   });
   it('createApiKey sends the chosen scopes, and none when it is given none', async () => {
     vi.stubEnv('NEXT_PUBLIC_API_URL', '');
